@@ -21,6 +21,18 @@ You need [Node.js](https://nodejs.org) 22 or newer, and the "Manage Server" perm
 
 After that, run `npm start` whenever you want the bot online. It goes offline when you close the window or the PC sleeps.
 
+## Keep it online without your PC
+
+These steps use [Railway](https://railway.com). Its Free plan needs no card.
+
+1. Stop the copy on your PC first. Two copies with the same token get in each other's way.
+2. Sign up with GitHub, press **New Project**, choose **GitHub repo** and pick this repository.
+3. Choose **Add variables** (not Deploy Now) and add `DISCORD_TOKEN` with your token.
+4. Right-click the project canvas, create a volume for the service and set its mount path to `/app/data`. This keeps the map history when the bot is redeployed.
+5. Press **Deploy** at the top of the canvas. The log should say the bot is online.
+
+New accounts start on a 30-day trial. When it ends, choose the Free plan and redeploy, or the bot stays off.
+
 ## Change the maps
 
 Edit `maps.json`, then restart the bot. Delete a line to remove a map. To add one, only the name is needed: `{"name": "West Lake"}`. A picture (saved in `maps/`) and game lengths are optional. Keep at least 13 maps, or the 10-game rest gets shorter.

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, Client, EmbedBuilder, Events,
@@ -10,13 +10,16 @@ const file = name => fileURLToPath(new URL(name, import.meta.url));
 const maps = JSON.parse(readFileSync(file('maps.json'), 'utf8'));
 
 // shortcut: one shared map history, split it per server if the bot ever joins a second one
-const state = existsSync(file('state.json'))
-  ? JSON.parse(readFileSync(file('state.json'), 'utf8'))
+const state = existsSync(file('data/state.json'))
+  ? JSON.parse(readFileSync(file('data/state.json'), 'utf8'))
   : { recent: [], posts: {} };
 
+// Its own folder, so a host can attach storage there that survives redeploys.
+mkdirSync(file('data'), { recursive: true });
+
 function save() {
-  writeFileSync(file('state.json.tmp'), JSON.stringify(state));
-  renameSync(file('state.json.tmp'), file('state.json'));
+  writeFileSync(file('data/state.json.tmp'), JSON.stringify(state));
+  renameSync(file('data/state.json.tmp'), file('data/state.json'));
 }
 
 const NEEDS = [
