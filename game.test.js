@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { act, countVotes, drawMaps, newPost, pickWinner, splitTeams, RESTING_GAMES } from './game.js';
+import { act, countVotes, drawMaps, isRated, newPost, pickWinner, splitTeams, RESTING_GAMES } from './game.js';
 
 const maps = JSON.parse(readFileSync(new URL('maps.json', import.meta.url)));
 const post = (size = 2) => newPost('a', size, maps.slice(0, 3), 'channel');
@@ -47,6 +47,30 @@ test('teams are even, or one apart, and nobody is lost', () => {
     assert.ok(one.length - two.length <= 1);
     assert.deepEqual([...one, ...two].sort(), players);
   }
+});
+
+test('rated players are split into close teams that still vary', () => {
+  const ratings = { a: 10, b: 10, c: 7, d: 7 };
+  const players = [...'abcdefgh'];
+  const total = team => team.reduce((sum, p) => sum + (ratings[p] ?? 5), 0);
+  const seen = new Set();
+  for (let game = 0; game < 300; game++) {
+    const [one, two] = splitTeams(players, ratings);
+    assert.equal(one.length, 4);
+    assert.deepEqual([...one, ...two].sort(), players);
+    assert.ok(Math.abs(total(one) - total(two)) <= 2); // the closest split here is exactly even
+    seen.add([...one].sort().join(''));
+  }
+  assert.ok(seen.size > 5);
+});
+
+test('unrated and "Don\'t rate" players count as average, so their teams stay random', () => {
+  const ratings = { a: null, b: 5 };
+  const teams = new Set(Array.from({ length: 300 }, () => [...splitTeams([...'abcd'], ratings)[0]].sort().join('')));
+  assert.equal(teams.size, 6);
+  assert.equal(isRated([...'abcd'], ratings), false);
+  assert.equal(isRated([...'abcd'], { ...ratings, c: 7 }), true);
+  assert.equal(isRated([...'abcd'], { z: 10 }), false);
 });
 
 test('the last player still gets 30 seconds to vote', () => {

@@ -2,7 +2,7 @@
 
 A Discord bot that gets Age of Empires IV custom games started quickly, on a different map each time.
 
-Type `/aoe4` and pick 2v2, 3v3 or 4v4. Players join and vote on 3 land maps while the lobby fills. The bot then pings everyone with the map and two random teams. A map that was played can't be offered again for 10 games.
+Type `/aoe4` and pick 2v2, 3v3 or 4v4. Players join and vote on 3 land maps while the lobby fills. The bot then pings everyone with the map and two teams. Teams are random until you rate players (see below). A map that was played can't be offered again for 10 games.
 
 ## Set it up (about 10 minutes, once)
 
@@ -32,6 +32,14 @@ These steps use [Railway](https://railway.com). Its Free plan needs no card.
 5. Press **Deploy** at the top of the canvas. The log should say the bot is online.
 
 New accounts start on a 30-day trial. When it ends, choose the Free plan and redeploy, or the bot stays off.
+
+## Make the teams fair
+
+Type `/skill`, pick a player and choose Much stronger, Stronger, Average or Weaker. Compare them with your group, and go by how they play today. Everyone starts as Average, so you only need to rate players who stand out. The bot then picks teams of nearly equal strength and labels them "balanced teams".
+
+- Only people with "Manage Server" can use `/skill`, and only you see the reply, which lists every rating.
+- **Don't rate** is for anyone who doesn't want a rating. They always count as average.
+- Set everyone back to Average to get random teams again.
 
 ## Change the maps
 

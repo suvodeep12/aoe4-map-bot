@@ -1,6 +1,6 @@
 # Balanced teams: short design
 
-2026-12-27. Status: waiting for approval. Builds on [the first design](aoe4-map-bot-design.md).
+2026-12-27. Status: approved. Part 1 is built, part 2 is not. Builds on [the first design](aoe4-map-bot-design.md).
 
 "Decided" marks what you chose. "Proposed" marks a call I made that you can change.
 

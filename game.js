@@ -1,5 +1,7 @@
 export const RESTING_GAMES = 10;
 const VOTE_MS = 30_000;
+const AVERAGE = 5;
+const CLOSE_ENOUGH = 2; // points above the closest split, so the same players don't always get the same teams
 
 function shuffle(list) {
   const a = [...list];
@@ -32,10 +34,25 @@ export function pickWinner(post) {
   return shuffle(post.maps.filter((_, i) => counts[i] === top))[0];
 }
 
-export function splitTeams(players) {
+// A missing rating is a player nobody rated, null is one set to "Don't rate". Both play as average.
+const strength = (player, ratings) => ratings[player] ?? AVERAGE;
+
+export const isRated = (players, ratings) => players.some(p => strength(p, ratings) !== AVERAGE);
+
+export function splitTeams(players, ratings = {}) {
   const mixed = shuffle(players);
   const half = Math.ceil(mixed.length / 2);
-  return [mixed.slice(0, half), mixed.slice(half)];
+  const total = team => team.reduce((sum, p) => sum + strength(p, ratings), 0);
+  const splits = [];
+  // Each number's bits say who is on team 1. 8 players make only 256, so try them all.
+  for (let bits = 0; bits < 2 ** mixed.length; bits++) {
+    const one = mixed.filter((_, i) => bits >> i & 1);
+    if (one.length !== half) continue;
+    const two = mixed.filter(p => !one.includes(p));
+    splits.push({ teams: [one, two], gap: Math.abs(total(one) - total(two)) });
+  }
+  const closest = Math.min(...splits.map(s => s.gap));
+  return shuffle(splits.filter(s => s.gap <= closest + CLOSE_ENOUGH))[0].teams;
 }
 
 // Applies one button press. Returns { say } to refuse it, { close } or { cancel } to end the post, or {}.
