@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { act, countVotes, drawMaps, newPost, pickWinner, splitTeams, RESTING_GAMES } from './game.js';
+
+const maps = JSON.parse(readFileSync(new URL('maps.json', import.meta.url)));
+const post = (size = 2) => newPost('a', size, maps.slice(0, 3), 'channel');
+const fill = p => { for (const u of ['b', 'c', 'd']) act(p, u, 'join', 1000); return p; };
+
+test('every listed map has its picture and a unique name', () => {
+  for (const m of maps) assert.ok(existsSync(new URL(`maps/${m.image}`, import.meta.url)), m.name);
+  assert.equal(new Set(maps.map(m => m.name)).size, maps.length);
+});
+
+test('a played map is not offered for the next 10 games', () => {
+  let recent = [];
+  for (let game = 0; game < 500; game++) {
+    const offered = drawMaps(maps, recent);
+    assert.equal(new Set(offered.map(m => m.name)).size, 3);
+    for (const m of offered) assert.ok(!recent.slice(-RESTING_GAMES).includes(m.name));
+    recent.push(offered[0].name);
+  }
+});
+
+test('a short map list still offers 3 maps', () => {
+  for (const n of [3, 4, 8]) {
+    const few = maps.slice(0, n);
+    assert.equal(drawMaps(few, few.map(m => m.name)).length, 3);
+  }
+});
+
+test('most votes wins, and ties or no votes pick among the tied maps', () => {
+  const p = post();
+  p.votes = { a: 1, b: 1, c: 0 };
+  assert.equal(pickWinner(p), p.maps[1]);
+  p.votes = { a: 0, b: 2 };
+  const tied = new Set(Array.from({ length: 200 }, () => pickWinner(p)));
+  assert.deepEqual(tied, new Set([p.maps[0], p.maps[2]]));
+  p.votes = {};
+  assert.equal(new Set(Array.from({ length: 200 }, () => pickWinner(p))).size, 3);
+});
+
+test('teams are even, or one apart, and nobody is lost', () => {
+  for (const n of [2, 3, 7, 8]) {
+    const players = Array.from({ length: n }, (_, i) => `p${i}`);
+    const [one, two] = splitTeams(players);
+    assert.ok(one.length - two.length <= 1);
+    assert.deepEqual([...one, ...two].sort(), players);
+  }
+});
+
+test('the last player still gets 30 seconds to vote', () => {
+  const p = fill(post());
+  assert.equal(p.closesAt, 31_000);
+  assert.deepEqual(act(p, 'e', 'join', 1000), { say: 'This game is full.' });
+});
+
+test('the vote closes early once a full lobby has voted', () => {
+  const p = post();
+  act(p, 'a', 'vote:0', 0);
+  fill(p);
+  assert.deepEqual(act(p, 'b', 'vote:1', 0), {});
+  assert.deepEqual(act(p, 'c', 'vote:1', 0), {});
+  assert.deepEqual(act(p, 'd', 'vote:1', 0), { close: true });
+});
+
+test('leaving removes the vote and stops the countdown', () => {
+  const p = fill(post());
+  act(p, 'b', 'vote:2', 0);
+  act(p, 'b', 'leave', 0);
+  assert.deepEqual(countVotes(p), [0, 0, 0]);
+  assert.equal(p.closesAt, undefined);
+});
+
+test('votes can change, and outsiders cannot vote', () => {
+  const p = post();
+  act(p, 'a', 'vote:0', 0);
+  act(p, 'a', 'vote:2', 0);
+  assert.deepEqual(countVotes(p), [0, 0, 1]);
+  assert.ok(act(p, 'z', 'vote:0', 0).say);
+  assert.deepEqual(countVotes(p), [0, 0, 1]);
+});
+
+test('only the starter can start early or cancel', () => {
+  const p = post();
+  assert.ok(act(p, 'a', 'start', 0).say);
+  act(p, 'b', 'join', 0);
+  assert.ok(act(p, 'b', 'start', 0).say);
+  assert.ok(act(p, 'b', 'cancel', 0).say);
+  assert.deepEqual(act(p, 'a', 'start', 0), { close: true });
+  assert.deepEqual(act(p, 'a', 'cancel', 0), { cancel: true });
+});

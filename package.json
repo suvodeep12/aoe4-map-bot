@@ -1,0 +1,12 @@
+{
+  "name": "aoe4-map-bot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env bot.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "discord.js": "^14.29.0"
+  }
+}
