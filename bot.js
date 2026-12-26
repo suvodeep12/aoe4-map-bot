@@ -1,19 +1,32 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, Client, EmbedBuilder, Events,
   GatewayIntentBits, MessageFlags, OAuth2Scopes, PermissionFlagsBits, SlashCommandBuilder,
 } from 'discord.js';
-import { act, countVotes, drawMaps, isRated, newPost, pickWinner, splitTeams, RESTING_GAMES } from './game.js';
+import { act, countVotes, drawMaps, isFull, joinAll, newPost, pickWinner, restMap, splitTeams } from './game.js';
+import { currentRatings, isRated, readGames, whoIsWho } from './ratings.js';
 
 const file = name => fileURLToPath(new URL(name, import.meta.url));
 const maps = JSON.parse(readFileSync(file('maps.json'), 'utf8'));
 
-// shortcut: one shared map history, split it per server if the bot ever joins a second one
-const state = existsSync(file('data/state.json'))
-  ? JSON.parse(readFileSync(file('data/state.json'), 'utf8'))
-  : { recent: [], posts: {} };
-state.ratings ??= {}; // files saved before ratings existed don't have it
+// shortcut: one shared history, split it per server if the bot ever joins a second one
+const state = {
+  recent: [], // names of the maps that are resting
+  posts: {}, // open posts, by message
+  ratings: {}, // levels set with /skill, by player
+  accounts: {}, // AoE4 accounts linked with /skill, and the player each belongs to
+  names: {}, // in-game name of every account seen in a custom game
+  made: [], // teams Scout posted, to work out who owns which account
+  played: [], // my custom games, oldest first
+  ...(existsSync(file('data/state.json')) && JSON.parse(readFileSync(file('data/state.json'), 'utf8'))),
+};
+
+// The link from overlay.aoe4world.com holds my player number and private key, so never log it.
+const link = URL.parse(process.env.AOE4WORLD_LINK ?? '');
+const player = link?.pathname.match(/\/profile\/(\d+)/)?.[1];
+const key = link?.searchParams.get('apiKey');
 
 // Its own folder, so a host can attach storage there that survives redeploys.
 mkdirSync(file('data'), { recursive: true });
@@ -34,16 +47,17 @@ const command = new SlashCommandBuilder()
   .addIntegerOption(o => o.setName('size').setDescription('Game size').setRequired(true)
     .addChoices({ name: '2v2', value: 2 }, { name: '3v3', value: 3 }, { name: '4v4', value: 4 }));
 
+const LEVELS = { 'Much stronger': 10, Stronger: 7, Average: 5, Weaker: 3, "Don't rate": 0 };
+
 const skillCommand = new SlashCommandBuilder()
   .setName('skill')
-  .setDescription('Set how strong a player is today, for balanced teams. Only you see the reply')
+  .setDescription('Help Scout balance teams. Only you see the reply')
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-  .addUserOption(o => o.setName('player').setDescription('Who to rate').setRequired(true))
-  .addIntegerOption(o => o.setName('level').setDescription('Compared with your group').setRequired(true)
-    .addChoices(
-      { name: 'Much stronger', value: 10 }, { name: 'Stronger', value: 7 }, { name: 'Average', value: 5 },
-      { name: 'Weaker', value: 3 }, { name: "Don't rate", value: 0 },
-    ));
+  .addUserOption(o => o.setName('player').setDescription('Who this is about').setRequired(true))
+  .addIntegerOption(o => o.setName('level').setDescription('How strong they are today, compared with your group')
+    .addChoices(Object.entries(LEVELS).map(([name, value]) => ({ name, value }))))
+  .addStringOption(o => o.setName('account').setDescription('Their name in AoE4. Repeat for a second account')
+    .setAutocomplete(true));
 
 const mention = players => players.map(p => `<@${p}>`).join(' ');
 const title = post => `**AoE4 ${post.size}v${post.size}**`;
@@ -53,7 +67,13 @@ function mapCards(list, size) {
   return {
     embeds: list.map(m => {
       const card = new EmbedBuilder().setTitle(m.name);
-      if (m.minutes) card.setDescription(`Usually about ${m.minutes[size]} minutes`);
+      const last = state.played.findLast(g => g.map === m.name);
+      const details = [
+        m.minutes && `Usually about ${m.minutes[size]} minutes`,
+        last && `Last played <t:${Math.round(last.at / 1000)}:R>`,
+        !last && state.played.length > 0 && `Not played in your last ${state.played.length} games`,
+      ].filter(Boolean);
+      if (details.length) card.setDescription(details.join('\n'));
       if (m.image) card.setThumbnail(`attachment://${m.image}`);
       return card;
     }),
@@ -61,9 +81,9 @@ function mapCards(list, size) {
   };
 }
 
+const button = (id, label, style) => new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(style);
+
 function render(post) {
-  const button = (id, label, style) =>
-    new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(style);
   const votes = countVotes(post);
   return {
     content: [
@@ -77,6 +97,7 @@ function render(post) {
       new ActionRowBuilder().addComponents(
         button('join', 'Join', ButtonStyle.Success),
         button('leave', 'Leave', ButtonStyle.Secondary),
+        button('voice', 'Add voice channel', ButtonStyle.Secondary),
         button('start', 'Start now', ButtonStyle.Primary),
         button('cancel', 'Cancel', ButtonStyle.Danger),
       ),
@@ -90,7 +111,49 @@ function render(post) {
 
 const quiet = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
+
+let owner; // the Discord account the link belongs to, which is whoever created the bot
+
+// Reads my new custom games. If AoE4 World is slow or down, Scout carries on with what it knows.
+async function readNewGames() {
+  if (!player || !key) return;
+  try {
+    owner ??= await client.application.fetch().then(app => app.owner.ownerId ?? app.owner.id);
+    const signal = AbortSignal.timeout(60_000);
+    // Look back 3 hours further than the last game, because results can arrive late.
+    const since = state.since && new Date(state.since - 3 * 3_600_000).toISOString();
+    const games = [];
+    for (let page = 1; page <= 12; page++) { // 50 games a page, so the first run reads the last 600
+      const query = new URLSearchParams({ api_key: key, limit: 50, page, ...(since && { since }) });
+      const response = await fetch(`https://aoe4world.com/api/v0/players/${player}/games?${query}`, {
+        headers: { 'User-Agent': 'aoe4-map-bot' }, signal,
+      });
+      if (!response.ok) throw new Error(`AoE4 World answered ${response.status}`);
+      const found = (await response.json()).games;
+      games.push(...found);
+      if (found.length < 50) break;
+    }
+    const known = new Set(state.played.map(g => g.id));
+    const fresh = readGames(games).filter(g => !known.has(g.id)).sort((a, b) => a.at - b.at);
+    const regulars = new Set(fresh.flatMap(g => g.teams.flat()));
+    for (const { player: p } of games.flatMap(g => g.teams.flat())) if (regulars.has(p.profile_id)) state.names[p.profile_id] = p.name;
+    for (const g of fresh) if (maps.some(m => m.name === g.map)) state.recent = restMap(state.recent, g.map);
+    state.played = [...state.played, ...fresh].slice(-1000);
+    state.since = Math.max(state.since ?? 0, ...games.filter(g => g.duration).map(g => Date.parse(g.started_at)));
+    save();
+    console.log(`Read ${fresh.length} new custom games, ${state.played.length} in total`);
+  } catch (error) {
+    console.error(`Couldn't read new games: ${error.message}`);
+  }
+}
+
+const accountsNow = () => whoIsWho(state.made, state.played, { ...(owner && { [player]: owner }), ...state.accounts });
+
+async function offerMaps() {
+  await Promise.race([readNewGames(), wait(5_000)]); // a slow site delays a game by 5 seconds at most
+  return drawMaps(maps, state.recent);
+}
 
 async function startPost(interaction) {
   if (!interaction.appPermissions.has(NEEDS)) {
@@ -98,27 +161,89 @@ async function startPost(interaction) {
   }
   await interaction.deferReply(); // uploading 3 pictures can take longer than Discord's 3-second limit
   const size = interaction.options.getInteger('size', true);
-  const post = newPost(interaction.user.id, size, drawMaps(maps, state.recent), interaction.channelId);
+  const post = newPost(interaction.user.id, size, await offerMaps(), interaction.channelId);
   const message = await interaction.editReply({ ...render(post), ...mapCards(post.maps, size) });
   state.posts[message.id] = post;
   save();
 }
 
-// shortcut: the list fits about 50 players in one Discord message, split it if the group gets that big
-async function setSkill(interaction) {
-  state.ratings[interaction.options.getUser('player', true).id] = interaction.options.getInteger('level', true) || null;
+const continued = new Set(); // result messages whose next game was already started
+
+async function playAgain(interaction) {
+  const { message, user, channelId } = interaction;
+  const players = [...new Set(Array.from(message.content.matchAll(/<@(\d+)>/g), m => m[1]))];
+  if (!players.includes(user.id)) return interaction.reply(quiet('Only players from this game can start the next one.'));
+  if (continued.has(message.id)) return interaction.reply(quiet('The next game has already been started.'));
+  continued.add(message.id);
+  await interaction.update({ components: [] });
+  const size = Number(interaction.customId.slice('again:'.length));
+  const post = newPost(user.id, size, await offerMaps(), channelId, players);
+  if (isFull(post)) post.closesAt = Date.now() + 60_000; // longer than usual, people may still be in the last game's lobby
+  const channel = await client.channels.fetch(channelId);
+  const next = await channel.send({ ...render(post), ...mapCards(post.maps, size), allowedMentions: { users: players } });
+  state.posts[next.id] = post;
   save();
-  const list = Object.entries(state.ratings).sort((a, b) => b[1] - a[1])
-    .map(([id, rating]) => `<@${id}> · ${rating ?? 'not rated'}`);
-  return interaction.reply(quiet(`Saved. Everyone else is average (5).\n${list.join('\n')}`));
+}
+
+// shortcut: one embed fits about 45 players, split the list if the group gets that big
+async function setSkill(interaction) {
+  const id = interaction.options.getUser('player', true).id;
+  const level = interaction.options.getInteger('level');
+  const account = interaction.options.getString('account');
+  if (account && !Object.hasOwn(state.names, account)) {
+    return interaction.reply(quiet('Pick the in-game name from the list that appears while you type.'));
+  }
+  if (level !== null) state.ratings[id] = level || null;
+  if (account) state.accounts[account] = id;
+  if (state.ratings[id] === null) { // "Don't rate" also means not keeping anything else about them
+    for (const a in state.accounts) if (state.accounts[a] === id) delete state.accounts[a];
+    state.made = state.made.map(g => ({ ...g, teams: g.teams.map(team => team.filter(p => p !== id)) }));
+  }
+  save();
+
+  const accounts = accountsNow();
+  const ratings = currentRatings(state.ratings, accounts, state.played);
+  const list = [...new Set([...Object.keys(state.ratings), ...Object.values(accounts)])]
+    .sort((a, b) => (ratings[b] ?? 0) - (ratings[a] ?? 0))
+    .map(p => {
+      if (state.ratings[p] === null) return `<@${p}> · not rated`;
+      const names = Object.keys(accounts).filter(a => accounts[a] === p).map(a => state.names[a]);
+      const set = Object.keys(LEVELS).find(name => LEVELS[name] === state.ratings[p]);
+      return [`<@${p}> · ${(ratings[p] ?? 5).toFixed(1)}`, set && `you said ${set}`, names.length && `plays as ${names.join(', ')}`]
+        .filter(Boolean).join(' · ');
+    });
+  return interaction.reply({
+    ...quiet('Saved. Anyone not listed counts as 5.0.'),
+    embeds: [new EmbedBuilder().setDescription(list.join('\n').slice(0, 4096) || 'Nobody yet')],
+  });
+}
+
+async function suggestAccounts(interaction) {
+  const typed = interaction.options.getFocused().toLowerCase();
+  const games = {};
+  for (const a of state.played.flatMap(g => g.teams.flat())) games[a] = (games[a] ?? 0) + 1;
+  return interaction.respond(Object.keys(games)
+    .filter(a => state.names[a].toLowerCase().includes(typed))
+    .sort((a, b) => games[b] - games[a])
+    .slice(0, 25)
+    .map(a => ({ name: `${state.names[a]} (${games[a]} games)`.slice(0, 100), value: a })));
+}
+
+function sameVoiceChannel({ guild, user }) {
+  const voice = guild.voiceStates.cache;
+  const channel = voice.get(user.id)?.channelId;
+  return channel ? [...voice.filter(v => v.channelId === channel && !v.member?.user.bot).keys()] : [];
 }
 
 async function press(interaction) {
+  if (interaction.customId.startsWith('again:')) return playAgain(interaction);
   const id = interaction.message.id;
   const post = state.posts[id];
   if (!post) return interaction.reply(quiet('This game has already closed.'));
 
-  const result = act(post, interaction.user.id, interaction.customId, Date.now());
+  const result = interaction.customId === 'voice'
+    ? joinAll(post, interaction.user.id, sameVoiceChannel(interaction), Date.now())
+    : act(post, interaction.user.id, interaction.customId, Date.now());
   if (result.say) return interaction.reply(quiet(result.say));
   if (result.close) return Promise.all([interaction.deferUpdate(), closePost(id)]);
   if (result.cancel) {
@@ -134,11 +259,14 @@ async function press(interaction) {
 async function closePost(id) {
   const post = state.posts[id];
   const map = pickWinner(post);
-  const [one, two] = splitTeams(post.players, state.ratings);
-  const balanced = isRated(post.players, state.ratings) ? ' · balanced teams' : '';
+  const ratings = currentRatings(state.ratings, accountsNow(), state.played);
+  const [one, two] = splitTeams(post.players, ratings, state.made.at(-1)?.teams);
+  const balanced = isRated(post.players, ratings) ? ' · balanced teams' : '';
   // Removed before the first await, so a click and the countdown can't both close it.
   delete state.posts[id];
-  state.recent = [...state.recent, map.name].slice(-RESTING_GAMES);
+  state.recent = restMap(state.recent, map.name);
+  const teams = [one, two].map(team => team.filter(p => state.ratings[p] !== null));
+  state.made = [...state.made, { at: Date.now(), map: map.name, teams }].slice(-200);
   save();
   console.log(`${post.size}v${post.size} on ${map.name}`);
 
@@ -150,6 +278,9 @@ async function closePost(id) {
   await channel.send({
     content: `**Map: ${map.name}**${balanced}\nTeam 1: ${mention(one)}\nTeam 2: ${mention(two)}`,
     ...mapCards([map], post.size),
+    components: [new ActionRowBuilder().addComponents(
+      button(`again:${post.size}`, 'Next game, same players', ButtonStyle.Primary),
+    )],
     allowedMentions: { users: post.players },
   });
 }
@@ -160,13 +291,17 @@ client.on(Events.GuildCreate, register);
 client.on(Events.Error, console.error);
 client.on(Events.InteractionCreate, interaction => {
   const commands = { aoe4: startPost, skill: setSkill };
-  const handler = interaction.isChatInputCommand() ? commands[interaction.commandName] : interaction.isButton() ? press : null;
+  const handler = interaction.isAutocomplete() ? suggestAccounts
+    : interaction.isChatInputCommand() ? commands[interaction.commandName]
+    : interaction.isButton() ? press : null;
   handler?.(interaction).catch(console.error);
 });
 
 client.once(Events.ClientReady, () => {
   client.guilds.cache.forEach(register);
   console.log(`${client.user.tag} is online. Keep this window open.`);
+  if (!player || !key) console.log('AOE4WORLD_LINK is missing or incomplete, so Scout only learns from /skill.');
+  readNewGames();
   if (!client.guilds.cache.size) {
     console.log('Add it to your server with this link:');
     console.log(client.generateInvite({ scopes: [OAuth2Scopes.Bot, OAuth2Scopes.ApplicationsCommands], permissions: NEEDS }));

@@ -2,7 +2,12 @@
 
 A Discord bot that gets Age of Empires IV custom games started quickly, on a different map each time.
 
-Type `/aoe4` and pick 2v2, 3v3 or 4v4. Players join and vote on 3 land maps while the lobby fills. The bot then pings everyone with the map and two teams. Teams are random until you rate players (see below). A map that was played can't be offered again for 10 games.
+Type `/aoe4` and pick 2v2, 3v3 or 4v4. Players join and vote on 3 land maps while the lobby fills. The bot then pings everyone with the map and two teams.
+
+- **Add voice channel** adds everyone in your voice channel in one press.
+- **Next game, same players** starts another round without anyone joining again.
+- The 10 maps you played most recently are never offered.
+- Teams are random until the bot knows how strong people are (see below). After that they're close in strength, and people get new teammates each game.
 
 ## Set it up (about 10 minutes, once)
 
@@ -35,11 +40,23 @@ New accounts start on a 30-day trial. When it ends, choose the Free plan and red
 
 ## Make the teams fair
 
-Type `/skill`, pick a player and choose Much stronger, Stronger, Average or Weaker. Compare them with your group, and go by how they play today. Everyone starts as Average, so you only need to rate players who stand out. The bot then picks teams of nearly equal strength and labels them "balanced teams".
+The bot learns from your past custom games: who wins, with whom and against whom. This needs a Steam account, and only the person who created the Discord bot sets it up.
 
-- Only people with "Manage Server" can use `/skill`, and only you see the reply, which lists every rating.
-- **Don't rate** is for anyone who doesn't want a rating. They always count as average.
-- Set everyone back to Average to get random teams again.
+1. Sign in with Steam on [AoE4 World](https://aoe4world.com), then open [its overlay page](https://overlay.aoe4world.com) and copy the link it makes.
+2. Add the link as `AOE4WORLD_LINK`, next to `DISCORD_TOKEN`: in `.env` on your PC, or under **Variables** on Railway. It contains your private key, so don't share it.
+3. Restart the bot. The log should say how many custom games it read.
+
+Then tell it who is who with `/skill`. Only people with "Manage Server" can use it, and only you see the reply.
+
+- **account**: the player's name in AoE4. The bot can then use all their past games. If someone has two accounts, use the command twice. If you skip this, the bot works it out from who plays together, which takes 10 to 25 games.
+- **level**: how strong they are today, compared with your group. Set it for anyone who stands out. The bot starts from your answer and adjusts it with results.
+- **Don't rate**: for anyone who doesn't want a rating. They always count as average, and the bot doesn't keep which account is theirs.
+
+Good to know:
+
+- It only sees games you played in. Games under 5 minutes count as restarts and are ignored.
+- It saves your custom games, with everyone's in-game names, next to the map history.
+- Without the link, teams are balanced using only the levels you set.
 
 ## Change the maps
 

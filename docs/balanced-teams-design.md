@@ -1,6 +1,6 @@
 # Balanced teams: short design
 
-2026-12-27. Status: approved. Part 1 is built, part 2 is not. Builds on [the first design](aoe4-map-bot-design.md).
+2026-12-27. Status: built. You approved the first version, then asked for the smartest one I could make, so the learning and shortcuts below are my calls. Builds on [the first design](aoe4-map-bot-design.md).
 
 "Decided" marks what you chose. "Proposed" marks a call I made that you can change.
 
@@ -17,12 +17,12 @@ The group spends a long time in the pre-game lobby deciding teams, because some 
 
 ## What would make it a failure
 
-- Someone stops playing because of it. At least one player has said they won't play with a bot rating (MMR), and this is one.
+- Someone stops playing because of it. This is a rating (MMR), and not everyone wants one.
 - Starting a game takes longer than it does now, or stops working because AoE4 World is down.
 
 ## What the group sees
 
-Joining and voting don't change. The result gains two words:
+Joining and voting work as before, with two new buttons (below). The result gains two words:
 
 ```
 Map: Altai · balanced teams
@@ -34,93 +34,59 @@ No ratings, team totals or list of who has been rated.
 
 ## What you do
 
-Once, for each player who stands out, type `/skill @Ana` and pick from a menu:
+Once: save your AoE4 World overlay link as a private setting, then use `/skill` to say which account is whose and how strong the standout players are. Both parts of `/skill` are optional. Per game, there is nothing to do.
 
-- Much stronger
-- Stronger
-- Average
-- Weaker
-- Don't rate
+## How Scout learns
 
-Everyone starts as Average, so skip those players. Go by how they play today, compared with your group. Scout's reply, which only you see, lists everyone's current rating.
-
-Also once: sign in with Steam on AoE4 World, copy the link its overlay page makes, and save it as a private setting on Railway. The link holds your player number and private key, so never post it.
-
-Per game, there is nothing to do except play the teams as Scout posted them.
-
-## Part 1: balanced teams
-
-| Situation | What happens | |
-|---|---|---|
-| Who can use `/skill` | People with "Manage Server". Discord hides the command from everyone else | Proposed |
-| Starting ratings | Much stronger 10, Stronger 7, Average 5, Weaker 3 | Proposed |
-| Which teams are picked | One at random from the splits within 2 points of the closest one | Proposed |
-| Don't rate | The player always counts as 5 and never changes. Scout saves only that they aren't rated | Proposed |
-| Everyone in the game counts as 5 | Random teams, and the message doesn't say "balanced" | Proposed |
-| Uneven numbers after Start now | Team totals are still matched, so the smaller team gets stronger players | Proposed |
-| Honesty | Scout says the teams are balanced. It never calls them random when ratings were used | Proposed |
-
-## Part 2: ratings that adjust
-
-When someone starts the next game, Scout asks AoE4 World for your custom games since the last one. If it finds the game, winners go up and losers go down by the same amount.
-
-| Result | Each player moves |
+| Situation | What happens |
 |---|---|
-| Even teams | 0.3 points |
-| Clear favourites win (5 points ahead) | 0.15 |
-| Clear underdogs win (5 points behind) | 0.45 |
+| A game is about to start | Scout reads your new custom games first. If AoE4 World takes over 5 seconds, the game starts without them |
+| Ratings | Every saved game is replayed from the levels you set. Winners go up and losers go down: 0.15 points for an even game, more after a surprise |
+| Which games count | Two-team custom games you played in, of 5 minutes or more, with a clear winner. They don't have to be made by Scout |
+| Players swapped teams in the lobby | No problem, because Scout uses the teams that were really played |
+| Nobody said whose account is whose | Scout matches them from who plays together. It needs 4 games or more, and a clear lead over the next best match |
+| One person has two accounts | Both count towards the same rating |
+| Which teams are picked | One of the splits within 1 point of the closest one, with the fewest teammates from the last game |
+| Don't rate | The player always counts as 5. Scout never matches them to an account |
+| Who can use `/skill` | People with "Manage Server". Discord hides it from everyone else |
+| Honesty | Scout says when teams are balanced. It never calls them random when ratings were used |
 
-| Situation | What happens | |
-|---|---|---|
-| Whose account is used | Yours only. Nobody else links anything | Proposed |
-| You weren't in the game | Ratings don't change | Proposed |
-| No result, a different map or a different team size | Ratings don't change | Proposed |
-| The game was restarted on the same map | Only the last one counts | Proposed |
-| AoE4 World is down | The new game starts as normal. Scout tries again next time | Proposed |
-| Players swapped teams in the lobby | Scout can't tell, so the wrong players move. Set their level again if it matters | Proposed |
+## Fewer clicks, better maps
 
-**Not tested yet:** whether the private key returns your custom games with a winner. AoE4 World's own overlay reads them this way, but its guide doesn't explain the key. Part 2 starts with that test. If it fails, the fallback is "Team 1 won" and "Team 2 won" buttons.
+- **Add voice channel** adds everyone in the starter's voice channel, if they fit. Only the starter can press it.
+- **Next game, same players** opens a new post with everyone already in, and gives them 60 seconds to vote.
+- The 10 most recently played maps rest, including maps played without Scout.
+- Each map says when you last played it, or that it isn't in your saved games.
 
-## How even it gets
+## What the tests showed
 
-Tested on five made-up groups of 8, each player having a true strength from 1 to 10. The gap is the difference between the two teams' true strength.
+Tested on 2026-12-27 on 180 real custom games. Scout predicted each of the last 150 using only the games before it.
 
-| Way of rating | Average gap over all five groups |
+| Method | Winner predicted |
 |---|---|
-| Random teams (today) | 6.5 |
-| **Four levels, before any adjusting (picked)** | 3.1 |
-| Exact ratings from 1 to 10 | 2.5 |
+| Coin flip | 50% |
+| Your levels for three players, no learning | 58% |
+| Learning from results, no levels | 65% |
+| **Both (picked)** | 68% |
 
-- In one group, one player was far above seven others of similar strength. Four levels did no better than random there, and even exact ratings left a gap of at least 5.
+- The levels were set after those games were played, so 68% is probably a little generous.
+- A more complex method that refits all games at once did no better, so it was left out.
+- By Scout's own ratings, the favourite had a 65% chance on average with the teams you really played, and 58% with Scout's teams.
+- Matching accounts was simulated on your real line-ups, with swaps in 15% of games. About 35% of accounts were matched after 10 games and 70% after 25. At most 0.2% were wrong.
 - In 2v2 there are only 3 possible splits, so the same four players will often get the same teams.
-
-Adjusting is slow. In a simulated group with two players badly misjudged, the average gap fell from 6.5 to 3.9 after 20 games and 3.2 after 40. This assumes a team 5 points ahead wins 75% of its games.
 
 ## Approaches considered
 
 | Approach | Good | Bad |
 |---|---|---|
-| **Your own starting ratings, adjusted from results Scout looks up (picked)** | No work after a game; results settle arguments | Depends on AoE4 World; counts only games you play in |
+| **Your levels, adjusted from every custom game Scout can read (picked)** | No work after a game; results settle arguments; past games count too | Depends on AoE4 World; counts only games you play in |
 | Same, with a "who won" button | Doesn't depend on another site | Someone presses it after every game |
 | Same, adjusted by hand | Smallest | You have to notice when a rating is off |
 | Public AoE4 ratings | Neutral | Many players haven't played ranked for many seasons, so an old Conqueror rating is too high |
 | Keep the strongest apart, no ratings | Stores nothing | Someone picks players every game; only roughly fair |
 | Two captains pick | People decide | Adds a step, and someone is picked last |
 
-## For the builder
-
-- The saved file on Railway has no ratings in it yet, so a missing list must count as empty.
-- Every slash command currently starts a game, so `/skill` needs its own path.
-- Ratings live in the same saved file as the map history. Never write ratings or the key to the log.
-- The overlay link looks like `https://overlay.aoe4world.com/profile/<player number>/bar?...&apiKey=<key>`, so one setting is enough. Without it, Part 2 is off.
-- "You" is the owner of the Discord application, which Discord can tell the bot. No extra setting is needed.
-- The lookup must not delay or block the new post. Ask once per new game and don't poll. The site wants a User-Agent that names the app.
-- Rating change: `0.6 × (result − expected)`, where result is 1 or 0 and expected is `1 / (1 + 10^(−gap / 10.5))`.
-- Checks to add: strong players end up split, all-Average games stay random, no player is lost, odd numbers still work, winners and losers move by the right amount, "Don't rate" never moves, a game that doesn't match changes nothing.
-- The README says "two random teams" and needs updating, along with the new setup step.
-
 ## Not in this version
 
-- A "play again" button that keeps the same players for the next game
 - Counting games you weren't in
 - Separate ratings for 2v2, 3v3 and 4v4

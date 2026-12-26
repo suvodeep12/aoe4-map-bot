@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { act, countVotes, drawMaps, isRated, newPost, pickWinner, splitTeams, RESTING_GAMES } from './game.js';
+import { act, countVotes, drawMaps, joinAll, newPost, pickWinner, restMap, splitTeams, RESTING_MAPS } from './game.js';
+import { isRated } from './ratings.js';
 
 const maps = JSON.parse(readFileSync(new URL('maps.json', import.meta.url)));
 const post = (size = 2) => newPost('a', size, maps.slice(0, 3), 'channel');
@@ -12,13 +13,14 @@ test('every listed map has its picture and a unique name', () => {
   assert.equal(new Set(maps.map(m => m.name)).size, maps.length);
 });
 
-test('a played map is not offered for the next 10 games', () => {
+test('a map rests until 10 other maps have been played', () => {
   let recent = [];
   for (let game = 0; game < 500; game++) {
     const offered = drawMaps(maps, recent);
     assert.equal(new Set(offered.map(m => m.name)).size, 3);
-    for (const m of offered) assert.ok(!recent.slice(-RESTING_GAMES).includes(m.name));
-    recent.push(offered[0].name);
+    for (const m of offered) assert.ok(!recent.includes(m.name));
+    recent = restMap(recent, offered[0].name);
+    assert.ok(recent.length <= RESTING_MAPS);
   }
 });
 
@@ -113,4 +115,28 @@ test('only the starter can start early or cancel', () => {
   assert.ok(act(p, 'b', 'cancel', 0).say);
   assert.deepEqual(act(p, 'a', 'start', 0), { close: true });
   assert.deepEqual(act(p, 'a', 'cancel', 0), { cancel: true });
+});
+
+test('playing the same map again does not shorten the rest of the others', () => {
+  assert.deepEqual(restMap(['Altai', 'Gorge'], 'Altai'), ['Gorge', 'Altai']);
+});
+
+test('the same players get new teammates in the next game', () => {
+  const before = [['a', 'b', 'c', 'd'], ['e', 'f', 'g', 'h']];
+  for (let game = 0; game < 50; game++) {
+    const [one] = splitTeams([...'abcdefgh'], {}, before);
+    assert.equal(one.filter(p => before[0].includes(p)).length, 2); // 2 and 2 is the most mixed 4v4 can be
+  }
+});
+
+test('the starter can add their whole voice channel, if it fits', () => {
+  const p = post();
+  assert.ok(joinAll(p, 'b', ['a', 'b'], 1000).say);
+  assert.ok(joinAll(p, 'a', [], 1000).say);
+  assert.ok(joinAll(p, 'a', ['a'], 1000).say);
+  assert.ok(joinAll(p, 'a', [...'abcde'], 1000).say);
+  assert.deepEqual(p.players, ['a']);
+  assert.deepEqual(joinAll(p, 'a', [...'abcd'], 1000), {});
+  assert.deepEqual(p.players, [...'abcd']);
+  assert.equal(p.closesAt, 31_000);
 });
