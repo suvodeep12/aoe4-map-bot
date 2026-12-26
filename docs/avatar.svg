@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+  <radialGradient id="bg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#4C8DF0"/><stop offset=".55" stop-color="#2458B8"/><stop offset="1" stop-color="#12306F"/></radialGradient>
+  <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8FA3BC"/><stop offset=".45" stop-color="#E9F0F7"/><stop offset="1" stop-color="#8296B0"/></linearGradient>
+  <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE9A3"/><stop offset=".45" stop-color="#F2B53C"/><stop offset="1" stop-color="#B56F14"/></linearGradient>
+  <linearGradient id="brassD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0A038"/><stop offset="1" stop-color="#7E4A0E"/></linearGradient>
+  <radialGradient id="fog" cx="50%" cy="50%" r="50%"><stop offset=".62" stop-color="#0E1A33" stop-opacity="0"/><stop offset="1" stop-color="#0E1A33" stop-opacity=".8"/></radialGradient>
+  <pattern id="mail" width="34" height="30" patternUnits="userSpaceOnUse"><rect width="34" height="30" fill="#4A5B77"/><path d="M0 6a17 14 0 0 0 34 0M-17 21a17 14 0 0 0 34 0M17 21a17 14 0 0 0 34 0" fill="none" stroke="#8FA3BC" stroke-width="6"/></pattern>
+  <clipPath id="face"><path d="M330 500H790V760Q560 860 330 760Z"/></clipPath>
+  <clipPath id="lens"><circle cx="338" cy="652" r="170"/></clipPath>
+  <clipPath id="dome"><path d="M262 470C262 300 400 165 556 78C712 165 850 300 850 470Q556 570 262 470Z"/></clipPath>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<!-- map trails behind the scout -->
+<g fill="none" stroke="#BFD8FF" stroke-opacity=".28" stroke-width="9" stroke-linecap="round" stroke-dasharray="34 26"><path d="M-20 330Q160 260 250 90T420 -40"/><path d="M1050 420Q900 330 880 190T760 -30"/><path d="M-20 560Q90 520 150 430"/><path d="M1040 640Q950 620 900 540"/></g>
+<g stroke="#0E1A33" stroke-width="16" stroke-linejoin="round" stroke-linecap="round">
+  <!-- shoulders and mail -->
+  <path d="M60 1060C90 900 230 850 330 830H790C890 850 990 900 1010 1060Z" fill="#7E1822"/>
+  <path d="M268 470C240 640 250 800 210 930H910C865 800 872 640 844 470Z" fill="url(#mail)"/>
+  <!-- face -->
+  <path d="M330 500H790V760Q560 860 330 760Z" fill="#E9A878"/>
+  <g clip-path="url(#face)" stroke="none"><path d="M320 490H800V590Q556 680 320 590Z" fill="#A9623F"/><path d="M720 560H800V800H700Q750 680 720 560Z" fill="#C98257"/></g>
+  <!-- open eye: flat lid, looking at you -->
+  <path d="M622 640L790 618Q800 712 712 716Q640 716 622 640Z" fill="#FFF" stroke-width="12"/>
+  <circle cx="704" cy="662" r="40" fill="#2B1A12" stroke="none"/><circle cx="690" cy="648" r="13" fill="#FFF" stroke="none"/>
+  <path d="M614 644L796 612" fill="none" stroke-width="30"/>
+  <!-- scarf -->
+  <path d="M250 800Q400 750 556 772Q720 750 862 760Q900 850 880 930Q960 960 960 1060H150Q160 960 240 930Q225 860 250 800Z" fill="#D8303A"/>
+  <path d="M880 930Q720 985 560 960Q380 985 240 930Q160 960 150 1060H960Q960 960 880 930Z" fill="#A81E2A" stroke="none"/>
+  <path d="M820 800Q720 860 600 862M850 880Q740 930 610 925" fill="none" stroke="#8E1420" stroke-width="14"/>
+  <!-- helm -->
+  <path d="M262 470C262 300 400 165 556 78C712 165 850 300 850 470Q556 570 262 470Z" fill="url(#steel)"/>
+  <g clip-path="url(#dome)" stroke="none"><path d="M690 60Q800 300 760 560H900V60Z" fill="#5E7290" opacity=".55"/><path d="M330 440Q340 290 470 180Q390 300 390 450Z" fill="#FFF" opacity=".75"/></g>
+  <path d="M518 100Q556 66 594 100L606 520H506Z" fill="url(#brass)"/>
+  <path d="M246 440Q556 540 866 440L874 532Q556 640 238 532Z" fill="url(#brass)"/>
+  <path d="M506 560H606L616 735Q556 790 496 735Z" fill="url(#steel)"/>
+  <path d="M556 590V735" stroke="#8296B0" stroke-width="10"/>
+  <g fill="#8A5410" stroke="none"><circle cx="430" cy="530" r="14"/><circle cx="682" cy="530" r="14"/><circle cx="800" cy="506" r="14"/><circle cx="312" cy="506" r="14"/><circle cx="556" cy="540" r="16"/><circle cx="556" cy="250" r="12"/><circle cx="556" cy="370" r="12"/></g>
+  <!-- spyglass -->
+  <circle cx="474" cy="558" r="136" fill="url(#brassD)"/>
+  <path d="M500 452A110 110 0 0 1 580 585" fill="none" stroke="#FFD97A" stroke-width="14"/>
+  <g transform="translate(338 652)" fill="none"><path d="M-262 -10A262 262 0 0 0 20 262" stroke-width="124"/><path d="M-262 -10A262 262 0 0 0 20 262" stroke="#5E3519" stroke-width="92"/></g>
+  <circle cx="338" cy="652" r="222" fill="url(#brass)"/>
+  <circle cx="338" cy="652" r="176" fill="#6FBF4B"/>
+  <g clip-path="url(#lens)" stroke="none">
+    <path d="M150 560Q260 470 380 520T540 500V460H150Z" fill="#8ED65F"/><path d="M150 760Q280 700 380 760T540 740V840H150Z" fill="#55A03A"/>
+    <path d="M200 760Q300 720 338 652T500 540" fill="none" stroke="#F6D98A" stroke-width="20"/>
+    <g fill="#2C6E35"><circle cx="258" cy="600" r="26"/><circle cx="292" cy="584" r="22"/><circle cx="420" cy="718" r="28"/><circle cx="384" cy="736" r="22"/></g>
+    <g stroke="#0E1A33" stroke-width="8"><rect x="226" y="700" width="50" height="50" rx="8" fill="#2F7BFF"/><rect x="404" y="556" width="50" height="50" rx="8" fill="#F03A3A"/></g>
+    <circle cx="338" cy="652" r="172" fill="url(#fog)"/>
+    <path d="M206 640Q214 540 310 516" fill="none" stroke="#FFF" stroke-width="28" stroke-linecap="round" opacity=".92"/><circle cx="354" cy="512" r="13" fill="#FFF" opacity=".92"/>
+  </g>
+  <!-- gloved fingers on the rim -->
+  <g transform="translate(338 652)" fill="#9A6236" stroke-width="13"><g transform="rotate(172)"><rect x="166" y="-35" width="104" height="70" rx="33"/><path d="M196 -13H236" stroke="#D09A62" stroke-width="11"/></g><g transform="rotate(153)"><rect x="152" y="-35" width="120" height="70" rx="33"/><path d="M182 -13H238" stroke="#D09A62" stroke-width="11"/></g><g transform="rotate(134)"><rect x="152" y="-35" width="120" height="70" rx="33"/><path d="M182 -13H238" stroke="#D09A62" stroke-width="11"/></g><g transform="rotate(115)"><rect x="166" y="-35" width="104" height="70" rx="33"/><path d="M196 -13H236" stroke="#D09A62" stroke-width="11"/></g></g>
+</g>
+</svg>
