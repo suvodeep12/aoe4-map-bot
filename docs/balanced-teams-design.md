@@ -12,6 +12,7 @@ The group spends a long time in the pre-game lobby deciding teams, because some 
 
 - Teams close enough in strength that nobody reopens the discussion (decided)
 - No ratings shown in the channel (decided)
+- As little friction as possible (decided)
 
 ## What would make it a failure
 
@@ -28,63 +29,70 @@ Team 1: Ana, Ben, Cam, Dev
 Team 2: Eli, Fay, Gus, Hal
 ```
 
-No numbers, team totals or list of who is rated.
+No levels, team totals or list of who has been rated.
 
 ## What you do
 
-| You type | What happens |
-|---|---|
-| `/skill @Ana 7` | Rates Ana 7, from 1 to 10. 10 is the best in your group, and the rating is for how they play today |
-| `/skill @Ana 0` | Deletes Ana's rating |
-| `/skill` | Lists all the ratings |
+Once, for each player who stands out, type `/skill @Ana` and pick from a menu:
 
-Only you see the replies.
+- Much stronger
+- Stronger
+- Average
+- Weaker
+
+Everyone starts as Average, so skip those players. Go by how they play today, compared with your group. Scout's reply, which only you see, lists every level you've set.
+
+There is nothing to do before or after a game. Use `/skill` again only when someone's level looks wrong.
 
 ## Rules
 
 | Situation | What happens | |
 |---|---|---|
-| Where ratings come from | You set them by hand | Proposed |
+| Where levels come from | You set them by hand | Proposed |
 | Who can use `/skill` | People with "Manage Server". Discord hides the command from everyone else | Proposed |
+| What a level is worth | Much stronger 10, Stronger 7, Average 5, Weaker 3 | Proposed |
 | Which teams are picked | One at random from the splits within 2 points of the closest one | Proposed |
-| Someone has no rating | They count as a 5 | Proposed |
-| Nobody in the game is rated | Random teams, and the message doesn't say "balanced" | Proposed |
+| Someone is set back to Average | Their saved level is deleted | Proposed |
+| Everyone in the game is Average | Random teams, and the message doesn't say "balanced" | Proposed |
 | Uneven numbers after Start now | Team totals are still matched, so the smaller team gets stronger players | Proposed |
-| Honesty | Scout says the teams are balanced. It never calls them random when ratings were used | Proposed |
+| Honesty | Scout says the teams are balanced. It never calls them random when levels were used | Proposed |
 
-Deleting every rating turns the feature off.
+Setting everyone back to Average turns the feature off.
 
 ## How even it gets
 
-Tested on five made-up groups of 8. The gap is the difference between the two team totals.
+Tested on five made-up groups of 8, each player having a true strength from 1 to 10. The gap is the difference between the two teams' true strength.
 
-| | Random (today) | Balanced |
-|---|---|---|
-| Four of the groups | 5 to 7 points on average, 20 at worst | 0 to 3 points |
-| The group with one player far above the rest | 8 points on average, 11 at worst | 5 to 7 points: no split is truly even |
-| Different splits to pick from | 35 | 7 to 22 |
+| Way of rating | Average gap over all five groups |
+|---|---|
+| Random teams (today) | 6.5 |
+| **Four levels (picked)** | 3.1 |
+| Exact ratings from 1 to 10 | 2.5 |
 
-In 2v2 there are only 3 possible splits, so the same four players will often get the same teams.
+- Four levels give most of the benefit of exact ratings, with less to decide.
+- In one group, one player was far above seven others of similar strength. Four levels did no better than random there, and even exact ratings left a gap of at least 5.
+- In 2v2 there are only 3 possible splits, so the same four players will often get the same teams.
 
 ## Approaches considered
 
 | Approach | Good | Bad |
 |---|---|---|
-| **Your own ratings, not shown (picked)** | Works for everyone; nothing to link | You have to notice when a rating is off |
+| **Your own ratings, not shown (picked)** | Works for everyone; nothing to link | You have to notice when a level is off |
 | Public AoE4 ratings | Neutral | Many players haven't played for many seasons, so an old Conqueror rating is too high |
 | Ratings that learn from results | Results settle arguments | Someone reports every winner, and it takes many games |
-| Keep the strongest apart, no ratings | Stores nothing | Only roughly fair |
+| Keep the strongest apart, no ratings | Stores nothing | Someone picks players every game; only roughly fair |
 | Two captains pick | People decide | Adds a step, and someone is picked last |
 
 ## For the builder
 
-- The saved file on Railway has no ratings in it yet, so a missing list must count as empty.
+- The saved file on Railway has no levels in it yet, so a missing list must count as empty.
 - Every slash command currently starts a game, so `/skill` needs its own path.
-- Ratings live in the same saved file as the map history. Never write them to the log.
-- Checks to add: strong players end up split, unrated games stay random, no player is lost, odd numbers still work.
+- Levels live in the same saved file as the map history. Never write them to the log.
+- Checks to add: strong players end up split, all-Average games stay random, no player is lost, odd numbers still work.
 - The README says "two random teams" and needs updating.
 
 ## Not in this version
 
-- Learning from results. It can be added later using the same ratings.
-- Separate ratings for 2v2, 3v3 and 4v4
+- A "play again" button that keeps the same players for the next game
+- Learning from results. It can be added later using the same levels.
+- Separate levels for 2v2, 3v3 and 4v4
