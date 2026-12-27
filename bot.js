@@ -14,7 +14,7 @@ import {
   whoLeft, why,
 } from './messages.js';
 import { iconFile } from './pictures.js';
-import { currentRatings, isRated, readGames, whoIsWho } from './ratings.js';
+import { currentRatings, isRated, readGames, whoIsWho, withoutLevel } from './ratings.js';
 
 const file = name => fileURLToPath(new URL(name, import.meta.url));
 const maps = JSON.parse(readFileSync(file('maps.json'), 'utf8'));
@@ -58,7 +58,9 @@ const command = new SlashCommandBuilder()
   .addIntegerOption(o => o.setName('size').setDescription('Game size').setRequired(true)
     .addChoices({ name: '2v2', value: 2 }, { name: '3v3', value: 3 }, { name: '4v4', value: 4 }));
 
-const LEVELS = { 'Much stronger': 10, Stronger: 7, Average: 5, Weaker: 3, "Don't rate": 0 };
+const LEVELS = {
+  'Far stronger, like 3 average players': 15, 'Much stronger, like 2 average players': 10, Stronger: 7, Average: 5, Weaker: 3, "Don't rate": 0,
+};
 
 const skillCommand = new SlashCommandBuilder()
   .setName('skill')
@@ -204,7 +206,7 @@ async function newTeams(interaction) {
   const { message, user, channelId } = interaction;
   if (continued.has(message.id)) return interaction.reply(quiet(MOVED_ON));
   const game = readResult(interaction, maps);
-  const { size, map, teams: rejected } = game;
+  const { map, teams: rejected } = game;
   const players = rejected.flat();
   if (!newTeamVotes.has(message.id)) newTeamVotes.set(message.id, new Set());
   const voters = newTeamVotes.get(message.id);
@@ -220,7 +222,7 @@ async function newTeams(interaction) {
   const ratings = ratingsNow();
   const teams = splitTeams(players, ratings, rejected, true);
   saveNewTeams(map, teams);
-  await interaction.update(teamsChanged(size, map)).catch(error => {
+  await interaction.update(teamsChanged(game)).catch(error => {
     continued.delete(message.id); // "Next game, same players" is still there, so let people press it
     throw error;
   });
@@ -347,7 +349,8 @@ async function setSkill(interaction) {
       level: Object.keys(LEVELS).find(name => LEVELS[name] === state.ratings[p]),
       names: Object.keys(accounts).filter(a => accounts[a] === p).map(a => state.names[a]),
     }));
-  return interaction.reply(ratingList(saved, players));
+  const noLevel = withoutLevel(state.ratings, accounts, state.played, Date.now()).map(({ player, account }) => ({ player, name: state.names[account] }));
+  return interaction.reply(ratingList(saved, players, noLevel));
 }
 
 async function setMods(interaction) {

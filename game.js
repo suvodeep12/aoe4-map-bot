@@ -1,4 +1,4 @@
-import { total } from './ratings.js';
+import { total, winChance } from './ratings.js';
 
 export const RESTING_MAPS = 10;
 const VOTE_MS = 30_000;
@@ -6,6 +6,7 @@ const TEAMS_FINAL_MS = 10 * 60_000; // by then the game has probably started
 const SWAP_MS = 20 * 60_000; // the shortest map usually takes 21 minutes, so after this it could be the next game
 const CALL_MS = 2 * 60_000;
 const CLOSE_ENOUGH = 1; // points above the closest split, so the same players don't always get the same teams
+const CLEAR_FAVOURITE = 0.6; // with a better chance than this, equal teams aren't fair enough
 
 function shuffle(list) {
   const a = [...list];
@@ -45,21 +46,28 @@ const sharedPairs = (team, before) => before.reduce((sum, old) => {
   return sum + same * (same - 1) / 2;
 }, 0);
 
+const closest = splits => Math.min(...splits.map(s => s.gap));
+
 // Every split that is about as close as the closest one, in random order. allowed: leaves out splits that must not come back.
+// Teams are equal, or one apart with an odd number of players. 1v3, 2v4 and 3v5 are only for when that leaves a clear favourite.
 function closeSplits(players, ratings, allowed = () => true) {
   const mixed = shuffle(players);
   const half = Math.ceil(mixed.length / 2);
-  const splits = [];
+  const maxOff = mixed.length % 2 || mixed.length === 2 ? 0 : 1;
+  const equal = [], uneven = [];
   // Each number's bits say who is on team 1. 8 players make only 256, so try them all.
   for (let bits = 0; bits < 2 ** mixed.length; bits++) {
     const one = mixed.filter((_, i) => bits >> i & 1);
-    if (one.length !== half) continue;
+    const off = Math.abs(one.length - half);
+    if (off > maxOff) continue;
     const two = mixed.filter(p => !one.includes(p));
     if (!allowed([one, two])) continue;
-    splits.push({ teams: [one, two], gap: Math.abs(total(one, ratings) - total(two, ratings)) });
+    (off ? uneven : equal).push({ teams: [one, two], gap: Math.abs(total(one, ratings) - total(two, ratings)) });
   }
-  const closest = Math.min(...splits.map(s => s.gap));
-  return shuffle(splits.filter(s => s.gap <= closest + CLOSE_ENOUGH)).map(s => s.teams);
+  // Uneven teams have to beat equal ones by more than the room for variety, so none of them is a worse deal.
+  const better = winChance(closest(equal)) > CLEAR_FAVOURITE && closest(uneven) + CLOSE_ENOUGH < closest(equal);
+  const splits = better ? uneven : equal;
+  return shuffle(splits.filter(s => s.gap <= closest(splits) + CLOSE_ENOUGH)).map(s => s.teams);
 }
 
 const fewest = (list, count) => list.reduce((best, item) => (count(item) < count(best) ? item : best));

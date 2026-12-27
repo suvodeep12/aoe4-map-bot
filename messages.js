@@ -1,5 +1,5 @@
 // Everything Scout says in Discord. These functions only describe messages, bot.js sends them.
-import { ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
+import { ButtonStyle, ComponentType, escapeMarkdown, MessageFlags } from 'discord.js';
 import { confirmsNeeded, countVotes, isFull, votesNeeded } from './game.js';
 import { resultPicture, voteCards } from './pictures.js';
 
@@ -26,6 +26,7 @@ export const quiet = content => ({ content, flags: MessageFlags.Ephemeral, allow
 export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const mention = players => players.map(p => `<@${p}>`).join(' ');
 const title = post => `AoE4 ${post.size}v${post.size}`;
+const sizesAndMap = ({ teams, map }) => `${teams.map(team => team.length).join('v')} on ${map.name}`; // the real team sizes, which can be 3v5
 export const facts = list => {
   const all = list.filter(Boolean).join(' · ');
   return all.charAt(0).toUpperCase() + all.slice(1);
@@ -126,7 +127,7 @@ export function result({ size, map, why, teams, note }, votes, canSwap = true) {
   const players = teams.flat();
   return card([
     picture('map.webp', `${map.name}, with Team 1's blue shield on the left and Team 2's red shield on the right`),
-    text(`## ${size}v${size} on ${map.name}\n-# ${why}`),
+    text(`## ${sizesAndMap({ teams, map })}\n-# ${why}`),
     line,
     ...teams.map((team, i) => text(`${icon(`team_${i + 1}`)} **Team ${i + 1}**\n${mention(team)}`)),
     note && small(note),
@@ -140,7 +141,7 @@ export function result({ size, map, why, teams, note }, votes, canSwap = true) {
 }
 
 export const why = (post, map) => facts([howPicked(post, map), length(map, post.size)]);
-export const teamsChanged = (size, map) => done(`${size}v${size} on ${map.name} · teams changed by group vote, see below`);
+export const teamsChanged = game => done(`${sizesAndMap(game)} · teams changed by group vote, see below`);
 
 // Only the person who wants to play sees this. id is the result message.
 export const whoLeft = (id, teams) => choose("**Who can't play?** If the swap is confirmed, you take their place.", `left:${id}`, teams);
@@ -156,7 +157,7 @@ export function swapRequest(id, { sub, out, yes }, players) {
 
 const swapped = (sub, out) => `<@${sub}> plays instead of <@${out}>`;
 export const swapNote = (sub, out, balanced) => facts([balanced && 'Balanced teams', swapped(sub, out)]);
-export const swapDone = ({ size, map }, sub, out) => done(`${size}v${size} on ${map.name} · ${swapped(sub, out)}, new teams below`);
+export const swapDone = (game, sub, out) => done(`${sizesAndMap(game)} · ${swapped(sub, out)}, new teams below`);
 export const swapConfirmed = ({ sub, out, yes }) => done(`${swapped(sub, out)} · confirmed by ${mention(yes)}`);
 export const SWAP_CLOSED = 'This request has closed. Press "Take someone\'s place" under the newest teams to ask again.';
 export const swapClosed = () => done(SWAP_CLOSED);
@@ -174,20 +175,32 @@ export function readResult({ customId, message }, maps) {
   };
 }
 
+const SHOWN = 10;
+
+// noLevel: regulars without a level, as { player, name }. Without a player, Scout only knows their name in the game.
+function missingLevels(noLevel) {
+  if (!noLevel.length) return '';
+  const people = noLevel.slice(0, SHOWN).map(({ player, name }) => (player ? `<@${player}>` : escapeMarkdown(name)));
+  if (noLevel.length > SHOWN) people.push(`and ${noLevel.length - SHOWN} more`);
+  return `**No level yet**\n${people.join(' · ')}\n-# To add one, use /skill with the player and a level. For an in-game name, pick their account too.`;
+}
+
 // shortcut: shows the strongest 50 or so players, add pages if the group gets that big
-export function ratingList(heading, players) {
+export function ratingList(heading, players, noLevel = []) {
+  const missing = missingLevels(noLevel);
   const rated = players.filter(p => p.rating !== null).map(({ id, rating, level, names }) => {
     const known = [names.length && `plays as ${names.join(', ')}`, level && `you said ${level.toLowerCase()}`].filter(Boolean);
     return [`\`${rating.toFixed(1).padStart(4)}\` <@${id}>`, ...known].join(' · ');
   });
   const unrated = players.filter(p => p.rating === null).map(p => p.id);
   let list = '';
-  for (const entry of rated) if (list.length + entry.length < 3000) list += `${entry}\n`;
+  for (const entry of rated) if (list.length + entry.length < 3000 - missing.length) list += `${entry}\n`;
   return {
     ...card([
       text(heading),
       line,
       text(list || 'Nobody has a rating yet. Pick a player and a level to start.'),
+      missing && text(missing),
       unrated.length > 0 && text(`**Not rated**\n${mention(unrated.slice(0, 20))}`),
       small('Anyone not listed counts as 5.0. Ratings update automatically after each custom game.'),
     ]),

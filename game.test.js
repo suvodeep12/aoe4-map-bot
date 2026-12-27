@@ -69,6 +69,50 @@ test('rated players are split into close teams that still vary', () => {
   assert.ok(seen.size > 5);
 });
 
+const sizes = teams => teams.map(team => team.length).sort().join('v');
+
+test('teams are only uneven when equal ones have a clear favourite', () => {
+  const cases = [
+    ['1v3', 'abcd', { a: 15 }],
+    ['2v4', 'abcdef', { a: 15 }],
+    ['3v5', 'abcdefgh', { a: 15 }],
+    ['4v4', 'abcdefgh', {}],
+    ['4v4', 'abcdefgh', { a: 15, b: 10, c: 10 }], // the two strong ones can play against a
+    ['3v3', 'abcdef', { a: 10 }], // 2v4 would be just as lopsided
+    ['3v3', 'abcdef', { a: 6.8 }], // under 60% for the favourite
+    ['3v4', 'abcdefg', { a: 15 }], // an odd number of players stays one apart
+    ['1v1', 'ab', { a: 15 }],
+  ];
+  for (const [expected, players, ratings] of cases) {
+    for (let game = 0; game < 20; game++) {
+      const teams = splitTeams([...players], ratings);
+      assert.equal(sizes(teams), expected, JSON.stringify(ratings));
+      assert.deepEqual(teams.flat().sort(), [...players]);
+    }
+  }
+});
+
+test('uneven teams are always closer than the closest equal ones', () => {
+  const players = [...'abcdef'];
+  for (let game = 0; game < 200; game++) {
+    const ratings = Object.fromEntries(players.map(p => [p, 2 + Math.random() * 14]));
+    const gap = ([one, two]) => Math.abs(total(one, ratings) - total(two, ratings));
+    const teams = splitTeams(players, ratings);
+    if (sizes(teams) === '3v3') continue;
+    const equal = players.flatMap((b, i) => players.slice(i + 1).map(c => ['a', b, c])).filter(([a, b]) => a !== b)
+      .map(one => gap([one, players.filter(p => !one.includes(p))]));
+    assert.ok(gap(teams) < Math.min(...equal));
+  }
+});
+
+test('new teams and substitutes can make teams uneven, or equal again', () => {
+  const strong = { a: 15 };
+  const rejected = [['a', 'b'], ['c', 'd', 'e', 'f']];
+  assert.equal(sizes(splitTeams([...'abcdef'], strong, rejected, true)), '2v4');
+  assert.equal(sizes(swapTeams([['x', 'b', 'c'], ['d', 'e', 'f']], strong, 'x', 'a')), '2v4');
+  assert.equal(sizes(swapTeams(rejected, strong, 'a', 'x')), '3v3');
+});
+
 test('unrated and "Don\'t rate" players count as average, so their teams stay random', () => {
   const ratings = { a: null, b: 5 };
   const teams = new Set(Array.from({ length: 300 }, () => [...splitTeams([...'abcd'], ratings)[0]].sort().join('')));

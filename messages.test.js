@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ComponentType } from 'discord.js';
 import {
-  callMessage, hostControls, howPicked, icons, lobby, ratingList, readResult, result, swapNote, swapRequest, whoGoes, whoLeft,
+  callMessage, hostControls, howPicked, icons, lobby, ratingList, readResult, result, swapDone, swapNote, swapRequest, teamsChanged, whoGoes, whoLeft,
 } from './messages.js';
 import { iconFile, resultPicture, voteCards } from './pictures.js';
 
@@ -47,13 +47,34 @@ test('the longest messages stay within the limits of Discord', () => {
   checkLimits(result({ size: 4, map: { name: 'x'.repeat(80) }, why: 'Why', teams: [eight.slice(0, 4), eight.slice(4)], note: 'Note' }, 4));
   checkLimits(swapRequest(id(9), { sub: id(8), out: id(0), yes: [id(1)] }, eight));
   checkLimits(whoLeft(id(9), [eight.slice(0, 4), eight.slice(4)].map(team => team.map(p => ({ id: p, name: 'x'.repeat(32) })))));
-  const player = (_, i) => ({ id: id(i), rating: i % 2 ? 5 : null, level: 'Much stronger', names: ['A long name in the game', 'Another'] });
-  checkLimits(ratingList('Saved.', Array.from({ length: 200 }, player)));
+  checkLimits(result({ size: 4, map: { name: 'x'.repeat(80) }, why: 'Why', teams: [eight.slice(0, 3), eight.slice(3)], note: 'Note' }, 4));
+  checkLimits(whoLeft(id(9), [eight.slice(0, 3), eight.slice(3)].map(team => team.map(p => ({ id: p, name: 'x'.repeat(32) })))));
+  const player = (_, i) => ({ id: id(i), rating: i % 2 ? 5 : null, level: 'Far stronger, like 3 average players', names: ['A long name in the game', 'Another'] });
+  const noLevel = Array.from({ length: 50 }, () => ({ name: '*'.repeat(32) }));
+  checkLimits(ratingList('S'.repeat(300), Array.from({ length: 200 }, player), noLevel));
 });
 
 test('a result message can be read back', () => {
   const game = { size: 3, map: maps[0], why: 'Won with 4 of 6 votes', teams: [eight.slice(0, 3), eight.slice(3, 6)], note: 'Balanced teams' };
   assert.deepEqual(readResult({ customId: `again:3:${maps[0].name}`, message: result(game, 0) }, maps), game);
+});
+
+test('every message about a game shows the real team sizes, and it can still be read back', () => {
+  const game = { size: 4, map: maps[0], why: 'Won with 5 of 8 votes', teams: [eight.slice(0, 3), eight.slice(3)], note: 'Balanced teams' };
+  for (const message of [result(game, 0), teamsChanged(game), swapDone(game, id(8), id(0))]) {
+    assert.match(JSON.stringify(message), new RegExp(`3v5 on ${maps[0].name}`));
+    assert.doesNotMatch(JSON.stringify(message), /4v4/);
+  }
+  assert.deepEqual(readResult({ customId: `again:4:${maps[0].name}`, message: result(game, 0) }, maps), game);
+});
+
+test('the rating list says who has no level yet, 10 at a time', () => {
+  const list = noLevel => JSON.stringify(ratingList('Saved.', [], noLevel));
+  assert.doesNotMatch(list([]), /No level yet/);
+  assert.match(list([{ player: id(1), name: 'Ivy' }, { name: 'Kestrel' }]), new RegExp(`<@${id(1)}> · Kestrel\\\\n`));
+  const many = list(Array.from({ length: 12 }, (_, i) => ({ name: `Name${i}` })));
+  assert.match(many, /Name9 · and 2 more/);
+  assert.doesNotMatch(many, /Name10/);
 });
 
 test('a result can be read back after a swap, without the player who left', () => {

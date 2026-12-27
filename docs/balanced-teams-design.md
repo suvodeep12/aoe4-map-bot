@@ -1,6 +1,6 @@
 # Balanced teams: short design
 
-2026-12-27. Status: built. You approved the first version, then asked for the smartest one I could make, so the learning and shortcuts below are my calls. Builds on [the first design](aoe4-map-bot-design.md).
+2026-12-27. Status: built. You approved the first version, then asked for the smartest one I could make, so the learning and shortcuts below are my calls. Builds on [the first design](aoe4-map-bot-design.md). Changed later by [more accurate ratings](accurate-ratings-design.md): uneven teams, one more level, and 1v1s no longer count.
 
 "Decided" marks what you chose. "Proposed" marks a call I made that you can change.
 
@@ -70,6 +70,7 @@ Tested on 2026-12-27 on 180 real custom games. Scout predicted each of the last 
 | Learning from results, no levels | 65% |
 | **Both (picked)** | 68% |
 
+- A later test on 180 team games couldn't reproduce these numbers. It got 57% without levels, so don't rely on this table.
 - The levels were set after those games were played, so 68% is probably a little generous.
 - A more complex method that refits all games at once did no better, so it was left out.
 - By Scout's own ratings, the favourite had a 65% chance on average with the teams you really played, and 58% with Scout's teams.

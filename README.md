@@ -10,6 +10,7 @@ Type `/aoe4` and pick 2v2, 3v3 or 4v4. Players join and vote on 3 land maps whil
 - **Take someone's place** is for when a player drops out after the teams are posted. The new player presses it and picks who they replace. The swap happens once that player or a Scout mod confirms, or 2 others in the game do. The map stays, the teams are balanced again, and as few people as possible change sides. It works for 20 minutes after the teams are posted.
 - The 10 maps you played most recently are never offered.
 - Teams are random until the bot knows how strong people are (see below). After that they're close in strength, and people get new teammates each game.
+- Teams have equal numbers when they can. If one player is so strong that equal teams would leave a clear favourite, the bot can make 1v3, 2v4 or 3v5 instead.
 
 ## Set it up (about 10 minutes, once)
 
@@ -63,12 +64,12 @@ The bot learns from your past custom games: who wins, with whom and against whom
 Then tell it who is who with `/skill`. Only the person who created the Discord bot and Scout mods can use it, and only they see the reply. Ratings are shown only to the person who created the Discord bot. Everyone else just gets a confirmation.
 
 - **account**: the player's name in AoE4. The bot can then use all their past games. If someone has two accounts, use the command twice. If you skip this, the bot works it out from who plays together, which takes 10 to 25 games.
-- **level**: how strong they are today, compared with your group. Set it for anyone who stands out. The bot starts from your answer and adjusts it with results.
+- **level**: how strong they are today, compared with your group. Set it for everyone who plays often, because this helps the most. The bot starts from your answer and adjusts it with results. Below the ratings, it lists the regulars who have no level yet.
 - **Don't rate**: for anyone who doesn't want a rating. They always count as average, and the bot doesn't keep which account is theirs.
 
 Good to know:
 
-- It only sees games you played in. Games under 5 minutes count as restarts and are ignored.
+- It only sees games you played in. Games under 5 minutes count as restarts and are ignored. 1v1s don't change anyone's rating.
 - It saves your custom games, with everyone's in-game names, next to the map history.
 - If someone changes their Steam name, they keep their rating and past games. The new name shows up in `/skill` within about an hour of AoE4 World having it.
 - Without the link, teams are balanced using only the levels you set.

@@ -115,7 +115,7 @@ A lobby reads from top to bottom:
 5. One row per map: name, one flag per vote, facts, and Vote on the right.
 6. A line, then Join and Leave.
 
-A result shows the picture first. Then come the size and map, how the vote went, a line, Team 1, Team 2, a short note if there is one, and the buttons.
+A result shows the picture first. Then come the real team sizes (which can be 3v5) and the map, how the vote went, a line, Team 1, Team 2, a short note if there is one, and the buttons.
 
 On a phone the order stays the same. Discord wraps the text and buttons. The three maps stay side by side.
 
@@ -169,7 +169,7 @@ A card of its own, because it has to ping people. The heading says how many play
 Scout names the mod in small text: in the lobby when they remove a player, and on the finished line when they cancel a game or confirm a swap.
 
 ### Private replies
-Errors and hints are short plain text that only one person sees. `/skill` shows ratings on a card that only the owner sees.
+Errors and hints are short plain text that only one person sees. `/skill` shows ratings on a card that only the owner sees. Below them, "No level yet" names up to 10 regulars without a level and says how to add one.
 
 ### Where the pictures come from
 - **`maps/*.png`:** the original map drawings from Age of Empires IV (Microsoft), 720 x 720. Scout is not affiliated with Microsoft.
