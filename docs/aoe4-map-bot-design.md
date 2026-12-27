@@ -1,6 +1,6 @@
 # AoE4 map bot: short design
 
-2026-12-27. Status: approved and built.
+2026-12-27. Status: approved and built. Changed later by [one lobby for up to 8](open-lobby-design.md): there is no size to choose, and the host starts games with fewer than 8 players.
 
 "Decided" marks what you chose. "Proposed" marks a call I made that you can change.
 

@@ -13,7 +13,7 @@ Not a website: every screen is a Discord message, so Discord draws the text, but
 One group of friends who play Age of Empires IV custom games together, up to 8 at a time. They mostly use Scout on a PC, in the Discord app next to the game (confirmed 2026-12-27).
 
 - **Players** want to be in the next game and know their team. Most need two things: join, and vote for a map.
-- **The host** is whoever typed `/aoe4`. They can add their voice channel, call for players, start early or cancel, in a private panel.
+- **The host** is whoever typed `/aoe4` or pressed "Next game". They start the game when everyone is there, and can add their voice channel, call for players or cancel, in a private panel that opens by itself. If they leave the lobby, the next player becomes host.
 - **The owner** created the bot, uses `/skill` to say who is who and how strong they are, and chooses mods with `/mods`.
 - **Scout mods** are a few people the owner trusts to stop abuse. Discord roles don't count, because almost everyone in the server is an admin or mod there (owner, 2026-12-27).
 
@@ -27,7 +27,7 @@ Scout learns how strong everyone is from the group's own past custom games, so t
 
 ## Operating Context
 
-`/aoe4` posts a lobby. People join and vote while it fills, and voting also joins. The vote closes 30 seconds after the last player joins, or sooner: once everyone has voted, or once more than half of a full lobby has picked the same map. A second message then pings all players with the map and two teams. "Next game, same players" starts the next round. If someone drops out after the teams are posted, a new player can take their place once the group confirms, and the map stays.
+`/aoe4` posts a lobby for up to 8. People join and vote while it fills, and voting also joins. With fewer than 8 players, the host starts the game, because only the group knows if someone is still coming. With 8, the vote closes after 30 seconds, or sooner: once everyone has voted, or once more than half have picked the same map. A second message then pings all players with the map and two teams. "Next game" starts the next round with whoever is still in voice. If someone drops out after the teams are posted, a new player can take their place once the group confirms, and the map stays. While there is room, a late friend can also join as an extra player for 10 minutes. Scout never adds people from voice by itself, because some only chat there (owner, 2026-12-27).
 
 ## Capabilities and Constraints
 

@@ -5,8 +5,8 @@ import {
   ActivityType, Client, Events, GatewayIntentBits, MessageFlags, OAuth2Scopes, PermissionFlagsBits, SlashCommandBuilder,
 } from 'discord.js';
 import {
-  act, checkCall, confirmSwap, drawMaps, isFull, joinAll, newPost, onlyHost, pickWinner, removePlayer, restMap, splitTeams, swapOver, swapTeams,
-  voteNewTeams,
+  act, checkCall, confirmSwap, drawMaps, EXTRA, extraOver, isFull, joinAll, newPost, onlyHost, pickWinner, removePlayer, restMap, splitTeams, stillHere,
+  swapOver, swapTeams, voteNewTeams,
 } from './game.js';
 import {
   callDone, callMessage, facts, hostControls, icons, listReply, lobby, lobbyCancelled, lobbyClosed, lobbyFiles, MOD_HELP, plural, quiet,
@@ -54,9 +54,7 @@ const NEEDS = [
 
 const command = new SlashCommandBuilder()
   .setName('aoe4')
-  .setDescription('Start an AoE4 game: join, vote for a map, get teams')
-  .addIntegerOption(o => o.setName('size').setDescription('Game size').setRequired(true)
-    .addChoices({ name: '2v2', value: 2 }, { name: '3v3', value: 3 }, { name: '4v4', value: 4 }));
+  .setDescription('Start an AoE4 game for up to 8 players: join, vote for a map, get teams');
 
 const LEVELS = {
   'Far stronger, like 3 average players': 15, 'Much stronger, like 2 average players': 10, Stronger: 7, Average: 5, Weaker: 3, "Don't rate": 0,
@@ -145,16 +143,20 @@ async function offerMaps() {
   return drawMaps(maps, state.recent);
 }
 
+// Opens the host's private buttons, so starting the game later takes one press. The lobby works without them too.
+const showHostControls = (interaction, post, id) =>
+  isMod(interaction.user.id).then(mod => interaction.followUp(hostControls(post, id, undefined, mod))).catch(console.error);
+
 async function startPost(interaction) {
   if (!interaction.appPermissions.has(NEEDS)) {
     return interaction.reply(quiet("I can't post here yet. Ask a server admin to give me View Channel, Send Messages, Embed Links and Attach Files in this channel."));
   }
   await interaction.deferReply(); // reading new games and uploading the picture can take longer than Discord's 3-second limit
-  const size = interaction.options.getInteger('size', true);
-  const post = newPost(interaction.user.id, size, await offerMaps(), interaction.channelId);
+  const post = newPost(interaction.user.id, await offerMaps(), interaction.channelId);
   const message = await interaction.editReply({ ...lobby(post, state.played), files: lobbyFiles(post) });
   state.posts[message.id] = post;
   save();
+  await showHostControls(interaction, post, message.id);
 }
 
 const continued = new Set(); // result messages that were followed by a next game or by new teams
@@ -167,12 +169,15 @@ async function playAgain(interaction) {
   if (!players.includes(user.id)) return interaction.reply(quiet('Only players from this game can start the next one.'));
   if (continued.has(message.id)) return interaction.reply(quiet(MOVED_ON));
   continued.add(message.id);
+  let post, next;
   try {
     await interaction.deferUpdate();
-    const post = newPost(user.id, last.size, await offerMaps(), channelId, players);
+    const staying = stillHere(players, sameVoiceChannel(interaction));
+    post = newPost(user.id, await offerMaps(), channelId, staying);
+    post.away = players.filter(p => !staying.includes(p));
     if (isFull(post)) post.closesAt = Date.now() + 60_000; // longer than usual, people may still be in the last game's lobby
     const channel = await client.channels.fetch(channelId);
-    const next = await channel.send({ ...lobby(post, state.played), files: lobbyFiles(post), allowedMentions: { users: players } });
+    next = await channel.send({ ...lobby(post, state.played), files: lobbyFiles(post), allowedMentions: { users: players } });
     state.posts[next.id] = post;
     save();
   } catch (error) {
@@ -180,6 +185,7 @@ async function playAgain(interaction) {
     throw error;
   }
   await interaction.editReply(result(last, null));
+  await showHostControls(interaction, post, next.id);
 }
 
 const ratingsNow = () => currentRatings(state.ratings, accountsNow(), state.played);
@@ -223,7 +229,7 @@ async function newTeams(interaction) {
   const teams = splitTeams(players, ratings, rejected, true);
   saveNewTeams(map, teams);
   await interaction.update(teamsChanged(game)).catch(error => {
-    continued.delete(message.id); // "Next game, same players" is still there, so let people press it
+    continued.delete(message.id); // "Next game" is still there, so let people press it
     throw error;
   });
   return postTeams(channelId, { ...game, teams, note: isRated(players, ratings) ? 'Balanced teams, changed by group vote' : 'Teams changed by group vote' });
@@ -243,25 +249,29 @@ async function takePlace(interaction) {
   if (game.teams.flat().includes(user.id)) return interaction.reply(quiet("You're already in this game. The person who wants to join has to press this."));
   if (swapOver(message.createdTimestamp, Date.now())) {
     await interaction.update(result(game, undefined, false)); // takes the button away
-    return interaction.followUp(quiet('Players can be swapped until 20 minutes after the teams are posted. Use "Next game, same players" for the next game.'));
+    return interaction.followUp(quiet('Players can be swapped until 20 minutes after the teams are posted. Use "Next game" to play again.'));
   }
   if (!swaps.has(message.id)) {
-    const votable = Boolean(message.resolveComponent(`teams:${game.size}:${game.map.name}`));
+    // 4 players never had that button, but a fifth can make it useful.
+    const votable = game.teams.flat().length <= 4 || Boolean(message.resolveComponent(`teams:${game.size}:${game.map.name}`));
     swaps.set(message.id, { game, votable, posted: message.createdTimestamp, requests: {} });
   }
   await interaction.deferReply({ flags: MessageFlags.Ephemeral }); // looking up 8 names can take longer than Discord's 3-second limit
-  return interaction.editReply(whoLeft(message.id, await Promise.all(game.teams.map(team => named(guild, team)))));
+  const extra = !extraOver(game.teams.flat(), message.createdTimestamp, Date.now());
+  return interaction.editReply(whoLeft(message.id, await Promise.all(game.teams.map(team => named(guild, team))), extra));
 }
 
-const openSwap = id => {
+const openSwap = (id, out) => {
   const swap = swaps.get(id);
-  return swap && !continued.has(id) && !swapOver(swap.posted, Date.now()) ? swap : null;
+  if (!swap || continued.has(id)) return null;
+  const over = out === EXTRA ? extraOver(swap.game.teams.flat(), swap.posted, Date.now()) : swapOver(swap.posted, Date.now());
+  return over ? null : swap;
 };
 
 async function askForPlace(interaction) {
   const { customId, user, channelId } = interaction;
   const [, id, out] = customId.split(':');
-  const swap = openSwap(id);
+  const swap = openSwap(id, out);
   if (!swap) return interaction.update({ content: SWAP_CLOSED, components: [] });
   const before = swap.requests[user.id];
   if (before && !before.message) return interaction.reply(quiet('Your last request is still being posted. Try again in a few seconds.'));
@@ -280,14 +290,15 @@ async function askForPlace(interaction) {
     else delete swap.requests[user.id];
     throw error;
   }
-  return interaction.editReply({ content: `Your request is in the channel. You're in once <@${out}>, a Scout mod or 2 other players confirm.`, components: [] });
+  const who = out === EXTRA ? 'one of the players or a Scout mod confirms' : `<@${out}>, a Scout mod or 2 other players confirm`;
+  return interaction.editReply({ content: `Your request is in the channel. You're in once ${who}.`, components: [] });
 }
 
 async function confirmPlace(interaction) {
   const { customId, user, channelId } = interaction;
   const [, id, sub, out] = customId.split(':');
   const mod = await isMod(user.id);
-  const swap = openSwap(id);
+  const swap = openSwap(id, out);
   if (!swap || state.blocked.includes(sub)) return interaction.update(swapClosed());
   const { game, votable, requests } = swap;
   const request = requests[sub];
@@ -529,7 +540,7 @@ async function hostPress(interaction) {
   return Promise.all([
     interaction.update(cancel ? { content: 'Game cancelled.', components: [] }
       : hostControls(post, id, `Added ${plural(post.players.length - before, 'player')} from your voice channel.`, mod)),
-    editPost(post, id, cancel ? lobbyCancelled(post, user.id) : lobby(post, state.played)),
+    editPost(post, id, cancel ? lobbyCancelled(user.id) : lobby(post, state.played)),
     updateCall(post, id),
   ]);
 }
@@ -545,12 +556,12 @@ async function closePost(id) {
   state.recent = restMap(state.recent, map.name);
   state.made = [...state.made, { at: Date.now(), map: map.name, teams: withoutUnrated(teams) }].slice(-200);
   save();
-  console.log(`${post.size}v${post.size} on ${map.name}`);
+  console.log(`${teams.map(team => team.length).join('v')} on ${map.name}`);
 
-  await Promise.all([editPost(post, id, lobbyClosed(post)).catch(console.error), updateCall(post, id)]);
+  await Promise.all([editPost(post, id, lobbyClosed()).catch(console.error), updateCall(post, id)]);
   // A new message, because Discord doesn't ping people when a message is edited.
   const note = isRated(post.players, ratings) && 'Balanced teams';
-  await postTeams(post.channel, { size: post.size, map, why: why(post, map), teams, note }, 0);
+  await postTeams(post.channel, { map, why: why(post, map), teams, note }, 0);
 }
 
 // Discord only shows icons that belong to the bot, so the first start uploads them. Messages work without icons too.

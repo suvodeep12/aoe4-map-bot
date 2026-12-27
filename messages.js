@@ -1,6 +1,6 @@
 // Everything Scout says in Discord. These functions only describe messages, bot.js sends them.
 import { ButtonStyle, ComponentType, escapeMarkdown, MessageFlags } from 'discord.js';
-import { confirmsNeeded, countVotes, isFull, votesNeeded } from './game.js';
+import { confirmsNeeded, countVotes, EXTRA, isFull, SEATS, sizeFor, votesNeeded } from './game.js';
 import { resultPicture, voteCards } from './pictures.js';
 
 // Discord's id for each icon in art/icons, filled in by bot.js. Until then every message works without icons.
@@ -25,13 +25,12 @@ const done = content => ({ ...layout([small(content)]), attachments: [] });
 export const quiet = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const mention = players => players.map(p => `<@${p}>`).join(' ');
-const title = post => `AoE4 ${post.size}v${post.size}`;
 const sizesAndMap = ({ teams, map }) => `${teams.map(team => team.length).join('v')} on ${map.name}`; // the real team sizes, which can be 3v5
 export const facts = list => {
   const all = list.filter(Boolean).join(' · ');
   return all.charAt(0).toUpperCase() + all.slice(1);
 };
-const length = (map, size) => map.minutes && `about ${map.minutes[size]} min`;
+const length = (map, players) => map.minutes && `about ${map.minutes[sizeFor(players.length)]} min`;
 
 function lastPlayed(map, played) {
   const last = played.findLast(g => g.map === map.name);
@@ -43,18 +42,22 @@ export const lobbyFiles = post => [{ attachment: voteCards(post.maps), name: 'ma
 
 export function lobby(post, played) {
   const votes = countVotes(post);
-  const seats = post.size * 2, taken = post.players.length, full = isFull(post);
-  const helmets = icon('seat_taken').repeat(taken) + icon('seat_open').repeat(seats - taken);
+  const taken = post.players.length, full = isFull(post);
+  const helmets = icon('seat_taken').repeat(taken) + icon('seat_open').repeat(SEATS - taken);
   const waiting = post.players.filter(p => !(p in post.votes));
+  const toVote = !waiting.length ? 'all votes are in' : waiting.length < taken ? `still to vote: ${mention(waiting)}` : 'nobody has voted yet';
+  const away = (post.away ?? []).filter(p => !post.players.includes(p));
   const [last, ...others] = post.maps.map(m => m.name).reverse();
   return card([
-    beside(`## ${title(post)}\n**${taken} of ${seats} players**`, button('host', 'Host controls', ButtonStyle.Secondary, 'host')),
+    beside(`## AoE4\n**${plural(taken, 'player')}${full ? '' : ` · room for ${SEATS - taken} more`}**`, button('host', 'Host controls', ButtonStyle.Secondary, 'host')),
     text(`${helmets}\n${post.players.map(p => (p === post.starter ? icon('host') : '') + `<@${p}>`).join(' ') || 'Nobody has joined yet.'}`.trim()),
     post.removed && !post.players.includes(post.removed.who) && small(`<@${post.removed.by}> removed <@${post.removed.who}> from this lobby`),
-    full && text(`## Vote closes <t:${Math.ceil(post.closesAt / 1000)}:R>\n-# ${waiting.length < taken ? `Still to vote: ${mention(waiting)}` : 'Nobody has voted yet'}`),
+    !full && away.length > 0 && small(`Also played last game: ${mention(away)} · vote for a map to join`),
+    !full && taken > 0 && small(facts([`<@${post.starter}> starts the game when everyone is here`, toVote])),
+    full && text(`## Vote closes <t:${Math.ceil(post.closesAt / 1000)}:R>\n-# ${facts([toVote])}`),
     picture('maps.png', `From left to right: ${others.reverse().join(', ')} and ${last}`),
     ...post.maps.map((m, i) => beside(
-      `**${m.name}** ${icon('vote').repeat(votes[i])}\n-# ${facts([votes[i] > 0 && plural(votes[i], 'vote'), length(m, post.size), lastPlayed(m, played)]) || 'No details yet'}`,
+      `**${m.name}** ${icon('vote').repeat(votes[i])}\n-# ${facts([votes[i] > 0 && plural(votes[i], 'vote'), length(m, post.players), lastPlayed(m, played)]) || 'No details yet'}`,
       button(`vote:${i}`, 'Vote'),
     )),
     line,
@@ -63,14 +66,14 @@ export function lobby(post, played) {
   ]);
 }
 
-export const lobbyClosed = post => done(`${title(post)} · vote closed, the teams are below`);
-export const lobbyCancelled = (post, by) => done(`${title(post)} · cancelled by <@${by}>`);
+export const lobbyClosed = () => done('AoE4 · vote closed, the teams are below');
+export const lobbyCancelled = by => done(`AoE4 · cancelled by <@${by}>`);
 
 // id is the lobby's message.
 export function callMessage(id, post) {
   if (isFull(post)) return callDone();
   return card([
-    text(`## ${plural(post.size * 2 - post.players.length, 'more player')} needed for ${post.size}v${post.size}`),
+    text(`## Room for ${plural(SEATS - post.players.length, 'more player')}`),
     text(`<@&${post.call.role}>`),
     row([button(`join:${id}`, 'Join', ButtonStyle.Success, 'seat_taken')]),
   ]);
@@ -78,15 +81,15 @@ export function callMessage(id, post) {
 export const callDone = () => done("This game doesn't need more players.");
 
 export const MOD_HELP = "**You're a Scout mod,** so you can use the host's controls. Scout shows who cancels a game or removes a player.";
-const HOST_HELP = "**You're the host.** Press Start now to close the vote and make teams from the players who have joined.";
+const HOST_HELP = "**You're the host.** Press Start now when everyone is here. With 8 players, the game starts by itself.";
 
 // Only the host or a mod sees this. id is the lobby's message.
 export const hostControls = (post, id, say = HOST_HELP, mod = false) => ({
   ...quiet(say),
   components: [row([
-    !isFull(post) && button(`host:voice:${id}`, 'Add my voice channel', ButtonStyle.Primary),
+    button(`host:start:${id}`, 'Start now', ButtonStyle.Primary),
+    !isFull(post) && button(`host:voice:${id}`, 'Add my voice channel'),
     !isFull(post) && button(`host:call:${id}`, 'Call for players'),
-    button(`host:start:${id}`, 'Start now'),
     mod && post.players.length > 0 && button(`host:remove:${id}`, 'Remove a player'),
     button(`host:cancel:${id}`, 'Cancel game', ButtonStyle.Danger),
   ])],
@@ -117,14 +120,15 @@ export function howPicked(post, map) {
 export const resultFiles = map => [{ attachment: resultPicture(map), name: 'map.webp' }];
 
 const BUTTONS = {
-  again: (size, map) => button(`again:${size}:${map.name}`, 'Next game, same players', ButtonStyle.Primary, 'next_game'),
+  again: (size, map) => button(`again:${size}:${map.name}`, 'Next game', ButtonStyle.Primary, 'next_game'),
   teams: (size, map, votes, needed) => button(`teams:${size}:${map.name}`, `Vote for new teams · ${votes} of ${needed}`),
-  swap: (size, map) => button(`swap:${size}:${map.name}`, "Take someone's place"),
+  swap: (size, map, room) => button(`swap:${size}:${map.name}`, room ? 'Join this game' : "Take someone's place"),
 };
 
 // votes: how many players want new teams. Leave it out when the vote is over, and use null when the next game has started.
-export function result({ size, map, why, teams, note }, votes, canSwap = true) {
+export function result({ map, why, teams, note }, votes, canSwap = true) {
   const players = teams.flat();
+  const size = sizeFor(players.length);
   return card([
     picture('map.webp', `${map.name}, with Team 1's blue shield on the left and Team 2's red shield on the right`),
     text(`## ${sizesAndMap({ teams, map })}\n-# ${why}`),
@@ -135,31 +139,37 @@ export function result({ size, map, why, teams, note }, votes, canSwap = true) {
       BUTTONS.again(size, map),
       // With 4 players there are only 3 splits, and the other two are clearly less fair.
       votes !== undefined && players.length > 4 && BUTTONS.teams(size, map, votes, votesNeeded(players)),
-      canSwap && BUTTONS.swap(size, map),
+      canSwap && BUTTONS.swap(size, map, players.length < SEATS),
     ]),
   ]);
 }
 
-export const why = (post, map) => facts([howPicked(post, map), length(map, post.size)]);
+export const why = (post, map) => facts([howPicked(post, map), length(map, post.players)]);
 export const teamsChanged = game => done(`${sizesAndMap(game)} · teams changed by group vote, see below`);
 
-// Only the person who wants to play sees this. id is the result message.
-export const whoLeft = (id, teams) => choose("**Who can't play?** If the swap is confirmed, you take their place.", `left:${id}`, teams);
+// Only the person who wants to play sees this. id is the result message, extra is whether they can also join without replacing anyone.
+export function whoLeft(id, teams, extra) {
+  const ask = extra ? "**Joining this game?** Take the place of someone who can't play, or join as an extra player."
+    : "**Who can't play?** If the swap is confirmed, you take their place.";
+  const late = !extra && teams.flat().length < SEATS ? ' Extra players can only join in the first 10 minutes.' : '';
+  return choose(ask + late, `left:${id}`, [...teams, extra ? [{ id: EXTRA, name: 'Join as an extra player' }] : []]);
+}
 
 export function swapRequest(id, { sub, out, yes }, players) {
-  const needed = confirmsNeeded(players);
+  const needed = confirmsNeeded(players, out);
   return card([
-    text(`**<@${sub}> wants to take <@${out}>'s place**`),
-    small(`<@${out}> or a Scout mod can confirm alone. Otherwise, ${needed} of these players can: ${mention(players.filter(p => p !== out))}`),
+    text(`**<@${sub}> wants to ${out === EXTRA ? 'join as an extra player' : `take <@${out}>'s place`}**`),
+    small(out === EXTRA ? `One of these players or a Scout mod can confirm: ${mention(players)}`
+      : `<@${out}> or a Scout mod can confirm alone. Otherwise, ${needed} of these players can: ${mention(players.filter(p => p !== out))}`),
     row([button(`confirm:${id}:${sub}:${out}`, `Confirm · ${yes.length} of ${needed}`)]),
   ]);
 }
 
-const swapped = (sub, out) => `<@${sub}> plays instead of <@${out}>`;
+const swapped = (sub, out) => (out === EXTRA ? `<@${sub}> joined` : `<@${sub}> plays instead of <@${out}>`);
 export const swapNote = (sub, out, balanced) => facts([balanced && 'Balanced teams', swapped(sub, out)]);
 export const swapDone = (game, sub, out) => done(`${sizesAndMap(game)} · ${swapped(sub, out)}, new teams below`);
 export const swapConfirmed = ({ sub, out, yes }) => done(`${swapped(sub, out)} · confirmed by ${mention(yes)}`);
-export const SWAP_CLOSED = 'This request has closed. Press "Take someone\'s place" under the newest teams to ask again.';
+export const SWAP_CLOSED = 'This request has closed. To ask again, use the button under the newest teams.';
 export const swapClosed = () => done(SWAP_CLOSED);
 
 // The other way around: what a result message says, so Scout doesn't have to remember every one it posted.

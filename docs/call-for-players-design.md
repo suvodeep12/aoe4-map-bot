@@ -1,6 +1,6 @@
 # Call for players: short design
 
-2026-12-27. Status: approved and built. It first used Scout's own list, which people joined with `/pingme`. You asked to use your aoe4 role instead.
+2026-12-27. Status: approved and built. Changed later by [one lobby for up to 8](open-lobby-design.md): the heading says how much room is left. It first used Scout's own list, which people joined with `/pingme`. You asked to use your aoe4 role instead.
 
 "Decided" marks what you chose. "Proposed" marks a call I made that you can change.
 

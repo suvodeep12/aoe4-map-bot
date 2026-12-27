@@ -98,7 +98,7 @@ Near-black and white, plus one blue and one red that mean something. These colou
 ### Hierarchy
 - **Map name on the result picture** (400, 84px, capitals): the largest text. It shrinks until it fits in 1100px.
 - **Map name on a vote card** (400, 40px, capitals): one centred line under the map. It shrinks until it fits in 380px.
-- **Heading** (Discord `##`): game size, countdown, and size with map.
+- **Heading** (Discord `##`): the game, countdown, and team sizes with map.
 - **Bold** (Discord `**`): player count, map names and team names.
 - **Small text** (Discord `-#`): facts and hints. Facts share one line, split by " · ".
 
@@ -108,9 +108,9 @@ Marcellus comes with the project under the SIL Open Font License (`art/font/OFL.
 
 A lobby reads from top to bottom:
 
-1. Game size and player count, with Host controls on the right.
+1. The game, how many players and how much room is left, with Host controls on the right.
 2. One helmet per seat, then the players. A crown marks the host.
-3. When the game is full: the countdown and who still has to vote.
+3. In small text: who else played last game, if they are not in yet, then who starts the game and who still has to vote. When the game is full, the countdown replaces both.
 4. The three maps in one wide picture.
 5. One row per map: name, one flag per vote, facts, and Vote on the right.
 6. A line, then Join and Leave.
@@ -138,11 +138,11 @@ Scout draws no shadows. Depth comes only from the blue and red light fading into
 They are Discord's buttons. Scout only picks the style, words and icon.
 
 - **Green:** Join, with a helmet, in the lobby and on a call for players.
-- **Discord's main colour:** "Next game, same players" with crossed swords, and "Add my voice channel".
-- **Grey:** Vote, Leave, Call for players, Start now, Remove a player, "Vote for new teams" with its count, "Take someone's place", Confirm with its count, one button per player when choosing who left or who to remove, and Host controls with a crown.
+- **Discord's main colour:** "Next game" with crossed swords, and Start now.
+- **Grey:** Vote, Leave, Add my voice channel, Call for players, Remove a player, "Vote for new teams" with its count, "Take someone's place" or "Join this game", "Join as an extra player", Confirm with its count, one button per player when choosing who left or who to remove, and Host controls with a crown.
 - **Discord's red:** only Cancel game. Only the host and Scout mods see it. This is Discord's warning colour, not Team 2.
 
-A button that no longer works is taken away when the message updates. Join goes when the game is full. "Vote for new teams" is not there for 4 players or fewer. "Take someone's place" goes when someone presses it more than 20 minutes after the teams were posted.
+A button that no longer works is taken away when the message updates. Join goes when the game is full. "Vote for new teams" is not there for 4 players or fewer. "Take someone's place" is called "Join this game" while there are fewer than 8 players. It goes when someone presses it more than 20 minutes after the teams were posted.
 
 ### Vote picture
 Three cards joined into one picture (1200 x 472). Each map is shown at 394 x 394 with its name below. All three get the same space. The file is saved with 256 shared colours, so some map shades can differ slightly from the original. The result picture keeps full colour.
@@ -160,13 +160,16 @@ The picture shows white crossed swords and no name. The message still says the n
 A closed or cancelled lobby shrinks to one small line, without its picture. So does a result whose teams were changed, a swap request that was confirmed or has closed, and a call for players when the game is full or closed.
 
 ### Swap request
-A card of its own, because it has to ping the players. It says who wants whose place and who can confirm, with one Confirm button.
+A card of its own, because it has to ping the players. It says who wants whose place, or who wants to join as an extra player, and who can confirm, with one Confirm button.
 
 ### Call for players
-A card of its own, because it has to ping people. The heading says how many players are missing and counts down as they join. Then come the role it pings and Join.
+A card of its own, because it has to ping people. The heading says how much room is left and counts down as people join. Then come the role it pings and Join.
 
 ### Mod actions
 Scout names the mod in small text: in the lobby when they remove a player, and on the finished line when they cancel a game or confirm a swap.
+
+### Host's buttons
+A private reply that opens by itself below a new lobby, so starting the game takes one press. Start now is not in the lobby, because everyone would see a button that works for one person. Host controls opens the reply again.
 
 ### Private replies
 Errors and hints are short plain text that only one person sees. `/skill` shows ratings on a card that only the owner sees. Below them, "No level yet" names up to 10 regulars without a level and says how to add one.

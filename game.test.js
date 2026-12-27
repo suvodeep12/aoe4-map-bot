@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import {
-  act, checkCall, confirmSwap, countVotes, drawMaps, isFull, joinAll, newPost, pickWinner, removePlayer, restMap, splitTeams, swapOver, swapTeams, voteNewTeams,
-  RESTING_MAPS,
+  act, checkCall, confirmSwap, countVotes, drawMaps, EXTRA, extraOver, isFull, joinAll, newPost, pickWinner, removePlayer, restMap, sizeFor, splitTeams, stillHere,
+  swapOver, swapTeams, voteNewTeams, RESTING_MAPS,
 } from './game.js';
 import { isRated, total } from './ratings.js';
 
 const maps = JSON.parse(readFileSync(new URL('maps.json', import.meta.url)));
-const post = (size = 2) => newPost('a', size, maps.slice(0, 3), 'channel');
-const fill = p => { for (const u of ['b', 'c', 'd']) act(p, u, 'join', 1000); return p; };
+const post = () => newPost('a', maps.slice(0, 3), 'channel');
+const fill = p => { for (const u of 'bcdefgh') act(p, u, 'join', 1000); return p; };
 
 test('every listed map has its picture and a unique name', () => {
   for (const m of maps) assert.ok(existsSync(new URL(`maps/${m.image}`, import.meta.url)), m.name);
@@ -125,30 +125,62 @@ test('unrated and "Don\'t rate" players count as average, so their teams stay ra
 test('the last player still gets 30 seconds to vote', () => {
   const p = fill(post());
   assert.equal(p.closesAt, 31_000);
-  assert.deepEqual(act(p, 'e', 'join', 1000), { say: 'This game is full.' });
+  assert.deepEqual(act(p, 'i', 'join', 1000), { say: 'This game is full.' });
 });
 
 test('the vote closes early once a full lobby has voted', () => {
   const p = post();
   act(p, 'a', 'vote:0', 0);
   fill(p);
-  assert.deepEqual(act(p, 'b', 'vote:1', 0), {});
-  assert.deepEqual(act(p, 'c', 'vote:1', 0), {});
-  assert.deepEqual(act(p, 'd', 'vote:2', 0), { close: true });
+  for (const [i, u] of [...'bcdefg'].entries()) assert.deepEqual(act(p, u, `vote:${i % 3}`, 0), {});
+  assert.deepEqual(act(p, 'h', 'vote:2', 0), { close: true });
 });
 
 test('the vote closes as soon as more than half of a full lobby picked the same map', () => {
   const p = fill(post());
   act(p, 'a', 'vote:0', 0);
-  assert.deepEqual(act(p, 'b', 'vote:1', 0), {});
-  assert.deepEqual(act(p, 'c', 'vote:1', 0), {}, '2 of 4 is not more than half');
-  assert.deepEqual(act(p, 'a', 'vote:1', 0), { close: true }, 'd has not voted, but cannot change the outcome');
+  for (const u of 'bcde') assert.deepEqual(act(p, u, 'vote:1', 0), {}, '4 of 8 is not more than half');
+  assert.deepEqual(act(p, 'a', 'vote:1', 0), { close: true }, '3 have not voted, but cannot change the outcome');
 });
 
 test('a map that already won still waits for the last player', () => {
   const p = post();
-  for (const u of ['a', 'b', 'c']) assert.deepEqual(act(p, u, 'vote:1', 0), {});
-  assert.deepEqual(act(p, 'd', 'join', 0), { close: true });
+  for (const u of 'abcdefg') assert.deepEqual(act(p, u, 'vote:1', 0), {});
+  assert.deepEqual(act(p, 'h', 'join', 0), { close: true });
+});
+
+test('a game with fewer than 8 players waits for the host, and friends can still join', () => {
+  const p = post();
+  for (const u of 'abcd') assert.deepEqual(act(p, u, 'vote:1', 0), {}, 'the group may still grow');
+  assert.equal(p.closesAt, undefined);
+  for (const u of 'efg') assert.deepEqual(act(p, u, 'join', 0), {});
+  assert.equal(p.closesAt, undefined);
+  assert.deepEqual(act(p, 'a', 'start', 0), { close: true });
+});
+
+test('the next player becomes host when the host leaves', () => {
+  const p = post();
+  act(p, 'b', 'join', 0);
+  act(p, 'c', 'join', 0);
+  act(p, 'a', 'leave', 0);
+  assert.equal(p.starter, 'b');
+  assert.ok(act(p, 'a', 'cancel', 0).say);
+  act(p, 'a', 'join', 0);
+  assert.equal(p.starter, 'b', 'coming back does not take it over');
+  removePlayer(p, 'b', 'mod');
+  assert.equal(p.starter, 'c');
+  for (const u of 'ca') act(p, u, 'leave', 0);
+  act(p, 'z', 'join', 0);
+  assert.equal(p.starter, 'z', 'an empty lobby goes to whoever joins next');
+});
+
+test('the usual game length goes by how many people play', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8].map(sizeFor), [2, 2, 2, 2, 2, 3, 3, 4, 4]);
+});
+
+test('the next game keeps whoever is still in the voice channel', () => {
+  assert.deepEqual(stillHere([...'abcd'], [...'adx']), ['a', 'd']);
+  assert.deepEqual(stillHere([...'abcd'], []), [...'abcd'], 'whoever pressed it is not in voice, so Scout cannot tell');
 });
 
 test('leaving removes the vote and stops the countdown', () => {
@@ -200,12 +232,14 @@ test('the starter can add their whole voice channel, if it fits', () => {
   assert.ok(joinAll(p, 'b', ['a', 'b'], 1000).say);
   assert.ok(joinAll(p, 'a', [], 1000).say);
   assert.ok(joinAll(p, 'a', ['a'], 1000).say);
-  assert.ok(joinAll(p, 'a', [...'abcde'], 1000).say);
+  assert.ok(joinAll(p, 'a', [...'abcdefghi'], 1000).say);
   assert.deepEqual(p.players, ['a']);
   assert.deepEqual(joinAll(p, 'a', [...'abcd'], 1000), {});
   assert.deepEqual(p.players, [...'abcd']);
+  assert.equal(p.closesAt, undefined);
+  assert.deepEqual(joinAll(p, 'a', [...'abcdefgh'], 1000), {});
   assert.equal(p.closesAt, 31_000);
-  assert.equal(joinAll(p, 'a', [...'abcde'], 1000).say, 'This game is full.');
+  assert.equal(joinAll(p, 'a', [...'abcdefghi'], 1000).say, 'This game is full.');
 });
 
 test('rejected teams never come back, whichever side they are on', () => {
@@ -270,6 +304,21 @@ test('the replaced player confirms alone, otherwise it takes 2 others', () => {
   assert.deepEqual(confirmSwap({ out: 'b', yes: [] }, ['a', 'b'], 'a'), { swap: true }); // only one other player exists
 });
 
+test('an extra player joins the teams, and one other player is enough to confirm', () => {
+  assert.deepEqual(swapTeams([['a', 'b'], ['c', 'd']], {}, EXTRA, 'z').flat().sort(), [...'abcdz']);
+  const ask = () => ({ sub: 'z', out: EXTRA, yes: [] });
+  assert.ok(confirmSwap(ask(), [...'abcd'], 'z').say, 'not their own request');
+  assert.ok(confirmSwap({ ...ask(), sub: 'mod' }, [...'abcd'], 'mod', true).say);
+  assert.deepEqual(confirmSwap(ask(), [...'abcd'], 'a'), { swap: true });
+  assert.deepEqual(confirmSwap(ask(), [...'abcd'], 'mod', true), { swap: true });
+});
+
+test('an extra player only fits while there is room, and for 10 minutes', () => {
+  assert.equal(extraOver([...'abcdefg'], 0, 600_000), false);
+  assert.equal(extraOver([...'abcdefg'], 0, 600_001), true);
+  assert.equal(extraOver([...'abcdefgh'], 0, 0), true);
+});
+
 test('a mod confirms a swap alone, but never their own', () => {
   const players = [...'abcd'];
   assert.deepEqual(confirmSwap({ sub: 'z', out: 'd', yes: [] }, players, 'mod', true), { swap: true });
@@ -288,7 +337,7 @@ test('removing a player drops their vote, stops the countdown and says who did i
   const p = fill(post());
   act(p, 'b', 'vote:2', 0);
   removePlayer(p, 'b', 'mod');
-  assert.deepEqual([p.players, p.votes, p.closesAt, p.removed], [['a', 'c', 'd'], {}, undefined, { who: 'b', by: 'mod' }]);
+  assert.deepEqual([p.players, p.votes, p.closesAt, p.removed], [[...'acdefgh'], {}, undefined, { who: 'b', by: 'mod' }]);
 });
 
 test('players can be swapped for 20 minutes', () => {

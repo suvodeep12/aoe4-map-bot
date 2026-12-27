@@ -5,6 +5,7 @@ import { ComponentType } from 'discord.js';
 import {
   callMessage, hostControls, howPicked, icons, lobby, ratingList, readResult, result, swapDone, swapNote, swapRequest, teamsChanged, whoGoes, whoLeft,
 } from './messages.js';
+import { EXTRA } from './game.js';
 import { iconFile, resultPicture, voteCards } from './pictures.js';
 
 const maps = JSON.parse(readFileSync(new URL('./maps.json', import.meta.url), 'utf8'));
@@ -13,7 +14,7 @@ const eight = Array.from({ length: 8 }, (_, i) => id(i));
 
 function fullLobby() {
   const votes = Object.fromEntries(eight.map(p => [p, 0]));
-  return { size: 4, starter: eight[0], players: eight, votes, closesAt: 0, maps: [1, 2, 3].map(i => ({ name: `${i}`.repeat(80) })) };
+  return { starter: eight[0], players: eight, votes, closesAt: 0, maps: [1, 2, 3].map(i => ({ name: `${i}`.repeat(80) })) };
 }
 
 // Discord refuses the whole message when it breaks one of these limits.
@@ -41,6 +42,7 @@ test('the longest messages stay within the limits of Discord', () => {
   for (const name in icons) icons[name] = id(0);
   checkLimits(lobby({ ...fullLobby(), removed: { who: id(9), by: id(8) } }, [{ map: '1'.repeat(80), at: 0 }]));
   const open = { ...fullLobby(), players: eight.slice(0, 7), call: { role: id(10) } };
+  checkLimits(lobby({ ...open, votes: { [id(0)]: 0 }, removed: { who: id(9), by: id(8) }, away: [id(10), id(11)] }, [{ map: '1'.repeat(80), at: 0 }]));
   checkLimits(callMessage(id(9), open));
   checkLimits(hostControls(open, id(9), undefined, true));
   checkLimits(whoGoes(id(9), eight.map(p => ({ id: p, name: 'x'.repeat(32) }))));
@@ -48,11 +50,15 @@ test('the longest messages stay within the limits of Discord', () => {
   checkLimits(swapRequest(id(9), { sub: id(8), out: id(0), yes: [id(1)] }, eight));
   checkLimits(whoLeft(id(9), [eight.slice(0, 4), eight.slice(4)].map(team => team.map(p => ({ id: p, name: 'x'.repeat(32) })))));
   checkLimits(result({ size: 4, map: { name: 'x'.repeat(80) }, why: 'Why', teams: [eight.slice(0, 3), eight.slice(3)], note: 'Note' }, 4));
+  checkLimits(whoLeft(id(9), [eight.slice(0, 3), eight.slice(3, 7)].map(team => team.map(p => ({ id: p, name: 'x'.repeat(32) }))), true));
+  checkLimits(swapRequest(id(9), { sub: id(8), out: EXTRA, yes: [] }, eight.slice(0, 7)));
   checkLimits(whoLeft(id(9), [eight.slice(0, 3), eight.slice(3)].map(team => team.map(p => ({ id: p, name: 'x'.repeat(32) })))));
   const player = (_, i) => ({ id: id(i), rating: i % 2 ? 5 : null, level: 'Far stronger, like 3 average players', names: ['A long name in the game', 'Another'] });
   const noLevel = Array.from({ length: 50 }, () => ({ name: '*'.repeat(32) }));
   checkLimits(ratingList('S'.repeat(300), Array.from({ length: 200 }, player), noLevel));
 });
+
+const buttons = message => message.components[0].components.flatMap(c => c.components ?? []).map(b => b.label);
 
 test('a result message can be read back', () => {
   const game = { size: 3, map: maps[0], why: 'Won with 4 of 6 votes', teams: [eight.slice(0, 3), eight.slice(3, 6)], note: 'Balanced teams' };
@@ -85,15 +91,15 @@ test('a result can be read back after a swap, without the player who left', () =
 test('only mods can remove players, and only an open lobby can call for players', () => {
   const labels = (post, mod) => hostControls(post, id(9), undefined, mod).components[0].components.map(b => b.label);
   const open = { ...fullLobby(), players: eight.slice(0, 5) };
-  assert.deepEqual(labels(open, false), ['Add my voice channel', 'Call for players', 'Start now', 'Cancel game']);
-  assert.deepEqual(labels(open, true), ['Add my voice channel', 'Call for players', 'Start now', 'Remove a player', 'Cancel game']);
+  assert.deepEqual(labels(open, false), ['Start now', 'Add my voice channel', 'Call for players', 'Cancel game']);
+  assert.deepEqual(labels(open, true), ['Start now', 'Add my voice channel', 'Call for players', 'Remove a player', 'Cancel game']);
   assert.deepEqual(labels(fullLobby(), false), ['Start now', 'Cancel game']);
 });
 
 test('a call counts down and loses its button when the game is full', () => {
   const call = { role: id(10) };
   const open = JSON.stringify(callMessage(id(9), { ...fullLobby(), players: eight.slice(0, 7), call }));
-  assert.match(open, /1 more player needed for 4v4/);
+  assert.match(open, /Room for 1 more player"/);
   assert.ok(open.includes(`<@&${id(10)}>`));
   assert.doesNotMatch(JSON.stringify(callMessage(id(9), { ...fullLobby(), call })), /custom_id/);
 });
@@ -105,12 +111,34 @@ test('a lobby says who removed a player, until that player is back', () => {
 });
 
 test('the swap button goes when it no longer works', () => {
-  const labels = (...args) => result({ size: 3, map: maps[0], why: 'Why', teams: [eight.slice(0, 3), eight.slice(3, 6)] }, ...args)
-    .components[0].components.flatMap(c => c.components ?? []).map(b => b.label);
-  assert.deepEqual(labels(0), ['Next game, same players', 'Vote for new teams · 0 of 4', "Take someone's place"]);
-  assert.deepEqual(labels(), ['Next game, same players', "Take someone's place"]);
-  assert.deepEqual(labels(undefined, false), ['Next game, same players']);
+  const labels = (...args) => buttons(result({ map: maps[0], why: 'Why', teams: [eight.slice(0, 4), eight.slice(4)] }, ...args));
+  assert.deepEqual(labels(0), ['Next game', 'Vote for new teams · 0 of 5', "Take someone's place"]);
+  assert.deepEqual(labels(), ['Next game', "Take someone's place"]);
+  assert.deepEqual(labels(undefined, false), ['Next game']);
   assert.deepEqual(labels(null), []);
+});
+
+test('a friend can join a game as an extra player while there is room', () => {
+  const five = { map: maps[0], why: 'Why', teams: [eight.slice(0, 2), eight.slice(2, 5)] };
+  assert.deepEqual(buttons(result(five, 0)), ['Next game', 'Vote for new teams · 0 of 3', 'Join this game']);
+  const names = five.teams.map(team => team.map(p => ({ id: p, name: p })));
+  assert.deepEqual(whoLeft(id(9), names, true).components.at(-1).components.map(b => [b.custom_id, b.label]), [[`left:${id(9)}:${EXTRA}`, 'Join as an extra player']]);
+  assert.equal(whoLeft(id(9), names, false).components.length, 2);
+  assert.match(whoLeft(id(9), names, false).content, /first 10 minutes/);
+  const request = JSON.stringify(swapRequest(id(9), { sub: id(8), out: EXTRA, yes: [] }, eight.slice(0, 5)));
+  assert.match(request, /Confirm · 0 of 1/);
+  assert.doesNotMatch(request, /<@extra>/);
+  for (const message of [swapNote(id(8), EXTRA, true), JSON.stringify(swapDone(five, id(8), EXTRA))]) assert.match(message, new RegExp(`<@${id(8)}> joined`));
+});
+
+test('a lobby says who starts it, how much room is left and who else played last time', () => {
+  const words = post => JSON.stringify(lobby(post, []));
+  const five = { ...fullLobby(), players: eight.slice(0, 5), votes: { [eight[0]]: 0 }, away: [eight[4], eight[6]] };
+  assert.match(words(five), /5 players · room for 3 more/);
+  assert.match(words(five), new RegExp(`<@${eight[0]}> starts the game when everyone is here · still to vote: <@${eight[1]}>`));
+  assert.match(words(five), new RegExp(`Also played last game: <@${eight[6]}> ·`), 'without the one who is back');
+  assert.doesNotMatch(words({ ...fullLobby(), away: [id(9)] }), /starts the game|room for|last game/);
+  assert.doesNotMatch(words({ ...five, players: [], votes: {} }), /starts the game/);
 });
 
 test('the result says how the vote went', () => {

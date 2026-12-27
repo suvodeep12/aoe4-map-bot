@@ -1,6 +1,8 @@
 import { total, winChance } from './ratings.js';
 
 export const RESTING_MAPS = 10;
+export const SEATS = 8;
+export const EXTRA = 'extra'; // in a request to join, instead of the player who can't play
 const VOTE_MS = 30_000;
 const TEAMS_FINAL_MS = 10 * 60_000; // by then the game has probably started
 const SWAP_MS = 20 * 60_000; // the shortest map usually takes 21 minutes, so after this it could be the next game
@@ -24,13 +26,19 @@ export function drawMaps(maps, recent) {
   return shuffle(maps.filter(m => !resting.includes(m.name))).slice(0, 3);
 }
 
-export function newPost(starter, size, maps, channel, players = [starter]) {
-  return { starter, size, maps, channel, players, votes: {} };
+export function newPost(starter, maps, channel, players = [starter]) {
+  return { starter, maps, channel, players, votes: {} };
 }
 
 export const restMap = (recent, map) => [...recent.filter(name => name !== map), map].slice(-RESTING_MAPS);
 
-export const isFull = post => post.players.length === post.size * 2;
+export const isFull = post => post.players.length === SEATS;
+
+// 2, 3 or 4 for 2v2, 3v3 or 4v4: the closest game size there are usual lengths for.
+export const sizeFor = count => Math.min(4, Math.max(2, Math.ceil(count / 2)));
+
+// Who from the last game is still around. inVoice is empty if whoever starts the next game isn't in a voice channel.
+export const stillHere = (players, inVoice) => (inVoice.length ? players.filter(p => inVoice.includes(p)) : players);
 
 export const countVotes = post =>
   post.maps.map((_, i) => Object.values(post.votes).filter(v => v === i).length);
@@ -79,10 +87,15 @@ export function splitTeams(players, ratings = {}, before = [], rejected = false)
   return fewest(close, ([one, two]) => sharedPairs(one, before) + sharedPairs(two, before));
 }
 
-// Puts sub in the place of out, and moves as few of the others as close teams allow. They may already be sitting in the game's lobby.
+// Puts sub in the place of out, or adds them if out is EXTRA, and moves as few of the others as close teams allow. They may already be sitting in the game's lobby.
 export function swapTeams(teams, ratings, out, sub) {
-  const close = closeSplits(teams.flat().map(p => (p === out ? sub : p)), ratings);
+  const close = closeSplits([...teams.flat().filter(p => p !== out), sub], ratings);
   return fewest(close, split => split.flatMap((team, i) => team.filter(p => teams[1 - i].includes(p))).length);
+}
+
+// Only the host can start a small game, so a lobby can't be left without one.
+function passHostOn(post) {
+  if (!post.players.includes(post.starter)) post.starter = post.players[0] ?? post.starter;
 }
 
 export const onlyHost = post => `Only the host, <@${post.starter}>, or a Scout mod can do that.`;
@@ -95,12 +108,14 @@ export function act(post, user, action, now) {
     if (joined) return { say: "You're already in." };
     if (isFull(post)) return { say: 'This game is full.' };
     post.players.push(user);
+    passHostOn(post);
     if (isFull(post)) post.closesAt = now + VOTE_MS;
   } else if (action === 'leave') {
     if (!joined) return { say: "You're not in this game." };
     post.players = post.players.filter(p => p !== user);
     delete post.votes[user];
     delete post.closesAt;
+    passHostOn(post);
   } else if (action === 'start' || action === 'cancel') {
     if (user !== post.starter) return { say: onlyHost(post) };
     if (action === 'cancel') return { cancel: true };
@@ -131,7 +146,9 @@ export function voteNewTeams(players, voters, user, posted, now) {
 }
 
 export const swapOver = (posted, now) => now - posted > SWAP_MS;
-export const confirmsNeeded = players => Math.min(2, players.length - 1);
+export const extraOver = (players, posted, now) => players.length >= SEATS || now - posted > TEAMS_FINAL_MS;
+// Nobody loses their place to an extra player, so one is enough.
+export const confirmsNeeded = (players, out) => (out === EXTRA ? 1 : Math.min(2, players.length - 1));
 
 // Counts one confirmation for a swap and adds it to the request. Returns { say } to refuse it, or whether the swap goes ahead.
 export function confirmSwap(request, players, user, isMod = false) {
@@ -139,7 +156,7 @@ export function confirmSwap(request, players, user, isMod = false) {
   if (!mod && !players.includes(user)) return { say: 'Only players from this game can confirm.' };
   if (request.yes.includes(user)) return { say: 'You already confirmed. One more player has to.' };
   request.yes.push(user);
-  return { swap: mod || user === request.out || request.yes.length >= confirmsNeeded(players) };
+  return { swap: mod || user === request.out || request.yes.length >= confirmsNeeded(players, request.out) };
 }
 
 // Returns { say } to refuse a call for players, or {}.
@@ -160,7 +177,7 @@ export function joinAll(post, user, people, now) {
   if (user !== post.starter) return { say: onlyHost(post) };
   if (!people.length) return { say: 'Join a voice channel first, then press Add my voice channel again.' };
   const fresh = people.filter(p => !post.players.includes(p));
-  const seats = post.size * 2 - post.players.length;
+  const seats = SEATS - post.players.length;
   if (!fresh.length) return { say: 'Everyone in your voice channel is already in.' };
   if (!seats) return { say: 'This game is full.' };
   if (fresh.length > seats) return { say: `Not everyone in your voice channel fits. Seats left: ${seats}. Ask the players to vote or press Join.` };

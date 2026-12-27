@@ -2,12 +2,13 @@
 
 A Discord bot that gets Age of Empires IV custom games started quickly, on a different map each time.
 
-Type `/aoe4` and pick 2v2, 3v3 or 4v4. Players join and vote on 3 land maps while the lobby fills. Voting also joins the game. Once the lobby is full, the vote closes as soon as more than half the players have picked the same map. The bot then pings everyone with the map and two teams.
+Type `/aoe4` to open a lobby for up to 8 players. Players join and vote on 3 land maps while it fills, and voting also joins the game. The host presses **Start now** when everyone is there. With 8 players it starts by itself: the vote closes after 30 seconds, or as soon as more than half the players have picked the same map. The bot then pings everyone with the map and two teams.
 
-- **Host controls** are private, and only work for the person who typed `/aoe4` and for Scout mods (see below). **Add my voice channel** adds everyone in their voice channel in one press. **Call for players** pings your server's `aoe4` role, at most once every 2 minutes. They can also start early or cancel.
-- **Next game, same players** starts another round without anyone joining again.
+- **Host controls** are private. They open by themselves for the person who typed `/aoe4`, and also work for Scout mods (see below). **Add my voice channel** adds everyone in their voice channel in one press. **Call for players** pings your server's `aoe4` role, at most once every 2 minutes. They can also cancel. If the host leaves the lobby, the next player becomes host.
+- **Next game** starts another round. Players from the last game who are still in the voice channel of the person who presses it are already in. The others get a ping and can join by voting. If that person isn't in a voice channel, everyone is in.
 - **Vote for new teams** changes the teams once, if more than half the players press it within 10 minutes. It isn't there with 4 players or fewer, because the other possible teams are clearly less fair.
 - **Take someone's place** is for when a player drops out after the teams are posted. The new player presses it and picks who they replace. The swap happens once that player or a Scout mod confirms, or 2 others in the game do. The map stays, the teams are balanced again, and as few people as possible change sides. It works for 20 minutes after the teams are posted.
+- **Join this game** is that same button while there are fewer than 8 players. For the first 10 minutes, a late friend can also join as an extra player. One player or a Scout mod confirms, and the teams are balanced again.
 - The 10 maps you played most recently are never offered.
 - Teams are random until the bot knows how strong people are (see below). After that they're close in strength, and people get new teammates each game.
 - Teams have equal numbers when they can. If one player is so strong that equal teams would leave a clear favourite, the bot can make 1v3, 2v4 or 3v5 instead.

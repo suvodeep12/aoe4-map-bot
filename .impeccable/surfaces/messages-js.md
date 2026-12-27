@@ -9,7 +9,7 @@ related_targets: []
 
 Mode: Operate. Scope: every message, button and picture Scout posts. Mostly read on a PC in the Discord app, beside the game.
 
-Players need two things: be in the next game, know their team. The owner's complaints: it looks plain, and there are too many buttons. The owner wants it cool, clean, elegant and impressive, doesn't like gold, and wants the original map pictures kept exactly as they are. Must stay: how votes, ratings, teams and the 30-second countdown work, and no ratings in the channel.
+Players need two things: be in the next game, know their team. The owner's complaints: it looks plain, and there are too many buttons. The owner wants it cool, clean, elegant and impressive, doesn't like gold, and wants the original map pictures kept exactly as they are. Must stay: how votes, ratings, teams and the 30-second countdown for 8 players work, and no ratings in the channel. With fewer than 8, the host starts the game (owner, 2026-12-27).
 
 ## Direction contract
 

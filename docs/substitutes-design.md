@@ -1,6 +1,6 @@
 # Substitutes: short design
 
-2026-12-27. Status: approved and built. Builds on [new teams by group vote](new-teams-vote-design.md).
+2026-12-27. Status: approved and built. Changed later by [one lobby for up to 8](open-lobby-design.md): a late friend can also join as an extra player. Builds on [new teams by group vote](new-teams-vote-design.md).
 
 "Decided" marks what you chose. "Proposed" marks a call I made that you can change.
 
