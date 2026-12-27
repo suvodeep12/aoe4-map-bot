@@ -2,12 +2,16 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import {
-  ActionRowBuilder, ButtonBuilder, ButtonStyle, Client, EmbedBuilder, Events,
-  GatewayIntentBits, MessageFlags, OAuth2Scopes, PermissionFlagsBits, SlashCommandBuilder,
+  ActivityType, Client, Events, GatewayIntentBits, MessageFlags, OAuth2Scopes, PermissionFlagsBits, SlashCommandBuilder,
 } from 'discord.js';
 import {
-  act, countVotes, drawMaps, isFull, joinAll, newPost, pickWinner, restMap, splitTeams, voteNewTeams, votesNeeded,
+  act, drawMaps, isFull, joinAll, newPost, onlyHost, pickWinner, restMap, splitTeams, voteNewTeams,
 } from './game.js';
+import {
+  facts, hostControls, icons, lobby, lobbyCancelled, lobbyClosed, lobbyFiles, plural, quiet, ratingList, readResult, result,
+  resultFiles, teamsChanged, why,
+} from './messages.js';
+import { iconFile } from './pictures.js';
 import { currentRatings, isRated, readGames, whoIsWho } from './ratings.js';
 
 const file = name => fileURLToPath(new URL(name, import.meta.url));
@@ -61,60 +65,10 @@ const skillCommand = new SlashCommandBuilder()
   .addStringOption(o => o.setName('account').setDescription('Their name in AoE4. Repeat for a second account')
     .setAutocomplete(true));
 
-const mention = players => players.map(p => `<@${p}>`).join(' ');
-const mentioned = text => Array.from(text.matchAll(/<@(\d+)>/g), m => m[1]);
-const title = post => `**AoE4 ${post.size}v${post.size}**`;
-
-// Pictures and lengths are optional, so a map can be added to maps.json by name alone.
-function mapCards(list, size) {
-  return {
-    embeds: list.map(m => {
-      const card = new EmbedBuilder().setTitle(m.name);
-      const last = state.played.findLast(g => g.map === m.name);
-      const details = [
-        m.minutes && `Usually about ${m.minutes[size]} minutes`,
-        last && `Last played <t:${Math.round(last.at / 1000)}:R>`,
-        !last && state.played.length > 0 && `Not played in your last ${state.played.length} games`,
-      ].filter(Boolean);
-      if (details.length) card.setDescription(details.join('\n'));
-      if (m.image) card.setThumbnail(`attachment://${m.image}`);
-      return card;
-    }),
-    files: list.filter(m => m.image).map(m => ({ attachment: file(`maps/${m.image}`), name: m.image })),
-  };
-}
-
-const button = (id, label, style) => new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(style);
-
-function render(post) {
-  const votes = countVotes(post);
-  return {
-    content: [
-      `${title(post)} · ${post.players.length} of ${post.size * 2} in`,
-      mention(post.players),
-      post.closesAt
-        ? `Lobby full. Vote closes <t:${Math.ceil(post.closesAt / 1000)}:R>`
-        : 'Join, then vote for the map:',
-    ].filter(Boolean).join('\n'),
-    components: [
-      new ActionRowBuilder().addComponents(
-        button('join', 'Join', ButtonStyle.Success),
-        button('leave', 'Leave', ButtonStyle.Secondary),
-        button('voice', 'Add voice channel', ButtonStyle.Secondary),
-        button('start', 'Start now', ButtonStyle.Primary),
-        button('cancel', 'Cancel', ButtonStyle.Danger),
-      ),
-      new ActionRowBuilder().addComponents(
-        post.maps.map((m, i) => button(`vote:${i}`, `${m.name} · ${votes[i]}`, ButtonStyle.Secondary)),
-      ),
-    ],
-    allowedMentions: { parse: [] },
-  };
-}
-
-const quiet = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
-
-const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+  presence: { activities: [{ type: ActivityType.Custom, name: 'status', state: 'Type /aoe4 to start a game' }] },
+});
 
 let owner; // the Discord account the link belongs to, which is whoever created the bot
 const findOwner = async () => owner ??= await client.application.fetch().then(app => app.owner.ownerId ?? app.owner.id);
@@ -170,12 +124,12 @@ async function offerMaps() {
 
 async function startPost(interaction) {
   if (!interaction.appPermissions.has(NEEDS)) {
-    return interaction.reply(quiet('I need View Channel, Send Messages, Embed Links and Attach Files in this channel.'));
+    return interaction.reply(quiet("I can't post here yet. Ask a server admin to give me View Channel, Send Messages, Embed Links and Attach Files in this channel."));
   }
-  await interaction.deferReply(); // uploading 3 pictures can take longer than Discord's 3-second limit
+  await interaction.deferReply(); // reading new games and uploading the picture can take longer than Discord's 3-second limit
   const size = interaction.options.getInteger('size', true);
   const post = newPost(interaction.user.id, size, await offerMaps(), interaction.channelId);
-  const message = await interaction.editReply({ ...render(post), ...mapCards(post.maps, size) });
+  const message = await interaction.editReply({ ...lobby(post, state.played), files: lobbyFiles(post) });
   state.posts[message.id] = post;
   save();
 }
@@ -184,42 +138,33 @@ const continued = new Set(); // result messages whose next game was already star
 
 async function playAgain(interaction) {
   const { message, user, channelId } = interaction;
-  const players = mentioned(message.content);
+  const last = readResult(interaction, maps);
+  const players = last.teams.flat();
   if (!players.includes(user.id)) return interaction.reply(quiet('Only players from this game can start the next one.'));
   if (continued.has(message.id)) return interaction.reply(quiet('The next game has already been started.'));
   continued.add(message.id);
-  await interaction.update({ components: [] });
-  const size = Number(interaction.customId.slice('again:'.length));
-  const post = newPost(user.id, size, await offerMaps(), channelId, players);
-  if (isFull(post)) post.closesAt = Date.now() + 60_000; // longer than usual, people may still be in the last game's lobby
-  const channel = await client.channels.fetch(channelId);
-  const next = await channel.send({ ...render(post), ...mapCards(post.maps, size), allowedMentions: { users: players } });
-  state.posts[next.id] = post;
-  save();
+  try {
+    await interaction.deferUpdate();
+    const post = newPost(user.id, last.size, await offerMaps(), channelId, players);
+    if (isFull(post)) post.closesAt = Date.now() + 60_000; // longer than usual, people may still be in the last game's lobby
+    const channel = await client.channels.fetch(channelId);
+    const next = await channel.send({ ...lobby(post, state.played), files: lobbyFiles(post), allowedMentions: { users: players } });
+    state.posts[next.id] = post;
+    save();
+  } catch (error) {
+    continued.delete(message.id); // the button is still there, so let people press it again
+    throw error;
+  }
+  await interaction.editReply(result(last, null));
 }
 
 const ratingsNow = () => currentRatings(state.ratings, accountsNow(), state.played);
 const withoutUnrated = teams => teams.map(team => team.filter(p => state.ratings[p] !== null));
 
-function teamButtons(size, players, votes) {
-  const buttons = [button(`again:${size}`, 'Next game, same players', ButtonStyle.Primary)];
-  // With 4 players there are only 3 splits, and the other two are clearly less fair.
-  if (votes !== undefined && players.length > 4) {
-    buttons.push(button(`teams:${size}`, `New teams · ${votes} of ${votesNeeded(players)}`, ButtonStyle.Secondary));
-  }
-  return [new ActionRowBuilder().addComponents(buttons)];
-}
-
 // votes: leave it out when the teams are final.
-async function postTeams(channelId, map, size, teams, note, votes) {
-  const players = teams.flat();
+async function postTeams(channelId, game, votes) {
   const channel = await client.channels.fetch(channelId);
-  await channel.send({
-    content: `**Map: ${map.name}**${note}\nTeam 1: ${mention(teams[0])}\nTeam 2: ${mention(teams[1])}`,
-    ...mapCards([map], size),
-    components: teamButtons(size, players, votes),
-    allowedMentions: { users: players },
-  });
+  await channel.send({ ...result(game, votes), files: resultFiles(game.map), allowedMentions: { users: game.teams.flat() } });
 }
 
 // shortcut: votes are only in memory, so a restart during a vote means pressing again
@@ -227,29 +172,30 @@ const newTeamVotes = new Map(); // who voted, by result message
 
 async function newTeams(interaction) {
   const { message, user, channelId } = interaction;
-  const size = Number(interaction.customId.slice('teams:'.length));
-  const [heading, ...lines] = message.content.split('\n');
-  const rejected = lines.map(mentioned);
+  if (continued.has(message.id)) return interaction.reply(quiet('The next game has already been started.'));
+  const game = readResult(interaction, maps);
+  const { size, map, teams: rejected } = game;
   const players = rejected.flat();
   if (!newTeamVotes.has(message.id)) newTeamVotes.set(message.id, new Set());
   const voters = newTeamVotes.get(message.id);
-  const result = voteNewTeams(players, voters, user.id, message.createdTimestamp, Date.now());
-  if (result.say) return interaction.reply(quiet(result.say));
-  if (!result.change) return interaction.update({ components: teamButtons(size, players, voters.size) });
+  const vote = voteNewTeams(players, voters, user.id, message.createdTimestamp, Date.now());
+  if (vote.final) {
+    await interaction.update(result(game)); // takes the button away
+    return interaction.followUp(quiet(vote.say));
+  }
+  if (vote.say) return interaction.reply(quiet(vote.say));
+  if (!vote.change) return interaction.update(result(game, voters.size));
 
-  const name = heading.match(/\*\*Map: (.+?)\*\*/)[1];
-  const map = maps.find(m => m.name === name) ?? { name };
   const ratings = ratingsNow();
   const teams = splitTeams(players, ratings, rejected, true);
   // Accounts are matched to players using the teams that were played, so replace the rejected ones.
-  const made = state.made.findLast(g => g.map === name);
+  const made = state.made.findLast(g => g.map === map.name);
   if (made) made.teams = withoutUnrated(teams);
   save();
-  await interaction.update({ content: `**Map: ${name}** · teams changed by group vote, see below`, components: [] });
-  return postTeams(channelId, map, size, teams, `${isRated(players, ratings) ? ' · balanced teams,' : ' ·'} changed by group vote`);
+  await interaction.update(teamsChanged(size, map));
+  return postTeams(channelId, { ...game, teams, note: isRated(players, ratings) ? 'Balanced teams, changed by group vote' : 'Teams changed by group vote' });
 }
 
-// shortcut: one embed fits about 45 players, split the list if the group gets that big
 async function setSkill(interaction) {
   const id = interaction.options.getUser('player', true).id;
   const level = interaction.options.getInteger('level');
@@ -265,28 +211,27 @@ async function setSkill(interaction) {
   }
   save();
 
+  const dropped = account && state.ratings[id] === null;
+  const change = facts([level !== null && Object.keys(LEVELS).find(name => LEVELS[name] === level), account && !dropped && `plays as ${state.names[account]}`]);
+  const saved = [
+    change ? `Saved for <@${id}>: ${change}.` : !dropped && `Nothing changed. Add a level or an account to save something for <@${id}>.`,
+    dropped && `<@${id}> is set to "Don't rate", so I didn't link the account.`,
+  ].filter(Boolean).join(' ');
+
   // Only the bot's owner sees ratings. Anyone else with Manage Server just hears whether it worked.
-  if (interaction.user.id !== await findOwner()) {
-    return interaction.reply(quiet(account && state.ratings[id] === null
-      ? `<@${id}> is set to "Don't rate", so I didn't link the account.`
-      : `Saved for <@${id}>.`));
-  }
+  if (interaction.user.id !== await findOwner()) return interaction.reply(quiet(saved));
 
   const accounts = accountsNow();
   const ratings = ratingsNow();
-  const list = [...new Set([...Object.keys(state.ratings), ...Object.values(accounts)])]
+  const players = [...new Set([...Object.keys(state.ratings), ...Object.values(accounts)])]
     .sort((a, b) => (ratings[b] ?? 0) - (ratings[a] ?? 0))
-    .map(p => {
-      if (state.ratings[p] === null) return `<@${p}> · not rated`;
-      const names = Object.keys(accounts).filter(a => accounts[a] === p).map(a => state.names[a]);
-      const set = Object.keys(LEVELS).find(name => LEVELS[name] === state.ratings[p]);
-      return [`<@${p}> · ${(ratings[p] ?? 5).toFixed(1)}`, set && `you said ${set}`, names.length && `plays as ${names.join(', ')}`]
-        .filter(Boolean).join(' · ');
-    });
-  return interaction.reply({
-    ...quiet('Saved. Anyone not listed counts as 5.0.'),
-    embeds: [new EmbedBuilder().setDescription(list.join('\n').slice(0, 4096) || 'Nobody yet')],
-  });
+    .map(p => ({
+      id: p,
+      rating: state.ratings[p] === null ? null : ratings[p] ?? 5,
+      level: Object.keys(LEVELS).find(name => LEVELS[name] === state.ratings[p]),
+      names: Object.keys(accounts).filter(a => accounts[a] === p).map(a => state.names[a]),
+    }));
+  return interaction.reply(ratingList(saved, players));
 }
 
 async function suggestAccounts(interaction) {
@@ -297,7 +242,7 @@ async function suggestAccounts(interaction) {
     .filter(a => state.names[a].toLowerCase().includes(typed))
     .sort((a, b) => games[b] - games[a])
     .slice(0, 25)
-    .map(a => ({ name: `${state.names[a]} (${games[a]} games)`.slice(0, 100), value: a })));
+    .map(a => ({ name: `${state.names[a]} (${plural(games[a], 'game')})`.slice(0, 100), value: a })));
 }
 
 function sameVoiceChannel({ guild, user }) {
@@ -306,25 +251,47 @@ function sameVoiceChannel({ guild, user }) {
   return channel ? [...voice.filter(v => v.channelId === channel && !v.member?.user.bot).keys()] : [];
 }
 
-async function press(interaction) {
-  if (interaction.customId.startsWith('again:')) return playAgain(interaction);
-  if (interaction.customId.startsWith('teams:')) return newTeams(interaction);
-  const id = interaction.message.id;
-  const post = state.posts[id];
-  if (!post) return interaction.reply(quiet('This game has already closed.'));
+const GONE = 'This game has already closed. Start a new one with /aoe4.';
 
-  const result = interaction.customId === 'voice'
-    ? joinAll(post, interaction.user.id, sameVoiceChannel(interaction), Date.now())
-    : act(post, interaction.user.id, interaction.customId, Date.now());
-  if (result.say) return interaction.reply(quiet(result.say));
-  if (result.close) return Promise.all([interaction.deferUpdate(), closePost(id)]);
-  if (result.cancel) {
-    delete state.posts[id];
-    save();
-    return interaction.update({ content: `${title(post)} · cancelled`, components: [] });
-  }
+async function press(interaction) {
+  const { customId, message, user } = interaction;
+  if (customId.startsWith('host:')) return hostPress(interaction);
+  // Messages from before this layout can't be updated anymore.
+  if (!message.flags.has(MessageFlags.IsComponentsV2)) return interaction.reply(quiet(GONE));
+  if (customId.startsWith('again:')) return playAgain(interaction);
+  if (customId.startsWith('teams:')) return newTeams(interaction);
+  const post = state.posts[message.id];
+  if (!post) return interaction.reply(quiet(GONE));
+  if (customId === 'host') return interaction.reply(user.id === post.starter ? hostControls(post, message.id) : quiet(onlyHost(post)));
+
+  const { say, close } = act(post, user.id, customId, Date.now());
+  if (say) return interaction.reply(quiet(say));
+  if (close) return Promise.all([interaction.deferUpdate(), closePost(message.id)]);
   save();
-  return interaction.update(render(post));
+  return interaction.update(lobby(post, state.played));
+}
+
+const editPost = async (post, id, content) => (await client.channels.fetch(post.channel)).messages.edit(id, content);
+
+// The host's buttons are in a private message, so the lobby has to be edited separately.
+async function hostPress(interaction) {
+  const [, action, id] = interaction.customId.split(':');
+  const post = state.posts[id];
+  if (!post) return interaction.update({ content: GONE, components: [] });
+
+  const before = post.players.length;
+  const { say, close, cancel } = action === 'voice'
+    ? joinAll(post, interaction.user.id, sameVoiceChannel(interaction), Date.now())
+    : act(post, interaction.user.id, action, Date.now());
+  if (say) return interaction.update(hostControls(post, id, say));
+  if (close) return Promise.all([interaction.update({ content: 'The vote is closed. Your teams are in the channel.', components: [] }), closePost(id)]);
+  if (cancel) delete state.posts[id];
+  save();
+  return Promise.all([
+    interaction.update(cancel ? { content: 'Game cancelled.', components: [] }
+      : hostControls(post, id, `Added ${plural(post.players.length - before, 'player')} from your voice channel.`)),
+    editPost(post, id, cancel ? lobbyCancelled(post) : lobby(post, state.played)),
+  ]);
 }
 
 // shortcut: if Discord is unreachable right now the result is only logged, add a retry if that happens in practice
@@ -340,12 +307,26 @@ async function closePost(id) {
   save();
   console.log(`${post.size}v${post.size} on ${map.name}`);
 
-  const channel = await client.channels.fetch(post.channel);
-  await channel.messages
-    .edit(id, { content: `${title(post)} · vote closed, playing **${map.name}**`, components: [] })
-    .catch(console.error);
+  await editPost(post, id, lobbyClosed(post)).catch(console.error);
   // A new message, because Discord doesn't ping people when a message is edited.
-  await postTeams(post.channel, map, post.size, teams, isRated(post.players, ratings) ? ' · balanced teams' : '', 0);
+  const note = isRated(post.players, ratings) && 'Balanced teams';
+  await postTeams(post.channel, { size: post.size, map, why: why(post, map), teams, note }, 0);
+}
+
+// Discord only shows icons that belong to the bot, so the first start uploads them. Messages work without icons too.
+// shortcut: goes by name only, so a redrawn icon needs a new name
+async function loadIcons() {
+  const uploaded = await client.application.emojis.fetch();
+  for (const name in icons) {
+    const icon = uploaded.find(e => e.name === name) ?? await client.application.emojis.create({ name, attachment: iconFile(name) });
+    icons[name] = icon.id;
+  }
+}
+
+async function sayItFailed(interaction) {
+  if (!interaction.isRepliable()) return;
+  const message = quiet('Something went wrong and that may not have worked. Try again in a few seconds.');
+  await (interaction.deferred || interaction.replied ? interaction.followUp(message) : interaction.reply(message));
 }
 
 const register = guild => guild.commands.set([command, skillCommand]).catch(console.error);
@@ -357,11 +338,15 @@ client.on(Events.InteractionCreate, interaction => {
   const handler = interaction.isAutocomplete() ? suggestAccounts
     : interaction.isChatInputCommand() ? commands[interaction.commandName]
     : interaction.isButton() ? press : null;
-  handler?.(interaction).catch(console.error);
+  handler?.(interaction).catch(error => {
+    console.error(error);
+    return sayItFailed(interaction);
+  }).catch(console.error);
 });
 
 client.once(Events.ClientReady, () => {
   client.guilds.cache.forEach(register);
+  loadIcons().catch(error => console.error(`Couldn't load the icons: ${error.message}`));
   console.log(`${client.user.tag} is online. Keep this window open.`);
   if (!player || !key) console.log('AOE4WORLD_LINK is missing or incomplete, so Scout only learns from /skill.');
   readNewGames();

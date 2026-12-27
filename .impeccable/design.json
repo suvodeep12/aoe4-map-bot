@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-27T06:08:26.727Z",
+  "title": "Design System: Scout",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink"
+      },
+      "picture-white": {
+        "role": "neutral",
+        "displayName": "Picture white"
+      },
+      "icon-white": {
+        "role": "neutral",
+        "displayName": "Icon white"
+      },
+      "empty-seat-line": {
+        "role": "neutral",
+        "displayName": "Empty seat grey, line"
+      },
+      "empty-seat-fill": {
+        "role": "neutral",
+        "displayName": "Empty seat grey, fill at 14%"
+      },
+      "team-1-light": {
+        "role": "primary",
+        "displayName": "Team 1 blue, result picture"
+      },
+      "team-1-shield": {
+        "role": "primary",
+        "displayName": "Team 1 blue, small shield"
+      },
+      "team-2-light": {
+        "role": "primary",
+        "displayName": "Team 2 red, result picture"
+      },
+      "team-2-shield": {
+        "role": "primary",
+        "displayName": "Team 2 red, small shield"
+      },
+      "avatar-blue": {
+        "role": "secondary",
+        "displayName": "Avatar blue"
+      },
+      "avatar-red": {
+        "role": "secondary",
+        "displayName": "Avatar red"
+      },
+      "avatar-helmet-blue": {
+        "role": "secondary",
+        "displayName": "Avatar helmet, blue edge"
+      },
+      "avatar-helmet-red": {
+        "role": "secondary",
+        "displayName": "Avatar helmet, red edge"
+      }
+    },
+    "typographyMeta": {
+      "map-name-card": {
+        "displayName": "Map name on a vote card",
+        "purpose": "Capitals. Shrinks until it fits in 380px."
+      },
+      "map-name-result": {
+        "displayName": "Map name on the result picture",
+        "purpose": "Capitals. Shrinks until it fits in 1100px."
+      }
+    },
+    "shadows": [],
+    "motion": [],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Vote card",
+      "kind": "card",
+      "refersTo": "vote-card",
+      "description": "One of the three maps in the vote picture. The real card holds the original map drawing where this sample has an empty square.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-map\"></div><b>Glade</b></div>",
+      "css": ".ds-card { width: 400px; height: 472px; text-align: center; background: #0B0B0E; color: #FFFFFF; font: 40px/1 Marcellus; } .ds-card-map { width: 394px; height: 394px; margin: 0 3px 18px; } .ds-card b { font-weight: 400; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }"
+    },
+    {
+      "name": "Result picture",
+      "kind": "custom",
+      "refersTo": "result-picture",
+      "description": "Blue from the left, red from the right, the chosen map between them. The real picture holds the original map drawing in the empty middle.",
+      "html": "<div class=\"ds-result\"><svg viewBox=\"0 0 1200 640\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"6.500\"><path transform=\"translate(74 162) scale(1.5)\" d=\"M14 10h100v52c0 32-24 48-50 60C38 110 14 94 14 62zM64 36v52\"/><path transform=\"translate(934 162) scale(1.5)\" d=\"M14 10h100v52c0 32-24 48-50 60C38 110 14 94 14 62zM48 36v50M80 36v50\"/></svg><b>Glade</b></div>",
+      "css": ".ds-result { position: relative; width: 1200px; height: 640px; background: linear-gradient(90deg, #1A4BE8, #0B0B0E00 40%, #0B0B0E00 60%, #D0131F), #0B0B0E; color: #FFFFFF; font: 84px/1 Marcellus; } .ds-result svg { position: absolute; } .ds-result b { position: absolute; inset: auto 0 22px; text-align: center; font-weight: 400; text-transform: uppercase; letter-spacing: .045em; white-space: nowrap; }"
+    },
+    {
+      "name": "Team shields",
+      "kind": "custom",
+      "refersTo": "icon",
+      "description": "Shown beside the words Team 1 and Team 2.",
+      "html": "<span class=\"ds-icons\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" width=\"128\" height=\"128\"><path d=\"M14 10h100v52c0 32-24 48-50 60C38 110 14 94 14 62z\" fill=\"#2F66F5\"/><path d=\"M64 36v50\" stroke=\"#fff\" stroke-width=\"15\" stroke-linecap=\"round\"/></svg><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" width=\"128\" height=\"128\"><path d=\"M14 10h100v52c0 32-24 48-50 60C38 110 14 94 14 62z\" fill=\"#DE2530\"/><path d=\"M48 36v48M80 36v48\" stroke=\"#fff\" stroke-width=\"15\" stroke-linecap=\"round\"/></svg></span>",
+      "css": ".ds-icons { display: inline-flex; gap: 2px; } .ds-icons svg { width: 24px; height: 24px; }"
+    },
+    {
+      "name": "Seats",
+      "kind": "custom",
+      "refersTo": "icon",
+      "description": "A taken seat and a free seat.",
+      "html": "<span class=\"ds-icons\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" width=\"128\" height=\"128\"><g transform=\"translate(-20 -20.500) scale(.164)\" stroke-linejoin=\"round\"><g fill=\"#0B0B0E\" stroke=\"#0B0B0E\" stroke-width=\"56\"><path d=\"M500 150V486Q352 482 238 452C246 316 350 210 500 150ZM524 150V486Q672 482 786 452C778 316 674 210 524 150Z\"/><path d=\"M226 474Q512 560 798 474L806 556Q690 590 566 598L590 772Q512 826 434 772L458 598Q334 590 218 556Z\"/><path d=\"M228 584Q300 606 372 616Q372 760 452 880Q300 832 248 716Q226 656 228 584ZM796 584Q724 606 652 616Q652 760 572 880Q724 832 776 716Q798 656 796 584Z\"/></g><g fill=\"#F5F6FA\"><path d=\"M500 150V486Q352 482 238 452C246 316 350 210 500 150ZM524 150V486Q672 482 786 452C778 316 674 210 524 150Z\"/><path d=\"M226 474Q512 560 798 474L806 556Q690 590 566 598L590 772Q512 826 434 772L458 598Q334 590 218 556Z\"/><path d=\"M228 584Q300 606 372 616Q372 760 452 880Q300 832 248 716Q226 656 228 584ZM796 584Q724 606 652 616Q652 760 572 880Q724 832 776 716Q798 656 796 584Z\"/></g></g></svg><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" width=\"128\" height=\"128\"><path transform=\"translate(-20 -20.500) scale(.164)\" d=\"M512 150C674 210 778 316 786 452L798 474 806 556 796 584Q798 656 776 716C724 832 572 880 572 880L590 772Q512 826 434 772L452 880C452 880 300 832 248 716Q226 656 228 584L218 556 226 474 238 452C246 316 350 210 512 150Z\" fill=\"#8A93A8\" fill-opacity=\".14\" stroke=\"#7E8494\" stroke-width=\"42\" stroke-linejoin=\"round\"/></svg></span>",
+      "css": ".ds-icons { display: inline-flex; gap: 2px; } .ds-icons svg { width: 24px; height: 24px; }"
+    },
+    {
+      "name": "Host, vote and next game",
+      "kind": "custom",
+      "refersTo": "icon",
+      "description": "Crown for the host, one flag per vote, crossed swords for the next game.",
+      "html": "<span class=\"ds-icons\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" width=\"128\" height=\"128\"><g fill=\"#F5F6FA\" stroke=\"#0B0B0E\" stroke-width=\"7\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M10 34l29 26L64 16l25 44 29-26-12 76H22z\"/><path d=\"M24 88h80\" fill=\"none\"/></g></svg><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" width=\"128\" height=\"128\"><g fill=\"#F5F6FA\" stroke=\"#0B0B0E\" stroke-width=\"7\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M22 8h15v112H22z\"/><path d=\"M37 16h83L98 45l22 29H37z\"/></g></svg><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" width=\"128\" height=\"128\"><g fill=\"#F5F6FA\" stroke=\"#0B0B0E\" stroke-width=\"7\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><g id=\"s\"><path d=\"M100 10l18 0 0 18-62 62-18-18z\"/><path d=\"M26 66l36 36-10 10-14-14-18 18-8-8 18-18-14-14z\"/></g><g transform=\"matrix(-1 0 0 1 128 0)\"><path d=\"M100 10l18 0 0 18-62 62-18-18z\"/><path d=\"M26 66l36 36-10 10-14-14-18 18-8-8 18-18-14-14z\"/></g></g></svg></span>",
+      "css": ".ds-icons { display: inline-flex; gap: 2px; } .ds-icons svg { width: 24px; height: 24px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Three maps on a black wall",
+    "overview": "Scout has no website. Every screen is a Discord message. Most are one card built from Discord's own components (Components V2). Short private replies and the host's buttons are plain Discord messages.\n\nDiscord controls the text font, text sizes, button shapes, spacing, width and theme. Scout controls the order, the words, which components it uses, the pictures and the icons.\n\nIt should look cool, clean, elegant and impressive. The look comes from the pictures. Three real maps hang side by side on near-black. When the teams are made, blue comes in from the left and red from the right, with the chosen map between them. Everything else stays standard Discord.",
+    "keyCharacteristics": [
+      "The original map drawings are the main thing you see.",
+      "Near-black frames, white names, white icons.",
+      "Blue and red arrive only with the teams.",
+      "Few buttons.",
+      "Mostly used on a PC, but it also has to work on a phone."
+    ],
+    "rules": [
+      {
+        "name": "The Team Colour Rule",
+        "body": "Blue means Team 1 and red means Team 2. Apart from the avatar, Scout's own art uses them for nothing else.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Gold Rule",
+        "body": "Gold may appear only inside the original map pictures.",
+        "section": "colors"
+      },
+      {
+        "name": "The Side Bar Rule",
+        "body": "Do not use Discord's coloured bar on the side of a message.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do keep the original map pictures as they are. Scout makes them smaller and draws a frame around them.",
+      "Do write \"Team 1\" and \"Team 2\" next to their colours.",
+      "Do give every picture a text description.",
+      "Do give the three maps equal space.",
+      "Do check new icons on Discord's dark and light themes.",
+      "Do run the tests after changing a message."
+    ],
+    "donts": [
+      "Don't use gold outside the original map pictures.",
+      "Don't recolour, cover or redraw a map.",
+      "Don't use team blue or team red for anything else in Scout's art, except the avatar.",
+      "Don't add Discord's coloured side bar.",
+      "Don't add a button when fewer will do.",
+      "Don't show or hint at ratings in the channel. Say \"Balanced teams\"."
+    ]
+  }
+}

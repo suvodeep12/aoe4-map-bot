@@ -62,6 +62,8 @@ export function splitTeams(players, ratings = {}, before = [], rejected = false)
   return close.reduce((best, s) => (repeats(s) < repeats(best) ? s : best)).teams;
 }
 
+export const onlyHost = post => `Only the host, <@${post.starter}>, can do that.`;
+
 // Applies one button press. Returns { say } to refuse it, { close } or { cancel } to end the post, or {}.
 export function act(post, user, action, now) {
   const joined = post.players.includes(user);
@@ -77,12 +79,15 @@ export function act(post, user, action, now) {
     delete post.votes[user];
     delete post.closesAt;
   } else if (action === 'start' || action === 'cancel') {
-    if (user !== post.starter) return { say: `Only <@${post.starter}> can do that.` };
+    if (user !== post.starter) return { say: onlyHost(post) };
     if (action === 'cancel') return { cancel: true };
-    if (post.players.length < 2) return { say: 'You need at least 2 players.' };
+    if (post.players.length < 2) return { say: 'You need at least 2 players to start.' };
     return { close: true };
   } else {
-    if (!joined) return { say: 'Join first, then vote.' };
+    if (!joined) { // voting for a map joins too, so most players need only one button
+      const { say } = act(post, user, 'join', now);
+      if (say) return { say };
+    }
     post.votes[user] = Number(action.slice('vote:'.length));
   }
 
@@ -91,10 +96,10 @@ export function act(post, user, action, now) {
 
 export const votesNeeded = players => Math.floor(players.length / 2) + 1;
 
-// Counts one vote for new teams and adds it to voters. Returns { say } to refuse it, or whether the teams change.
+// Counts one vote for new teams and adds it to voters. Returns { say } to refuse it, with final if it's too late, or whether the teams change.
 export function voteNewTeams(players, voters, user, posted, now) {
   if (!players.includes(user)) return { say: 'Only players from this game can vote.' };
-  if (now - posted > TEAMS_FINAL_MS) return { say: 'These teams are final. The vote closes 10 minutes after they are posted.' };
+  if (now - posted > TEAMS_FINAL_MS) return { final: true, say: 'These teams are final. The vote closes 10 minutes after they are posted.' };
   if (voters.has(user)) return { say: 'You already voted for new teams.' };
   if (voters.size >= votesNeeded(players)) return { say: 'New teams are already on the way.' };
   voters.add(user);
@@ -103,11 +108,12 @@ export function voteNewTeams(players, voters, user, posted, now) {
 
 // Adds everyone from the starter's voice channel in one press.
 export function joinAll(post, user, people, now) {
-  if (user !== post.starter) return { say: `Only <@${post.starter}> can do that.` };
-  if (!people.length) return { say: 'Join a voice channel first, then press this again.' };
+  if (user !== post.starter) return { say: onlyHost(post) };
+  if (!people.length) return { say: 'Join a voice channel first, then press Add my voice channel again.' };
   const fresh = people.filter(p => !post.players.includes(p));
   const seats = post.size * 2 - post.players.length;
   if (!fresh.length) return { say: 'Everyone in your voice channel is already in.' };
-  if (fresh.length > seats) return { say: `${fresh.length} more people are in your voice channel, but there's only room for ${seats}. Ask the players to press Join.` };
+  if (!seats) return { say: 'This game is full.' };
+  if (fresh.length > seats) return { say: `Not everyone in your voice channel fits. Seats left: ${seats}. Ask the players to vote or press Join.` };
   return fresh.map(p => act(post, p, 'join', now)).at(-1);
 }

@@ -1,0 +1,64 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+Not a website: every screen is a Discord message, so Discord draws the text, buttons and layout. Scout controls the order, the words, the pictures and the icons.
+
+## Users
+
+One group of friends who play Age of Empires IV custom games together, up to 8 at a time. They mostly use Scout on a PC, in the Discord app next to the game (confirmed 2026-12-27).
+
+- **Players** want to be in the next game and know their team. Most need two things: join, and vote for a map.
+- **The host** is whoever typed `/aoe4`. They can add their voice channel, start early or cancel, in a private panel.
+- **The owner** created the bot and uses `/skill` to say who is who and how strong they are.
+
+## Product Purpose
+
+Scout gets a custom game started quickly, on a different map each time, with teams nobody wants to argue about. It works when the group stops falling back to the same 5 maps, and when using it takes less time than arguing.
+
+## Positioning
+
+Scout learns how strong everyone is from the group's own past custom games, so there is no "who won" button and nothing to fill in after a game.
+
+## Operating Context
+
+`/aoe4` posts a lobby. People join and vote while it fills, and voting also joins. The vote closes 30 seconds after the last player joins, or once everyone has voted. A second message then pings all players with the map and two teams. "Next game, same players" starts the next round.
+
+## Capabilities and Constraints
+
+- Discord message rules: at most 40 parts and 4,000 characters per message, 5 buttons in a row, 80 characters per button.
+- Everyone sees the same message, so a button can't look different for each player.
+- 36 land maps. People can add their own maps by name, with or without a picture.
+- One library, discord.js. It runs on Railway, so the result can't depend on fonts or programs on the host.
+- Terms: lobby, host, vote, Team 1, Team 2, balanced teams.
+
+## Brand Commitments
+
+- Name: Scout.
+- The owner wants it to look as cool, clean, elegant and impressive as possible, and doesn't like gold (2026-12-27).
+- Map pictures are the original drawings from the game, 720 × 720, exactly as they are. Never recolour, cover or redraw them. They are the only place gold may appear (owner, 2026-12-27).
+- The avatar isn't fixed. Change it only for something better (owner, 2026-12-27).
+- Not affiliated with Microsoft.
+
+## Evidence on Hand
+
+- Usual game length per map and size, from AoE4 World (`maps.json`).
+- When each map was last played, from the owner's saved custom games.
+
+## Product Principles
+
+1. Playing next takes one press.
+2. A button is only visible when it works, and only to the people it is for when Discord allows it.
+3. The three maps get equal space, so the picture doesn't decide the vote.
+4. Never show or hint at ratings in the channel. Say "balanced teams", nothing more.
+5. If a picture or icon can't load, the words still say everything.
+
+## Accessibility & Inclusion
+
+- Team 1 and Team 2 are always named, never only coloured.
+- Every picture has a text description.
+- Messages must read well in Discord's dark and light themes.

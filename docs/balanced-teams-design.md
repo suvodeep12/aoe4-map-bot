@@ -54,7 +54,7 @@ Once: save your AoE4 World overlay link as a private setting, then use `/skill` 
 
 ## Fewer clicks, better maps
 
-- **Add voice channel** adds everyone in the starter's voice channel, if they fit. Only the starter can press it.
+- **Add my voice channel** adds everyone in the starter's voice channel, if they fit. It's in the starter's private Host controls.
 - **Next game, same players** opens a new post with everyone already in, and gives them 60 seconds to vote.
 - The 10 most recently played maps rest, including maps played without Scout.
 - Each map says when you last played it, or that it isn't in your saved games.

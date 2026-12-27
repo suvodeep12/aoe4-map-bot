@@ -23,7 +23,7 @@ The discussion ends in Scout, with one quick vote (decided).
 Map: Altai · balanced teams
 Team 1: Ana, Ben, Cam, Dev
 Team 2: Eli, Fay, Gus, Hal
-[Next game, same players]  [New teams · 2 of 5]
+[Next game, same players]  [Vote for new teams · 2 of 5]
 ```
 
 At the fifth vote, that message changes to "teams changed by group vote, see below". Scout posts the final teams and pings everyone:

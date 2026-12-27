@@ -1,0 +1,148 @@
+// Everything Scout says in Discord. These functions only describe messages, bot.js sends them.
+import { ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
+import { countVotes, isFull, votesNeeded } from './game.js';
+import { resultPicture, voteCards } from './pictures.js';
+
+// Discord's id for each icon in art/icons, filled in by bot.js. Until then every message works without icons.
+export const icons = { host: '', next_game: '', seat_open: '', seat_taken: '', team_1: '', team_2: '', vote: '' };
+const icon = name => (icons[name] ? `<:${name}:${icons[name]}>` : '');
+
+const text = content => ({ type: ComponentType.TextDisplay, content });
+const small = content => text(`-# ${content}`);
+const line = { type: ComponentType.Separator };
+const row = buttons => ({ type: ComponentType.ActionRow, components: buttons.filter(Boolean) });
+const beside = (content, accessory) => ({ type: ComponentType.Section, components: [text(content)], accessory });
+const picture = (name, description) => ({ type: ComponentType.MediaGallery, items: [{ media: { url: `attachment://${name}` }, description }] });
+const button = (id, label, style = ButtonStyle.Secondary, emoji) => ({
+  type: ComponentType.Button, custom_id: id, label, style, ...(icons[emoji] && { emoji: { id: icons[emoji], name: emoji } }),
+});
+
+const layout = components => ({ flags: MessageFlags.IsComponentsV2, components, allowedMentions: { parse: [] } });
+const card = parts => layout([{ type: ComponentType.Container, components: parts.filter(Boolean) }]);
+// What is left of a message that did its job: one quiet line, without the picture.
+const done = content => ({ ...layout([small(content)]), attachments: [] });
+
+export const quiet = content => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const mention = players => players.map(p => `<@${p}>`).join(' ');
+const title = post => `AoE4 ${post.size}v${post.size}`;
+export const facts = list => {
+  const all = list.filter(Boolean).join(' · ');
+  return all.charAt(0).toUpperCase() + all.slice(1);
+};
+const length = (map, size) => map.minutes && `about ${map.minutes[size]} min`;
+
+function lastPlayed(map, played) {
+  const last = played.findLast(g => g.map === map.name);
+  if (last) return `last played <t:${Math.round(last.at / 1000)}:R>`;
+  return played.length > 0 && `not played in your last ${plural(played.length, 'game')}`;
+}
+
+export const lobbyFiles = post => [{ attachment: voteCards(post.maps), name: 'maps.png' }];
+
+export function lobby(post, played) {
+  const votes = countVotes(post);
+  const seats = post.size * 2, taken = post.players.length, full = isFull(post);
+  const helmets = icon('seat_taken').repeat(taken) + icon('seat_open').repeat(seats - taken);
+  const waiting = post.players.filter(p => !(p in post.votes));
+  const [last, ...others] = post.maps.map(m => m.name).reverse();
+  return card([
+    beside(`## ${title(post)}\n**${taken} of ${seats} players**`, button('host', 'Host controls', ButtonStyle.Secondary, 'host')),
+    text(`${helmets}\n${post.players.map(p => (p === post.starter ? icon('host') : '') + `<@${p}>`).join(' ') || 'Nobody has joined yet.'}`.trim()),
+    full && text(`## Vote closes <t:${Math.ceil(post.closesAt / 1000)}:R>\n-# ${waiting.length < taken ? `Still to vote: ${mention(waiting)}` : 'Nobody has voted yet'}`),
+    picture('maps.png', `From left to right: ${others.reverse().join(', ')} and ${last}`),
+    ...post.maps.map((m, i) => beside(
+      `**${m.name}** ${icon('vote').repeat(votes[i])}\n-# ${facts([votes[i] > 0 && plural(votes[i], 'vote'), length(m, post.size), lastPlayed(m, played)]) || 'No details yet'}`,
+      button(`vote:${i}`, 'Vote'),
+    )),
+    line,
+    !full && small('Voting for a map also adds you to the game.'),
+    row([!full && button('join', 'Join', ButtonStyle.Success, 'seat_taken'), button('leave', 'Leave')]),
+  ]);
+}
+
+export const lobbyClosed = post => done(`${title(post)} · vote closed, the teams are below`);
+export const lobbyCancelled = post => done(`${title(post)} · cancelled by <@${post.starter}>`);
+
+const HOST_HELP = "**You're the host.** Press Start now to close the vote and make teams from the players who have joined.";
+
+// Only the host sees this. id is the lobby's message.
+export const hostControls = (post, id, say = HOST_HELP) => ({
+  ...quiet(say),
+  components: [row([
+    !isFull(post) && button(`host:voice:${id}`, 'Add my voice channel', ButtonStyle.Primary),
+    button(`host:start:${id}`, 'Start now'),
+    button(`host:cancel:${id}`, 'Cancel game', ButtonStyle.Danger),
+  ])],
+});
+
+// Says how the vote went, so nobody has to ask why it's this map.
+export function howPicked(post, map) {
+  const votes = countVotes(post);
+  const most = Math.max(...votes);
+  const cast = votes.reduce((sum, n) => sum + n, 0);
+  if (!cast) return 'Nobody voted, so Scout picked the map';
+  if (votes.filter(n => n === most).length > 1) return 'The vote was a tie, so Scout picked one of the tied maps';
+  return `Won with ${most} of ${plural(cast, 'vote')}`;
+}
+
+export const resultFiles = map => [{ attachment: resultPicture(map), name: 'map.webp' }];
+
+const BUTTONS = {
+  again: (size, map) => button(`again:${size}:${map.name}`, 'Next game, same players', ButtonStyle.Primary, 'next_game'),
+  teams: (size, map, votes, needed) => button(`teams:${size}:${map.name}`, `Vote for new teams · ${votes} of ${needed}`),
+};
+
+// votes: how many players want new teams. Leave it out when the teams are final, and use null when the next game has started.
+export function result({ size, map, why, teams, note }, votes) {
+  const players = teams.flat();
+  return card([
+    picture('map.webp', `${map.name}, with Team 1's blue shield on the left and Team 2's red shield on the right`),
+    text(`## ${size}v${size} on ${map.name}\n-# ${why}`),
+    line,
+    ...teams.map((team, i) => text(`${icon(`team_${i + 1}`)} **Team ${i + 1}**\n${mention(team)}`)),
+    note && small(note),
+    votes !== null && row([
+      BUTTONS.again(size, map),
+      // With 4 players there are only 3 splits, and the other two are clearly less fair.
+      votes !== undefined && players.length > 4 && BUTTONS.teams(size, map, votes, votesNeeded(players)),
+    ]),
+  ]);
+}
+
+export const why = (post, map) => facts([howPicked(post, map), length(map, post.size)]);
+export const teamsChanged = (size, map) => done(`${size}v${size} on ${map.name} · teams changed by group vote, see below`);
+
+// The other way around: what a result message says, so Scout doesn't have to remember every one it posted.
+export function readResult({ customId, message }, maps) {
+  const [, size, name] = customId.match(/^\w+:(\d):(.+)$/);
+  const [heading, one, two, note] = message.components[0].components.filter(c => c.type === ComponentType.TextDisplay).map(c => c.content);
+  return {
+    size: Number(size),
+    map: maps.find(m => m.name === name) ?? { name },
+    why: heading.split('\n-# ')[1],
+    teams: [one, two].map(team => Array.from(team.matchAll(/<@(\d+)>/g), m => m[1])),
+    note: note?.replace('-# ', ''),
+  };
+}
+
+// shortcut: shows the strongest 50 or so players, add pages if the group gets that big
+export function ratingList(heading, players) {
+  const rated = players.filter(p => p.rating !== null).map(({ id, rating, level, names }) => {
+    const known = [names.length && `plays as ${names.join(', ')}`, level && `you said ${level.toLowerCase()}`].filter(Boolean);
+    return [`\`${rating.toFixed(1).padStart(4)}\` <@${id}>`, ...known].join(' · ');
+  });
+  const unrated = players.filter(p => p.rating === null).map(p => p.id);
+  let list = '';
+  for (const entry of rated) if (list.length + entry.length < 3000) list += `${entry}\n`;
+  return {
+    ...card([
+      text(heading),
+      line,
+      text(list || 'Nobody has a rating yet. Pick a player and a level to start.'),
+      unrated.length > 0 && text(`**Not rated**\n${mention(unrated.slice(0, 20))}`),
+      small('Anyone not listed counts as 5.0. Ratings update automatically after each custom game.'),
+    ]),
+    flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,
+  };
+}

@@ -2,11 +2,11 @@
 
 A Discord bot that gets Age of Empires IV custom games started quickly, on a different map each time.
 
-Type `/aoe4` and pick 2v2, 3v3 or 4v4. Players join and vote on 3 land maps while the lobby fills. The bot then pings everyone with the map and two teams.
+Type `/aoe4` and pick 2v2, 3v3 or 4v4. Players join and vote on 3 land maps while the lobby fills. Voting also joins the game. The bot then pings everyone with the map and two teams.
 
-- **Add voice channel** adds everyone in your voice channel in one press.
+- **Host controls** are private, and only work for the person who typed `/aoe4`. **Add my voice channel** adds everyone in their voice channel in one press. They can also start early or cancel.
 - **Next game, same players** starts another round without anyone joining again.
-- **New teams** changes the teams once, if more than half the players press it within 10 minutes. It isn't there with 4 players or fewer, because the other possible teams are clearly less fair.
+- **Vote for new teams** changes the teams once, if more than half the players press it within 10 minutes. It isn't there with 4 players or fewer, because the other possible teams are clearly less fair.
 - The 10 maps you played most recently are never offered.
 - Teams are random until the bot knows how strong people are (see below). After that they're close in strength, and people get new teammates each game.
 
@@ -62,10 +62,14 @@ Good to know:
 
 ## Change the maps
 
-Edit `maps.json`, then restart the bot. Delete a line to remove a map. To add one, only the name is needed: `{"name": "West Lake"}`. A picture (saved in `maps/`) and game lengths are optional. Keep at least 13 maps, or the 10-game rest gets shorter.
+Edit `maps.json`, then restart the bot. Delete a line to remove a map. To add one, only the name is needed: `{"name": "West Lake"}`. Game lengths and a picture are optional. Keep at least 13 maps, or the 10-game rest gets shorter.
+
+To add a picture, save it in `maps/`, add its file name as `image`, and run `node art/bake.js`. That needs Chrome and [ffmpeg](https://ffmpeg.org) on your PC, takes about 10 seconds, and draws the pictures the bot posts into `art/`. The computer that runs the bot needs neither.
+
+The small icons in the messages are in `art/icons/`. The bot uploads them to its own Discord app the first time it starts.
 
 ## Check the rules still work
 
 `npm test`
 
-Map types, pictures and game lengths come from [AoE4 World](https://aoe4world.com). Not affiliated with Microsoft.
+Map types and game lengths come from [AoE4 World](https://aoe4world.com). The map pictures are the ones from Age of Empires IV itself. The font in the pictures is Marcellus (`art/font/OFL.txt`). Not affiliated with Microsoft.

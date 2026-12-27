@@ -1,0 +1,189 @@
+---
+name: Scout
+description: A Discord bot that shows three real maps on black, then two teams in blue and red.
+colors:
+  ink: "#0B0B0E"
+  picture-white: "#FFFFFF"
+  icon-white: "#F5F6FA"
+  empty-seat-line: "#7E8494"
+  empty-seat-fill: "#8A93A8"
+  team-1-light: "#1A4BE8"
+  team-1-shield: "#2F66F5"
+  team-2-light: "#D0131F"
+  team-2-shield: "#DE2530"
+  avatar-blue: "#1F55FF"
+  avatar-red: "#E5141F"
+  avatar-helmet-blue: "#8FB0FF"
+  avatar-helmet-red: "#FF9BA0"
+typography:
+  map-name-card:
+    fontFamily: "Marcellus"
+    fontSize: "40px"
+    fontWeight: 400
+    lineHeight: 1
+    letterSpacing: "0.03em"
+  map-name-result:
+    fontFamily: "Marcellus"
+    fontSize: "84px"
+    fontWeight: 400
+    lineHeight: 1
+    letterSpacing: "0.045em"
+components:
+  vote-card:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.picture-white}"
+    typography: "{typography.map-name-card}"
+    width: "400px"
+    height: "472px"
+  result-picture:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.picture-white}"
+    typography: "{typography.map-name-result}"
+    width: "1200px"
+    height: "640px"
+  icon:
+    size: "128px"
+---
+
+# Design System: Scout
+
+## Overview
+
+**Creative North Star: "Three maps on a black wall"**
+
+Scout has no website. Every screen is a Discord message. Most are one card built from Discord's own components (Components V2). Short private replies and the host's buttons are plain Discord messages.
+
+Discord controls the text font, text sizes, button shapes, spacing, width and theme. Scout controls the order, the words, which components it uses, the pictures and the icons.
+
+It should look cool, clean, elegant and impressive. The look comes from the pictures. Three real maps hang side by side on near-black. When the teams are made, blue comes in from the left and red from the right, with the chosen map between them. Everything else stays standard Discord.
+
+**Key Characteristics:**
+- The original map drawings are the main thing you see.
+- Near-black frames, white names, white icons.
+- Blue and red arrive only with the teams.
+- Few buttons.
+- Mostly used on a PC, but it also has to work on a phone.
+
+## Colors
+
+Near-black and white, plus one blue and one red that mean something. These colours exist only in Scout's pictures and icons. Text, card and button colours are Discord's.
+
+### Primary
+- **Team 1 blue** (`team-1-light`): the light from the left in the result picture. The small shield beside "Team 1" uses the brighter `team-1-shield`.
+- **Team 2 red** (`team-2-light`): the light from the right in the result picture. The small shield beside "Team 2" uses the brighter `team-2-shield`.
+
+### Secondary
+- **Avatar blue and red** (`avatar-blue`, `avatar-red`): the two lights behind the helmet. The helmet is white in the middle, with a pale tint of each light at its edges.
+
+### Neutral
+- **Ink** (`ink`): the frame around every map, the avatar's background and the outline of the white icons.
+- **Picture white** (`picture-white`): map names, the large shields and the lines on the small shields.
+- **Icon white** (`icon-white`): the filled icons.
+- **Empty seat grey** (`empty-seat-line`, `empty-seat-fill`): the helmet outline for a free seat, with a very light fill (14%).
+
+### Named Rules
+**The Team Colour Rule.** Blue means Team 1 and red means Team 2. Apart from the avatar, Scout's own art uses them for nothing else.
+
+**The No Gold Rule.** Gold may appear only inside the original map pictures.
+
+**The Side Bar Rule.** Do not use Discord's coloured bar on the side of a message.
+
+## Typography
+
+**Display Font:** Marcellus, only inside pictures
+**Body Font:** Discord's own
+
+**Character:** Map names look carved and calm. Everything else looks like normal Discord.
+
+### Hierarchy
+- **Map name on the result picture** (400, 84px, capitals): the largest text. It shrinks until it fits in 1100px.
+- **Map name on a vote card** (400, 40px, capitals): one centred line under the map. It shrinks until it fits in 380px.
+- **Heading** (Discord `##`): game size, countdown, and size with map.
+- **Bold** (Discord `**`): player count, map names and team names.
+- **Small text** (Discord `-#`): facts and hints. Facts share one line, split by " · ".
+
+Marcellus comes with the project under the SIL Open Font License (`art/font/OFL.txt`).
+
+## Layout
+
+A lobby reads from top to bottom:
+
+1. Game size and player count, with Host controls on the right.
+2. One helmet per seat, then the players. A crown marks the host.
+3. When the game is full: the countdown and who still has to vote.
+4. The three maps in one wide picture.
+5. One row per map: name, one flag per vote, facts, and Vote on the right.
+6. A line, then Join and Leave.
+
+A result shows the picture first. Then come the size and map, how the vote went, a line, Team 1, Team 2, a short note if there is one, and the buttons.
+
+On a phone the order stays the same. Discord wraps the text and buttons. The three maps stay side by side.
+
+Discord allows 40 parts and 4,000 characters per message, and 5 buttons in a row. `messages.test.js` checks the first two with very long content. It does not count buttons in a row, but the code never puts more than 3 in one.
+
+## Elevation & Depth
+
+Scout draws no shadows. Depth comes only from the blue and red light fading into ink, in the result picture and the avatar.
+
+## Shapes
+
+- Maps are square with straight edges. Discord rounds the corners of the whole picture.
+- Icons are simple solid shapes on a 128 x 128 canvas: helmet, crown, flag, crossed swords and shield.
+- The helmet, crown, flag and swords have an ink outline, so they show on a light theme too.
+- Shields carry one line for Team 1 and two lines for Team 2. You can tell them apart without colour.
+
+## Components
+
+### Buttons
+They are Discord's buttons. Scout only picks the style, words and icon.
+
+- **Green:** Join, with a helmet.
+- **Discord's main colour:** "Next game, same players" with crossed swords, and "Add my voice channel".
+- **Grey:** Vote, Leave, Start now, "Vote for new teams" with its count, and Host controls with a crown.
+- **Discord's red:** only Cancel game. Only the host sees it. This is Discord's warning colour, not Team 2.
+
+A button that no longer works is taken away when the message updates. Join goes when the game is full. "Vote for new teams" is not there for 4 players or fewer.
+
+### Vote picture
+Three cards joined into one picture (1200 x 472). Each map is shown at 394 x 394 with its name below. All three get the same space. The file is saved with 256 shared colours, so some map shades can differ slightly from the original. The result picture keeps full colour.
+
+### Result picture
+The signature picture (1200 x 640). The chosen map is in the middle at 520 x 520. A large white outlined shield stands on each side. The map name runs along the bottom.
+
+### Maps without a picture
+The picture shows white crossed swords and no name. The message still says the name.
+
+### Icons
+`host`, `next_game`, `seat_open`, `seat_taken`, `team_1`, `team_2` and `vote`. Every message still works if they do not load.
+
+### Finished messages
+A closed or cancelled lobby shrinks to one small line, without its picture. So does a result whose teams were changed.
+
+### Private replies
+Errors and hints are short plain text that only one person sees. `/skill` shows ratings on a card that only the owner sees.
+
+### Where the pictures come from
+- **`maps/*.png`:** the original map drawings from Age of Empires IV (Microsoft), 720 x 720. Scout is not affiliated with Microsoft.
+- **`art/cards/*.png`, `art/results/*.webp`, `art/icons/*.png`:** drawn by `art/bake.js` from those maps, `maps.json` and the icon SVGs.
+- **`art/icons/*.svg`, `docs/avatar.svg`:** drawn for this project as SVG code. No image generation was used.
+- **`docs/avatar.png`:** a render of `docs/avatar.svg`. `art/bake.js` does not make it.
+
+To redraw the cards, results and icons, run `node art/bake.js`. It needs Chrome and ffmpeg. An icon that Discord already has is not replaced. Give a redrawn icon a new name.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** keep the original map pictures as they are. Scout makes them smaller and draws a frame around them.
+- **Do** write "Team 1" and "Team 2" next to their colours.
+- **Do** give every picture a text description.
+- **Do** give the three maps equal space.
+- **Do** check new icons on Discord's dark and light themes.
+- **Do** run the tests after changing a message.
+
+### Don't:
+- **Don't** use gold outside the original map pictures.
+- **Don't** recolour, cover or redraw a map.
+- **Don't** use team blue or team red for anything else in Scout's art, except the avatar.
+- **Don't** add Discord's coloured side bar.
+- **Don't** add a button when fewer will do.
+- **Don't** show or hint at ratings in the channel. Say "Balanced teams".

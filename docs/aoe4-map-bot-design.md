@@ -22,16 +22,19 @@ The group plays the same 4-5 maps every day because people refuse maps they don'
 
 1. Someone types `/aoe4` and chooses 2v2, 3v3 or 4v4.
 2. The bot posts one message with Join and Leave buttons and 3 maps to vote on. Each map shows its picture and usual game length.
-3. Players join and vote while the lobby fills. Only joined players can vote, and they can change their vote.
+3. Players join and vote while the lobby fills. A vote also joins the game, and players can change their vote.
 4. The vote closes 30 seconds after the last player joins, or as soon as everyone has voted.
 5. The bot pings all players with the map and two random teams.
 
 ```
-AoE4 4v4 · 6 of 8 in
-[Join] [Leave] [Start now] [Cancel]
+AoE4 4v4                 [Host controls]
+6 of 8 in
 
-Vote for the map:
-[Altai · 2]  [Hideout · 3]  [French Pass · 1]
+Altai        2 votes              [Vote]
+Hideout      3 votes              [Vote]
+French Pass  1 vote               [Vote]
+
+[Join] [Leave]
 ```
 
 ## Rules
@@ -43,8 +46,8 @@ Vote for the map:
 | Team split | Random for now | Proposed; you put balance lower |
 | Repeats | A played map can't be offered for the next 10 games | Proposed |
 | Tie, or nobody votes | Random pick among the tied maps | Proposed |
-| Not enough players | The person who started the post can press Start now; teams are split as evenly as possible | Proposed |
-| Plans change | The person who started the post can press Cancel | Proposed |
+| Not enough players | The person who started the post can press Start now under Host controls; teams are split as evenly as possible | Proposed |
+| Plans change | The person who started the post can press Cancel game under Host controls | Proposed |
 | Someone leaves | Their vote is removed, and the 30-second countdown stops | Proposed |
 
 ## Approaches considered

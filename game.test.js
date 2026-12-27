@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { act, countVotes, drawMaps, joinAll, newPost, pickWinner, restMap, splitTeams, voteNewTeams, RESTING_MAPS } from './game.js';
+import { act, countVotes, drawMaps, isFull, joinAll, newPost, pickWinner, restMap, splitTeams, voteNewTeams, RESTING_MAPS } from './game.js';
 import { isRated } from './ratings.js';
 
 const maps = JSON.parse(readFileSync(new URL('maps.json', import.meta.url)));
@@ -98,13 +98,18 @@ test('leaving removes the vote and stops the countdown', () => {
   assert.equal(p.closesAt, undefined);
 });
 
-test('votes can change, and outsiders cannot vote', () => {
+test('votes can change, and a vote also joins the game while there is room', () => {
   const p = post();
   act(p, 'a', 'vote:0', 0);
   act(p, 'a', 'vote:2', 0);
   assert.deepEqual(countVotes(p), [0, 0, 1]);
-  assert.ok(act(p, 'z', 'vote:0', 0).say);
-  assert.deepEqual(countVotes(p), [0, 0, 1]);
+  act(p, 'z', 'vote:0', 0);
+  assert.ok(p.players.includes('z'));
+  assert.deepEqual(countVotes(p), [1, 0, 1]);
+  for (let i = 0; !isFull(p); i++) act(p, `p${i}`, 'join', 0);
+  assert.ok(act(p, 'late', 'vote:0', 0).say);
+  assert.ok(!p.players.includes('late'));
+  assert.deepEqual(countVotes(p), [1, 0, 1]);
 });
 
 test('only the starter can start early or cancel', () => {
@@ -139,6 +144,7 @@ test('the starter can add their whole voice channel, if it fits', () => {
   assert.deepEqual(joinAll(p, 'a', [...'abcd'], 1000), {});
   assert.deepEqual(p.players, [...'abcd']);
   assert.equal(p.closesAt, 31_000);
+  assert.equal(joinAll(p, 'a', [...'abcde'], 1000).say, 'This game is full.');
 });
 
 test('rejected teams never come back, whichever side they are on', () => {
@@ -166,7 +172,7 @@ test('nobody votes twice, outsiders cannot vote, and the vote closes after 10 mi
   const voters = new Set(['a']);
   assert.ok(voteNewTeams([...'abcdef'], voters, 'a', 0, 0).say);
   assert.ok(voteNewTeams([...'abcdef'], voters, 'z', 0, 0).say);
-  assert.ok(voteNewTeams([...'abcdef'], voters, 'b', 0, 600_001).say);
+  assert.ok(voteNewTeams([...'abcdef'], voters, 'b', 0, 600_001).final);
   assert.deepEqual(voters, new Set(['a']));
   assert.deepEqual(voteNewTeams([...'abcdef'], voters, 'b', 0, 600_000), { change: false });
 });
