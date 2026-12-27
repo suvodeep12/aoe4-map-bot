@@ -4,8 +4,7 @@ A Discord bot that gets Age of Empires IV custom games started quickly, on a dif
 
 Type `/aoe4` and pick 2v2, 3v3 or 4v4. Players join and vote on 3 land maps while the lobby fills. Voting also joins the game. Once the lobby is full, the vote closes as soon as more than half the players have picked the same map. The bot then pings everyone with the map and two teams.
 
-- **Host controls** are private, and only work for the person who typed `/aoe4` and for Scout mods (see below). **Add my voice channel** adds everyone in their voice channel in one press. **Call for players** pings everyone who wants to play and isn't in the lobby yet, at most once every 15 minutes. They can also start early or cancel.
-- Type `/pingme` once to get those pings, and again to turn them off. Nobody is pinged by a call without it.
+- **Host controls** are private, and only work for the person who typed `/aoe4` and for Scout mods (see below). **Add my voice channel** adds everyone in their voice channel in one press. **Call for players** pings your server's `aoe4` role, at most once every 15 minutes. They can also start early or cancel.
 - **Next game, same players** starts another round without anyone joining again.
 - **Vote for new teams** changes the teams once, if more than half the players press it within 10 minutes. It isn't there with 4 players or fewer, because the other possible teams are clearly less fair.
 - **Take someone's place** is for when a player drops out after the teams are posted. The new player presses it and picks who they replace. The swap happens once that player or a Scout mod confirms, or 2 others in the game do. The map stays, the teams are balanced again, and as few people as possible change sides. It works for 20 minutes after the teams are posted.
@@ -26,6 +25,7 @@ You need [Node.js](https://nodejs.org) 22 or newer, and the "Manage Server" perm
    Anyone with this token controls the bot, so don't share it or post it in chat.
 5. Run `npm start`. The window shows a link. Open it, pick your server and press **Authorize**.
 6. Type `/aoe4` in your server.
+7. For **Call for players**, your server needs a role named `aoe4`. In Discord, open **Server Settings**, **Roles**, **aoe4** and turn on **Allow anyone to @mention this role**. To use another role, change `CALL_ROLE` in `bot.js`.
 
 After that, run `npm start` whenever you want the bot online. It goes offline when you close the window or the PC sleeps.
 

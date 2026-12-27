@@ -5,8 +5,8 @@ import {
   ActivityType, Client, Events, GatewayIntentBits, MessageFlags, OAuth2Scopes, PermissionFlagsBits, SlashCommandBuilder,
 } from 'discord.js';
 import {
-  act, confirmSwap, drawMaps, isFull, joinAll, newPost, onlyHost, pickWinner, removePlayer, restMap, splitTeams, swapOver, swapTeams, voteNewTeams,
-  whoToCall,
+  act, checkCall, confirmSwap, drawMaps, isFull, joinAll, newPost, onlyHost, pickWinner, removePlayer, restMap, splitTeams, swapOver, swapTeams,
+  voteNewTeams,
 } from './game.js';
 import {
   callDone, callMessage, facts, hostControls, icons, listReply, lobby, lobbyCancelled, lobbyClosed, lobbyFiles, MOD_HELP, plural, quiet,
@@ -28,7 +28,6 @@ const state = {
   names: {}, // in-game name of every account seen in a custom game
   made: [], // teams Scout posted, to work out who owns which account
   played: [], // my custom games, oldest first
-  pings: [], // people who want to know when a game needs players
   calledAt: 0, // when Scout last called for players
   mods: [], // people the owner chose with /mods
   blocked: [], // people who can't use Scout
@@ -70,10 +69,6 @@ const skillCommand = new SlashCommandBuilder()
     .addChoices(Object.entries(LEVELS).map(([name, value]) => ({ name, value }))))
   .addStringOption(o => o.setName('account').setDescription('Their name in AoE4. Repeat for a second account')
     .setAutocomplete(true));
-
-const pingCommand = new SlashCommandBuilder()
-  .setName('pingme')
-  .setDescription('Turn pings on or off for when a game needs more players');
 
 const modsCommand = new SlashCommandBuilder()
   .setName('mods')
@@ -355,15 +350,6 @@ async function setSkill(interaction) {
   return interaction.reply(ratingList(saved, players));
 }
 
-async function pingMe(interaction) {
-  const { id } = interaction.user;
-  state.pings = toggle(state.pings, id);
-  save();
-  return interaction.reply(quiet(state.pings.includes(id)
-    ? "Pings are on. Scout pings you when a game needs more players and you're not in it. Type /pingme again to turn them off."
-    : 'Pings are off. Type /pingme again to turn them on.'));
-}
-
 async function setMods(interaction) {
   const me = await findOwner();
   if (interaction.user.id !== me) return interaction.reply(quiet("Only Scout's owner can choose mods."));
@@ -451,11 +437,23 @@ const updateCall = (post, id) =>
 
 const showLobby = (post, id) => Promise.all([editPost(post, id, lobby(post, state.played)), updateCall(post, id)]);
 
-async function callPlayers(post, id, people) {
+const CALL_ROLE = 'aoe4'; // the role in the server that a call for players pings, in any mix of capitals
+
+// Returns the role's id, or { say } if a call would ping nobody.
+function findCallRole({ guild, appPermissions }) {
+  const role = guild.roles.cache.find(r => r.name.toLowerCase() === CALL_ROLE);
+  if (!role) return { say: `I can't call anyone, because this server has no role named "${CALL_ROLE}". An admin can add it in Server Settings, under Roles.` };
+  if (!role.mentionable && !appPermissions.has(PermissionFlagsBits.MentionEveryone)) {
+    return { say: `I'm not allowed to ping <@&${role.id}> yet. An admin has to open Server Settings, Roles, ${role.name}, and turn on "Allow anyone to @mention this role".` };
+  }
+  return { role: role.id };
+}
+
+async function callPlayers(post, id, role) {
   const old = post.call;
   const channel = await client.channels.fetch(post.channel);
-  const sent = await channel.send({ ...callMessage(id, { ...post, call: { people } }), allowedMentions: { users: people } });
-  post.call = { message: sent.id, people };
+  const sent = await channel.send({ ...callMessage(id, { ...post, call: { role } }), allowedMentions: { roles: [role] } });
+  post.call = { message: sent.id, role };
   save();
   if (old) await channel.messages.delete(old.message).catch(console.error);
 }
@@ -504,13 +502,13 @@ async function hostPress(interaction) {
   }
   if (action === 'call') {
     const lastCall = state.calledAt;
-    const { say, people } = host === post.starter
-      ? whoToCall(post, state.pings.filter(p => !state.blocked.includes(p)), lastCall, Date.now()) : { say: onlyHost(post) };
+    const { role, say: noRole } = findCallRole(interaction);
+    const say = host === post.starter ? checkCall(post, lastCall, Date.now()).say ?? noRole : onlyHost(post);
     if (say) return interaction.update(hostControls(post, id, say, mod));
     state.calledAt = Date.now(); // before the first await, so two presses can't both call
     return Promise.all([
-      interaction.update(hostControls(post, id, `Called ${plural(people.length, 'player')}.`, mod)),
-      callPlayers(post, id, people).catch(error => {
+      interaction.update(hostControls(post, id, `Called <@&${role}>.`, mod)),
+      callPlayers(post, id, role).catch(error => {
         state.calledAt = lastCall;
         throw error;
       }),
@@ -570,12 +568,12 @@ async function sayItFailed(interaction) {
 
 const sayBlocked = interaction => interaction.reply(quiet("A Scout mod blocked you from using Scout. Ask them if you think that's a mistake."));
 
-const register = guild => guild.commands.set([command, skillCommand, pingCommand, modsCommand, blockCommand]).catch(console.error);
+const register = guild => guild.commands.set([command, skillCommand, modsCommand, blockCommand]).catch(console.error);
 
 client.on(Events.GuildCreate, register);
 client.on(Events.Error, console.error);
 client.on(Events.InteractionCreate, interaction => {
-  const commands = { aoe4: startPost, skill: setSkill, pingme: pingMe, mods: setMods, block: setBlocked };
+  const commands = { aoe4: startPost, skill: setSkill, mods: setMods, block: setBlocked };
   const handler = interaction.isAutocomplete() ? suggestAccounts
     : state.blocked.includes(interaction.user.id) ? sayBlocked
     : interaction.isChatInputCommand() ? commands[interaction.commandName]

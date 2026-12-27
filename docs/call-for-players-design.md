@@ -1,6 +1,6 @@
 # Call for players: short design
 
-2026-12-27. Status: approved and built.
+2026-12-27. Status: approved and built. It first used Scout's own list, which people joined with `/pingme`. You asked to use your aoe4 role instead.
 
 "Decided" marks what you chose. "Proposed" marks a call I made that you can change.
 
@@ -10,18 +10,17 @@
 
 ## What would make it a failure
 
-- People get pinged who never asked for it.
+- A call goes out and pings nobody, without anyone noticing.
 - Someone uses it to spam the server.
 
 ## What the group sees
 
-Everyone who wants pings types `/pingme` once. Typing it again turns them off. The host gets one new button under Host controls, **Call for players**. Scout then posts:
+The host gets one new button under Host controls, **Call for players**. Scout then posts:
 
 ```
 2 more players needed for 4v4
-Gus Hal Ivy
+@aoe4
 [Join]
-Type /pingme to turn these pings on or off.
 ```
 
 ## Rules
@@ -29,18 +28,19 @@ Type /pingme to turn these pings on or off.
 | Situation | What happens | |
 |---|---|---|
 | Who can call | The host, or a Scout mod | Decided |
-| Who gets pinged | People who turned pings on and aren't in the lobby or blocked | Proposed |
+| Who gets pinged | Everyone with the aoe4 role, also if they already joined or are blocked in Scout | Decided |
 | Join | Works on the call itself, and tells the person privately where to vote | Proposed |
 | People join or leave | The number changes, without a new ping | Proposed |
 | The game is full, started or cancelled | The call shrinks to one line, without Join | Proposed |
 | How often | One call every 15 minutes, for the whole server | Proposed |
 | Calling again for the same lobby | The new call replaces the old one | Proposed |
-| Nobody to ping | Only the host is told. Nothing is posted, and it doesn't use up the 15 minutes | Proposed |
+| The role is missing, or Scout may not ping it | Only the host is told, with how to fix it. Nothing is posted, and it doesn't use up the 15 minutes | Decided |
 
 ## Approaches considered
 
 | Approach | Good | Bad |
 |---|---|---|
-| **Scout's own list (picked)** | No new permission; skips people who already joined | The ping is a list of names, and the list starts empty |
-| A Discord role | One tidy ping | Scout needs "Manage Roles", and people already in get pinged too |
+| **The aoe4 role you already have (picked)** | Nobody has to sign up; one tidy ping | People already in get pinged too, and the role must allow mentions |
+| Scout's own list | Skips people who already joined | Everyone has to sign up first |
+| The role, skipping people already in | Pings only who is needed | Scout needs an extra setting on Discord's developer page, and the ping is a list of names |
 | Everyone who has played through Scout | Nobody has to sign up | Pings people who never asked |

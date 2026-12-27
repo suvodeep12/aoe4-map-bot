@@ -65,15 +65,13 @@ export function lobby(post, played) {
 export const lobbyClosed = post => done(`${title(post)} · vote closed, the teams are below`);
 export const lobbyCancelled = (post, by) => done(`${title(post)} · cancelled by <@${by}>`);
 
-// id is the lobby's message. post.call.people: who was pinged.
+// id is the lobby's message.
 export function callMessage(id, post) {
   if (isFull(post)) return callDone();
-  const people = post.call.people.filter(p => !post.players.includes(p));
   return card([
     text(`## ${plural(post.size * 2 - post.players.length, 'more player')} needed for ${post.size}v${post.size}`),
-    people.length > 0 && text(mention(people)),
+    text(`<@&${post.call.role}>`),
     row([button(`join:${id}`, 'Join', ButtonStyle.Success, 'seat_taken')]),
-    small('Type /pingme to turn these pings on or off.'),
   ]);
 }
 export const callDone = () => done("This game doesn't need more players.");

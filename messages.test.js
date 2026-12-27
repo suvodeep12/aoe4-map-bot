@@ -40,7 +40,7 @@ function checkLimits(message) {
 test('the longest messages stay within the limits of Discord', () => {
   for (const name in icons) icons[name] = id(0);
   checkLimits(lobby({ ...fullLobby(), removed: { who: id(9), by: id(8) } }, [{ map: '1'.repeat(80), at: 0 }]));
-  const open = { ...fullLobby(), players: eight.slice(0, 7), call: { people: Array.from({ length: 100 }, (_, i) => id(i + 10)) } };
+  const open = { ...fullLobby(), players: eight.slice(0, 7), call: { role: id(10) } };
   checkLimits(callMessage(id(9), open));
   checkLimits(hostControls(open, id(9), undefined, true));
   checkLimits(whoGoes(id(9), eight.map(p => ({ id: p, name: 'x'.repeat(32) }))));
@@ -70,10 +70,10 @@ test('only mods can remove players, and only an open lobby can call for players'
 });
 
 test('a call counts down and loses its button when the game is full', () => {
-  const call = { people: [eight[6], eight[7]] };
+  const call = { role: id(10) };
   const open = JSON.stringify(callMessage(id(9), { ...fullLobby(), players: eight.slice(0, 7), call }));
   assert.match(open, /1 more player needed for 4v4/);
-  assert.ok(open.includes(eight[7]) && !open.includes(eight[6]), 'people who joined are no longer named');
+  assert.ok(open.includes(`<@&${id(10)}>`));
   assert.doesNotMatch(JSON.stringify(callMessage(id(9), { ...fullLobby(), call })), /custom_id/);
 });
 

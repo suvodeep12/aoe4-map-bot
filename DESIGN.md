@@ -163,7 +163,7 @@ A closed or cancelled lobby shrinks to one small line, without its picture. So d
 A card of its own, because it has to ping the players. It says who wants whose place and who can confirm, with one Confirm button.
 
 ### Call for players
-A card of its own, because it has to ping people. The heading says how many players are missing and counts down as they join. Then come the people pinged, Join, and how to turn pings on or off.
+A card of its own, because it has to ping people. The heading says how many players are missing and counts down as they join. Then come the role it pings and Join.
 
 ### Mod actions
 Scout names the mod in small text: in the lobby when they remove a player, and on the finished line when they cancel a game or confirm a swap.

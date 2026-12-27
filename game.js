@@ -134,12 +134,11 @@ export function confirmSwap(request, players, user, isMod = false) {
   return { swap: mod || user === request.out || request.yes.length >= confirmsNeeded(players) };
 }
 
-// pings: everyone who wants to be called. Returns { say } to refuse the call, or the people to ping.
-export function whoToCall(post, pings, calledAt, now) {
+// Returns { say } to refuse a call for players, or {}.
+export function checkCall(post, calledAt, now) {
   if (isFull(post)) return { say: 'This game is full.' };
   if (now - calledAt < CALL_MS) return { say: `Scout can call for players once every 15 minutes. You can call again <t:${Math.ceil((calledAt + CALL_MS) / 1000)}:R>.` };
-  const people = pings.filter(p => !post.players.includes(p)).slice(0, 100); // Discord pings at most 100 people per message
-  return people.length ? { people } : { say: 'Nobody outside this lobby has turned pings on. Ask people to type /pingme once.' };
+  return {};
 }
 
 // Remembers who did it, so the lobby can say so.

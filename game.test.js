@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import {
-  act, confirmSwap, countVotes, drawMaps, isFull, joinAll, newPost, pickWinner, removePlayer, restMap, splitTeams, swapOver, swapTeams, voteNewTeams,
-  whoToCall, RESTING_MAPS,
+  act, checkCall, confirmSwap, countVotes, drawMaps, isFull, joinAll, newPost, pickWinner, removePlayer, restMap, splitTeams, swapOver, swapTeams, voteNewTeams,
+  RESTING_MAPS,
 } from './game.js';
 import { isRated, total } from './ratings.js';
 
@@ -234,14 +234,10 @@ test('a mod confirms a swap alone, but never their own', () => {
   assert.deepEqual(own.yes, []);
 });
 
-test('a call pings people who want it and are not in the lobby, once every 15 minutes', () => {
-  const p = post();
-  act(p, 'b', 'join', 0);
-  assert.deepEqual(whoToCall(p, [...'abxy'], 0, 900_000), { people: ['x', 'y'] });
-  assert.ok(whoToCall(p, [...'abxy'], 0, 899_999).say);
-  assert.ok(whoToCall(p, ['a', 'b'], 0, 900_000).say, 'nobody left to ping');
-  assert.ok(whoToCall(fill(post()), ['x'], 0, 900_000).say, 'a full lobby needs nobody');
-  assert.equal(whoToCall(p, Array.from({ length: 150 }, (_, i) => `p${i}`), 0, 900_000).people.length, 100);
+test('an open lobby can call for players once every 15 minutes', () => {
+  assert.deepEqual(checkCall(post(), 0, 900_000), {});
+  assert.ok(checkCall(post(), 0, 899_999).say);
+  assert.ok(checkCall(fill(post()), 0, 900_000).say, 'a full lobby needs nobody');
 });
 
 test('removing a player drops their vote, stops the countdown and says who did it', () => {
