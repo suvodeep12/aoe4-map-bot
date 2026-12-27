@@ -2,6 +2,7 @@ import { total } from './ratings.js';
 
 export const RESTING_MAPS = 10;
 const VOTE_MS = 30_000;
+const TEAMS_FINAL_MS = 10 * 60_000; // by then the game has probably started
 const CLOSE_ENOUGH = 1; // points above the closest split, so the same players don't always get the same teams
 
 function shuffle(list) {
@@ -42,8 +43,8 @@ const sharedPairs = (team, before) => before.reduce((sum, old) => {
   return sum + same * (same - 1) / 2;
 }, 0);
 
-// before: the last game's teams, so the same people don't keep playing together.
-export function splitTeams(players, ratings = {}, before = []) {
+// before: the last game's teams, so the same people don't keep playing together. rejected: never return those teams.
+export function splitTeams(players, ratings = {}, before = [], rejected = false) {
   const mixed = shuffle(players);
   const half = Math.ceil(mixed.length / 2);
   const splits = [];
@@ -52,6 +53,7 @@ export function splitTeams(players, ratings = {}, before = []) {
     const one = mixed.filter((_, i) => bits >> i & 1);
     if (one.length !== half) continue;
     const two = mixed.filter(p => !one.includes(p));
+    if (rejected && [one, two].every(team => before.some(old => team.every(p => old.includes(p))))) continue;
     splits.push({ teams: [one, two], gap: Math.abs(total(one, ratings) - total(two, ratings)) });
   }
   const closest = Math.min(...splits.map(s => s.gap));
@@ -85,6 +87,18 @@ export function act(post, user, action, now) {
   }
 
   return isFull(post) && post.players.every(p => p in post.votes) ? { close: true } : {};
+}
+
+export const votesNeeded = players => Math.floor(players.length / 2) + 1;
+
+// Counts one vote for new teams and adds it to voters. Returns { say } to refuse it, or whether the teams change.
+export function voteNewTeams(players, voters, user, posted, now) {
+  if (!players.includes(user)) return { say: 'Only players from this game can vote.' };
+  if (now - posted > TEAMS_FINAL_MS) return { say: 'These teams are final. The vote closes 10 minutes after they are posted.' };
+  if (voters.has(user)) return { say: 'You already voted for new teams.' };
+  if (voters.size >= votesNeeded(players)) return { say: 'New teams are already on the way.' };
+  voters.add(user);
+  return { change: voters.size >= votesNeeded(players) };
 }
 
 // Adds everyone from the starter's voice channel in one press.

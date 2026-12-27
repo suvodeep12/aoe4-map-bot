@@ -5,7 +5,9 @@ import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, Client, EmbedBuilder, Events,
   GatewayIntentBits, MessageFlags, OAuth2Scopes, PermissionFlagsBits, SlashCommandBuilder,
 } from 'discord.js';
-import { act, countVotes, drawMaps, isFull, joinAll, newPost, pickWinner, restMap, splitTeams } from './game.js';
+import {
+  act, countVotes, drawMaps, isFull, joinAll, newPost, pickWinner, restMap, splitTeams, voteNewTeams, votesNeeded,
+} from './game.js';
 import { currentRatings, isRated, readGames, whoIsWho } from './ratings.js';
 
 const file = name => fileURLToPath(new URL(name, import.meta.url));
@@ -60,6 +62,7 @@ const skillCommand = new SlashCommandBuilder()
     .setAutocomplete(true));
 
 const mention = players => players.map(p => `<@${p}>`).join(' ');
+const mentioned = text => Array.from(text.matchAll(/<@(\d+)>/g), m => m[1]);
 const title = post => `**AoE4 ${post.size}v${post.size}**`;
 
 // Pictures and lengths are optional, so a map can be added to maps.json by name alone.
@@ -171,7 +174,7 @@ const continued = new Set(); // result messages whose next game was already star
 
 async function playAgain(interaction) {
   const { message, user, channelId } = interaction;
-  const players = [...new Set(Array.from(message.content.matchAll(/<@(\d+)>/g), m => m[1]))];
+  const players = mentioned(message.content);
   if (!players.includes(user.id)) return interaction.reply(quiet('Only players from this game can start the next one.'));
   if (continued.has(message.id)) return interaction.reply(quiet('The next game has already been started.'));
   continued.add(message.id);
@@ -183,6 +186,57 @@ async function playAgain(interaction) {
   const next = await channel.send({ ...render(post), ...mapCards(post.maps, size), allowedMentions: { users: players } });
   state.posts[next.id] = post;
   save();
+}
+
+const ratingsNow = () => currentRatings(state.ratings, accountsNow(), state.played);
+const withoutUnrated = teams => teams.map(team => team.filter(p => state.ratings[p] !== null));
+
+function teamButtons(size, players, votes) {
+  const buttons = [button(`again:${size}`, 'Next game, same players', ButtonStyle.Primary)];
+  // With 4 players there are only 3 splits, and the other two are clearly less fair.
+  if (votes !== undefined && players.length > 4) {
+    buttons.push(button(`teams:${size}`, `New teams · ${votes} of ${votesNeeded(players)}`, ButtonStyle.Secondary));
+  }
+  return [new ActionRowBuilder().addComponents(buttons)];
+}
+
+// votes: leave it out when the teams are final.
+async function postTeams(channelId, map, size, teams, note, votes) {
+  const players = teams.flat();
+  const channel = await client.channels.fetch(channelId);
+  await channel.send({
+    content: `**Map: ${map.name}**${note}\nTeam 1: ${mention(teams[0])}\nTeam 2: ${mention(teams[1])}`,
+    ...mapCards([map], size),
+    components: teamButtons(size, players, votes),
+    allowedMentions: { users: players },
+  });
+}
+
+// shortcut: votes are only in memory, so a restart during a vote means pressing again
+const newTeamVotes = new Map(); // who voted, by result message
+
+async function newTeams(interaction) {
+  const { message, user, channelId } = interaction;
+  const size = Number(interaction.customId.slice('teams:'.length));
+  const [heading, ...lines] = message.content.split('\n');
+  const rejected = lines.map(mentioned);
+  const players = rejected.flat();
+  if (!newTeamVotes.has(message.id)) newTeamVotes.set(message.id, new Set());
+  const voters = newTeamVotes.get(message.id);
+  const result = voteNewTeams(players, voters, user.id, message.createdTimestamp, Date.now());
+  if (result.say) return interaction.reply(quiet(result.say));
+  if (!result.change) return interaction.update({ components: teamButtons(size, players, voters.size) });
+
+  const name = heading.match(/\*\*Map: (.+?)\*\*/)[1];
+  const map = maps.find(m => m.name === name) ?? { name };
+  const ratings = ratingsNow();
+  const teams = splitTeams(players, ratings, rejected, true);
+  // Accounts are matched to players using the teams that were played, so replace the rejected ones.
+  const made = state.made.findLast(g => g.map === name);
+  if (made) made.teams = withoutUnrated(teams);
+  save();
+  await interaction.update({ content: `**Map: ${name}** · teams changed by group vote, see below`, components: [] });
+  return postTeams(channelId, map, size, teams, `${isRated(players, ratings) ? ' · balanced teams,' : ' ·'} changed by group vote`);
 }
 
 // shortcut: one embed fits about 45 players, split the list if the group gets that big
@@ -202,7 +256,7 @@ async function setSkill(interaction) {
   save();
 
   const accounts = accountsNow();
-  const ratings = currentRatings(state.ratings, accounts, state.played);
+  const ratings = ratingsNow();
   const list = [...new Set([...Object.keys(state.ratings), ...Object.values(accounts)])]
     .sort((a, b) => (ratings[b] ?? 0) - (ratings[a] ?? 0))
     .map(p => {
@@ -237,6 +291,7 @@ function sameVoiceChannel({ guild, user }) {
 
 async function press(interaction) {
   if (interaction.customId.startsWith('again:')) return playAgain(interaction);
+  if (interaction.customId.startsWith('teams:')) return newTeams(interaction);
   const id = interaction.message.id;
   const post = state.posts[id];
   if (!post) return interaction.reply(quiet('This game has already closed.'));
@@ -259,14 +314,12 @@ async function press(interaction) {
 async function closePost(id) {
   const post = state.posts[id];
   const map = pickWinner(post);
-  const ratings = currentRatings(state.ratings, accountsNow(), state.played);
-  const [one, two] = splitTeams(post.players, ratings, state.made.at(-1)?.teams);
-  const balanced = isRated(post.players, ratings) ? ' · balanced teams' : '';
+  const ratings = ratingsNow();
+  const teams = splitTeams(post.players, ratings, state.made.at(-1)?.teams);
   // Removed before the first await, so a click and the countdown can't both close it.
   delete state.posts[id];
   state.recent = restMap(state.recent, map.name);
-  const teams = [one, two].map(team => team.filter(p => state.ratings[p] !== null));
-  state.made = [...state.made, { at: Date.now(), map: map.name, teams }].slice(-200);
+  state.made = [...state.made, { at: Date.now(), map: map.name, teams: withoutUnrated(teams) }].slice(-200);
   save();
   console.log(`${post.size}v${post.size} on ${map.name}`);
 
@@ -275,14 +328,7 @@ async function closePost(id) {
     .edit(id, { content: `${title(post)} · vote closed, playing **${map.name}**`, components: [] })
     .catch(console.error);
   // A new message, because Discord doesn't ping people when a message is edited.
-  await channel.send({
-    content: `**Map: ${map.name}**${balanced}\nTeam 1: ${mention(one)}\nTeam 2: ${mention(two)}`,
-    ...mapCards([map], post.size),
-    components: [new ActionRowBuilder().addComponents(
-      button(`again:${post.size}`, 'Next game, same players', ButtonStyle.Primary),
-    )],
-    allowedMentions: { users: post.players },
-  });
+  await postTeams(post.channel, map, post.size, teams, isRated(post.players, ratings) ? ' · balanced teams' : '', 0);
 }
 
 const register = guild => guild.commands.set([command, skillCommand]).catch(console.error);

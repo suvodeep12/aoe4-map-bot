@@ -6,6 +6,7 @@ Type `/aoe4` and pick 2v2, 3v3 or 4v4. Players join and vote on 3 land maps whil
 
 - **Add voice channel** adds everyone in your voice channel in one press.
 - **Next game, same players** starts another round without anyone joining again.
+- **New teams** changes the teams once, if more than half the players press it within 10 minutes. It isn't there with 4 players or fewer, because the other possible teams are clearly less fair.
 - The 10 maps you played most recently are never offered.
 - Teams are random until the bot knows how strong people are (see below). After that they're close in strength, and people get new teammates each game.
 

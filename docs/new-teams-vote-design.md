@@ -1,6 +1,6 @@
 # New teams by group vote: short design
 
-2026-12-27. Status: waiting for approval. Builds on [balanced teams](balanced-teams-design.md).
+2026-12-27. Status: approved and built. Builds on [balanced teams](balanced-teams-design.md).
 
 "Decided" marks what you chose. "Proposed" marks a call I made that you can change.
 
@@ -26,7 +26,7 @@ Team 2: Eli, Fay, Gus, Hal
 [Next game, same players]  [New teams · 2 of 5]
 ```
 
-At the fifth vote, the buttons disappear from that message and Scout posts the final teams, pinging everyone:
+At the fifth vote, that message changes to "teams changed by group vote, see below". Scout posts the final teams and pings everyone:
 
 ```
 Map: Altai · balanced teams, changed by group vote
