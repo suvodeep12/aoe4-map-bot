@@ -68,7 +68,7 @@ The bot learns from your past custom games: who wins, with whom and against whom
 
 Then tell it who is who with `/skill`. Only the person who created the Discord bot and Scout mods can use it, and only they see the reply. Ratings are shown only to the person who created the Discord bot. Everyone else just gets a confirmation.
 
-- **account**: the player's name in AoE4. The bot can then use all their past games. If someone has two accounts, use the command twice. If you skip this, the bot works it out from who plays together, which takes 10 to 25 games.
+- **account**: the player's name in AoE4. The bot can then use all their past games. If someone has two accounts, use the command twice. If you skip this, the bot tries to work it out from who is in each game. That takes at least 3 games, and after 25 it still misses about half the accounts, so linking them yourself is better.
 - **level**: how strong they are today, compared with your group. Set it for everyone who plays often, because this helps the most. The bot starts from your answer and adjusts it with results. Below the ratings, it lists the regulars who have no level yet.
 - **Don't rate**: for anyone who doesn't want a rating. They always count as average, and the bot doesn't keep which account is theirs.
 

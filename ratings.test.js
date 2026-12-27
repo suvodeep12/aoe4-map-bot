@@ -64,27 +64,43 @@ test('Scout lists the regulars without a level, most games first', () => {
   assert.deepEqual(list([...times(9, [1, 3], [4, 5], 0), ...times(1, [1, 3], [4, 5])]), ['a', '5'], 'still playing');
 });
 
-// Player "pN" owns account N. Scout posts teams, and they are played 5 minutes later with the sides swapped.
-const deals = ['1234 5678', '1256 3478', '1278 3456', '1357 2468', '1368 2457', '1458 2367', '1467 2358', '1235 4678'];
-const posted = deals.map((d, i) => ({ at: minutes(120 * i), map: 'Altai', teams: d.split(' ').map(t => [...t].map(n => `p${n}`)) }));
-const played = posted.map(g => ({ at: g.at + minutes(5), map: 'Altai', teams: g.teams.map(t => t.map(p => Number(p[1]))).reverse(), won: 0 }));
-const everyone = Object.fromEntries([...'12345678'].map(n => [n, `p${n}`]));
+// Player "pN" owns account N. Four of the five play each time, and they make their own teams instead of the ones Scout posted.
+const posted = Array.from({ length: 10 }, (_, i) => {
+  const [a, b, c, d] = ['p1', 'p2', 'p3', 'p4', 'p5'].filter((_, n) => n !== i % 5);
+  return { at: minutes(120 * i), map: 'Altai', teams: [[a, b], [c, d]] };
+});
+const played = posted.map(g => {
+  const [a, b, c, d] = g.teams.flat().map(p => Number(p[1]));
+  return { at: g.at + minutes(5), map: 'Altai', teams: [[a, c], [b, d]], won: 0 };
+});
+const everyone = { 1: 'p1', 2: 'p2', 3: 'p3', 4: 'p4', 5: 'p5' };
 
-test('Scout works out who owns which account from who plays together', () => {
+test('Scout works out who owns which account from who plays, even if they made their own teams', () => {
   assert.deepEqual(whoIsWho(posted, played, { 1: 'p1' }), everyone);
 });
 
+test("it notices when someone plays on an account it doesn't know yet", () => {
+  const other = played.map(g => ({ ...g, teams: g.teams.map(t => t.map(a => (a === 5 ? 50 : a))) }));
+  assert.deepEqual(whoIsWho(posted, other, everyone), { ...everyone, 50: 'p5' });
+});
+
 test('it does not guess from too few games, other maps, or games long after the post', () => {
-  const alone = { 1: 'p1' };
-  assert.deepEqual(whoIsWho(posted.slice(0, 3), played, alone), alone);
-  assert.deepEqual(whoIsWho(posted, played.map(g => ({ ...g, map: 'Gorge' })), alone), alone);
-  assert.deepEqual(whoIsWho(posted, played.map(g => ({ ...g, at: g.at + minutes(70) })), alone), alone);
-  assert.deepEqual(whoIsWho(posted, played, {}), {});
+  const { 5: _, ...others } = everyone; // only account 5 is left to work out
+  assert.deepEqual(whoIsWho(posted.slice(0, 3), played, others), everyone);
+  assert.deepEqual(whoIsWho(posted.slice(0, 2), played, others), others);
+  assert.deepEqual(whoIsWho(posted, played.map(g => ({ ...g, map: 'Gorge' })), others), others);
+  assert.deepEqual(whoIsWho(posted, played.map(g => ({ ...g, at: g.at + minutes(70) })), others), others);
+});
+
+test('people who always play together are not told apart', () => {
+  const same = posted.map(g => ({ ...g, teams: posted[0].teams }));
+  const real = played.map(g => ({ ...g, teams: played[0].teams }));
+  assert.deepEqual(whoIsWho(same, real, { 2: 'p2' }), { 2: 'p2' });
 });
 
 test('a player left out of the posts is never matched to an account', () => {
-  const without = posted.map(g => ({ ...g, teams: g.teams.map(t => t.filter(p => p !== 'p8')) }));
+  const without = posted.map(g => ({ ...g, teams: g.teams.map(t => t.filter(p => p !== 'p5')) }));
   const found = whoIsWho(without, played, { 1: 'p1' });
-  assert.equal(found[8], undefined);
+  assert.equal(found[5], undefined);
   for (const [account, player] of Object.entries(found)) assert.equal(player, everyone[account]);
 });

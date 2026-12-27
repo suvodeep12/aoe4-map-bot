@@ -44,7 +44,7 @@ Once: save your AoE4 World overlay link as a private setting, then use `/skill` 
 | Ratings | Every saved game is replayed from the levels you set. Winners go up and losers go down: 0.15 points for an even game, more after a surprise |
 | Which games count | Two-team custom games you played in, of 5 minutes or more, with a clear winner. They don't have to be made by Scout |
 | Players swapped teams in the lobby | No problem, because Scout uses the teams that were really played |
-| Nobody said whose account is whose | Scout matches them from who plays together. It needs 4 games or more, and a clear lead over the next best match |
+| Nobody said whose account is whose | Scout matches them from who is in each game, whichever team they play on. It needs 3 games or more, and a clear lead over the next best match |
 | One person has two accounts | Both count towards the same rating |
 | Which teams are picked | One of the splits within 1 point of the closest one, with the fewest teammates from the last game |
 | Don't rate | The player always counts as 5. Scout never matches them to an account |
@@ -74,7 +74,8 @@ Tested on 2026-12-27 on 180 real custom games. Scout predicted each of the last 
 - The levels were set after those games were played, so 68% is probably a little generous.
 - A more complex method that refits all games at once did no better, so it was left out.
 - By Scout's own ratings, the favourite had a 65% chance on average with the teams you really played, and 58% with Scout's teams.
-- Matching accounts was simulated on your real line-ups, with swaps in 15% of games. About 35% of accounts were matched after 10 games and 70% after 25. At most 0.2% were wrong.
+- Matching accounts first went by who was on the same team as in Scout's post. In the first two real games, the group made its own teams, and then that finds only 2 to 3% of accounts, with up to 1.9% wrong. Going by who is in the game finds 17 to 30% after 10 games and 40 to 49% after 25, with under 0.1% wrong (simulated on your real line-ups, 2026-12-27).
+- Linking three missing accounts by hand, one of them a second account, raised the winners predicted from 75 to 82 of 116. Your levels were set after most of those games, so both numbers are probably a little generous.
 - In 2v2 there are only 3 possible splits, so the same four players will often get the same teams.
 
 ## Approaches considered

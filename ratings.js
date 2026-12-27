@@ -29,39 +29,35 @@ export function readGames(games) {
     .filter(g => g.won >= 0);
 }
 
-// Works out which account belongs to which player: over enough games, an account is always on its owner's team.
-// made: the teams Scout posted. known: accounts we're sure of, including mine, which tells us which side is which.
+// Works out which account belongs to which player: over enough games, an account only plays when its owner is there.
+// Goes by who plays and not by team, because the group often makes its own teams.
+// made: the teams Scout posted. known: accounts we're sure of, including mine.
 export function whoIsWho(made, played, known) {
   const games = made.flatMap((game, i) => {
     const until = Math.min(game.at + HOUR, made[i + 1]?.at ?? Infinity);
     const real = played.findLast(g => g.map === game.map && g.at >= game.at && g.at < until);
-    return real ? [{ posted: game.teams, real: real.teams }] : [];
+    return real ? [{ posted: game.teams.flat(), real: real.teams.flat() }] : [];
   });
   const accounts = { ...known };
   for (let found = true; found;) {
     found = false;
     const seen = {}, together = {};
     for (const { posted, real } of games) {
-      const agree = side => real.reduce((n, team, i) => n + team.filter(a => posted[i ^ side].includes(accounts[a])).length, 0);
-      if (agree(0) === agree(1)) continue; // nobody we know, so no telling which side is which
-      const flip = agree(1) > agree(0) ? 1 : 0;
-      const taken = real.flat().map(a => accounts[a]);
-      real.forEach((team, i) => {
-        for (const a of team.filter(a => !accounts[a])) {
-          seen[a] = (seen[a] ?? 0) + 1;
-          together[a] ??= {};
-          for (const p of posted[i ^ flip]) if (!taken.includes(p)) together[a][p] = (together[a][p] ?? 0) + 1;
-        }
-      });
+      const taken = real.map(a => accounts[a]);
+      for (const a of real.filter(a => !accounts[a])) {
+        seen[a] = (seen[a] ?? 0) + 1;
+        together[a] ??= {};
+        for (const p of posted) if (!taken.includes(p)) together[a][p] = (together[a][p] ?? 0) + 1;
+      }
     }
     const guess = {};
     for (const a in together) {
       const [[player, most] = [], [, next] = [, 0]] = Object.entries(together[a]).sort((x, y) => y[1] - x[1]);
-      if (most >= 4 && most >= 0.8 * seen[a] && most - next >= 2) guess[a] = player;
+      if (most >= 3 && most >= 0.8 * seen[a] && most - next >= 2) guess[a] = player;
     }
     for (const a in guess) {
       // Two accounts in one game can't be the same person, so trust neither.
-      const clash = games.some(({ real }) => real.flat().includes(Number(a)) && real.flat().some(b => b !== Number(a) && guess[b] === guess[a]));
+      const clash = games.some(({ real }) => real.includes(Number(a)) && real.some(b => b !== Number(a) && guess[b] === guess[a]));
       if (!clash) { accounts[a] = guess[a]; found = true; }
     }
   }
