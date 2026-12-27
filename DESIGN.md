@@ -137,10 +137,10 @@ Scout draws no shadows. Depth comes only from the blue and red light fading into
 ### Buttons
 They are Discord's buttons. Scout only picks the style, words and icon.
 
-- **Green:** Join, with a helmet.
+- **Green:** Join, with a helmet, in the lobby and on a call for players.
 - **Discord's main colour:** "Next game, same players" with crossed swords, and "Add my voice channel".
-- **Grey:** Vote, Leave, Start now, "Vote for new teams" with its count, "Take someone's place", Confirm with its count, one button per player when choosing who left, and Host controls with a crown.
-- **Discord's red:** only Cancel game. Only the host sees it. This is Discord's warning colour, not Team 2.
+- **Grey:** Vote, Leave, Call for players, Start now, Remove a player, "Vote for new teams" with its count, "Take someone's place", Confirm with its count, one button per player when choosing who left or who to remove, and Host controls with a crown.
+- **Discord's red:** only Cancel game. Only the host and Scout mods see it. This is Discord's warning colour, not Team 2.
 
 A button that no longer works is taken away when the message updates. Join goes when the game is full. "Vote for new teams" is not there for 4 players or fewer. "Take someone's place" goes when someone presses it more than 20 minutes after the teams were posted.
 
@@ -157,10 +157,16 @@ The picture shows white crossed swords and no name. The message still says the n
 `host`, `next_game`, `seat_open`, `seat_taken`, `team_1`, `team_2` and `vote`. Every message still works if they do not load.
 
 ### Finished messages
-A closed or cancelled lobby shrinks to one small line, without its picture. So does a result whose teams were changed, and a swap request that was confirmed or has closed.
+A closed or cancelled lobby shrinks to one small line, without its picture. So does a result whose teams were changed, a swap request that was confirmed or has closed, and a call for players when the game is full or closed.
 
 ### Swap request
 A card of its own, because it has to ping the players. It says who wants whose place and who can confirm, with one Confirm button.
+
+### Call for players
+A card of its own, because it has to ping people. The heading says how many players are missing and counts down as they join. Then come the people pinged, Join, and how to turn pings on or off.
+
+### Mod actions
+Scout names the mod in small text: in the lobby when they remove a player, and on the finished line when they cancel a game or confirm a swap.
 
 ### Private replies
 Errors and hints are short plain text that only one person sees. `/skill` shows ratings on a card that only the owner sees.

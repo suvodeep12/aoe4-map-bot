@@ -39,7 +39,7 @@ They press Hal. Nothing changes yet. Scout posts a request and pings the players
 
 ```
 Ivy wants to take Hal's place
-Hal can confirm alone. If they've gone, 2 of these players can: Ana Ben Cam Dev Eli Fay Gus
+Hal or a Scout mod can confirm alone. Otherwise, 2 of these players can: Ana Ben Cam Dev Eli Fay Gus
 [Confirm · 0 of 2]
 ```
 
@@ -50,7 +50,7 @@ Once it's confirmed, the old teams and the request each shrink to one line. Scou
 | Situation | What happens | |
 |---|---|---|
 | Who can ask | Anyone in the channel who isn't in the game | Proposed |
-| Who confirms | The player being replaced, alone, or any 2 others in the game | Decided |
+| Who confirms | The player being replaced or a [Scout mod](mods-design.md), alone, or any 2 others in the game | Decided |
 | Asking twice | One request per person per game. Picking someone else changes the first request, without a new ping | Decided |
 | Which new teams | One of the closest splits, moving as few people as possible | Proposed |
 | How long | 20 minutes after the teams are posted. The shortest map usually takes 21 | Proposed |

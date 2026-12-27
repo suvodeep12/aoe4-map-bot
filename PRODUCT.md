@@ -13,8 +13,9 @@ Not a website: every screen is a Discord message, so Discord draws the text, but
 One group of friends who play Age of Empires IV custom games together, up to 8 at a time. They mostly use Scout on a PC, in the Discord app next to the game (confirmed 2026-12-27).
 
 - **Players** want to be in the next game and know their team. Most need two things: join, and vote for a map.
-- **The host** is whoever typed `/aoe4`. They can add their voice channel, start early or cancel, in a private panel.
-- **The owner** created the bot and uses `/skill` to say who is who and how strong they are.
+- **The host** is whoever typed `/aoe4`. They can add their voice channel, call for players, start early or cancel, in a private panel.
+- **The owner** created the bot, uses `/skill` to say who is who and how strong they are, and chooses mods with `/mods`.
+- **Scout mods** are a few people the owner trusts to stop abuse. Discord roles don't count, because almost everyone in the server is an admin or mod there (owner, 2026-12-27).
 
 ## Product Purpose
 
@@ -26,7 +27,7 @@ Scout learns how strong everyone is from the group's own past custom games, so t
 
 ## Operating Context
 
-`/aoe4` posts a lobby. People join and vote while it fills, and voting also joins. The vote closes 30 seconds after the last player joins, or once everyone has voted. A second message then pings all players with the map and two teams. "Next game, same players" starts the next round. If someone drops out after the teams are posted, a new player can take their place once the group confirms, and the map stays.
+`/aoe4` posts a lobby. People join and vote while it fills, and voting also joins. The vote closes 30 seconds after the last player joins, or sooner: once everyone has voted, or once more than half of a full lobby has picked the same map. A second message then pings all players with the map and two teams. "Next game, same players" starts the next round. If someone drops out after the teams are posted, a new player can take their place once the group confirms, and the map stays.
 
 ## Capabilities and Constraints
 
@@ -34,7 +35,7 @@ Scout learns how strong everyone is from the group's own past custom games, so t
 - Everyone sees the same message, so a button can't look different for each player.
 - 36 land maps. People can add their own maps by name, with or without a picture.
 - One library, discord.js. It runs on Railway, so the result can't depend on fonts or programs on the host.
-- Terms: lobby, host, vote, Team 1, Team 2, balanced teams.
+- Terms: lobby, host, Scout mod, vote, call for players, Team 1, Team 2, balanced teams.
 
 ## Brand Commitments
 

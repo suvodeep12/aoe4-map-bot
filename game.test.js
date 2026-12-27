@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import {
-  act, confirmSwap, countVotes, drawMaps, isFull, joinAll, newPost, pickWinner, restMap, splitTeams, swapOver, swapTeams, voteNewTeams, RESTING_MAPS,
+  act, confirmSwap, countVotes, drawMaps, isFull, joinAll, newPost, pickWinner, removePlayer, restMap, splitTeams, swapOver, swapTeams, voteNewTeams,
+  whoToCall, RESTING_MAPS,
 } from './game.js';
 import { isRated, total } from './ratings.js';
 
@@ -89,7 +90,21 @@ test('the vote closes early once a full lobby has voted', () => {
   fill(p);
   assert.deepEqual(act(p, 'b', 'vote:1', 0), {});
   assert.deepEqual(act(p, 'c', 'vote:1', 0), {});
-  assert.deepEqual(act(p, 'd', 'vote:1', 0), { close: true });
+  assert.deepEqual(act(p, 'd', 'vote:2', 0), { close: true });
+});
+
+test('the vote closes as soon as more than half of a full lobby picked the same map', () => {
+  const p = fill(post());
+  act(p, 'a', 'vote:0', 0);
+  assert.deepEqual(act(p, 'b', 'vote:1', 0), {});
+  assert.deepEqual(act(p, 'c', 'vote:1', 0), {}, '2 of 4 is not more than half');
+  assert.deepEqual(act(p, 'a', 'vote:1', 0), { close: true }, 'd has not voted, but cannot change the outcome');
+});
+
+test('a map that already won still waits for the last player', () => {
+  const p = post();
+  for (const u of ['a', 'b', 'c']) assert.deepEqual(act(p, u, 'vote:1', 0), {});
+  assert.deepEqual(act(p, 'd', 'join', 0), { close: true });
 });
 
 test('leaving removes the vote and stops the countdown', () => {
@@ -209,6 +224,31 @@ test('the replaced player confirms alone, otherwise it takes 2 others', () => {
   assert.deepEqual(others.yes, ['a']);
   assert.deepEqual(confirmSwap(others, players, 'b'), { swap: true });
   assert.deepEqual(confirmSwap({ out: 'b', yes: [] }, ['a', 'b'], 'a'), { swap: true }); // only one other player exists
+});
+
+test('a mod confirms a swap alone, but never their own', () => {
+  const players = [...'abcd'];
+  assert.deepEqual(confirmSwap({ sub: 'z', out: 'd', yes: [] }, players, 'mod', true), { swap: true });
+  const own = { sub: 'mod', out: 'd', yes: [] };
+  assert.ok(confirmSwap(own, players, 'mod', true).say);
+  assert.deepEqual(own.yes, []);
+});
+
+test('a call pings people who want it and are not in the lobby, once every 15 minutes', () => {
+  const p = post();
+  act(p, 'b', 'join', 0);
+  assert.deepEqual(whoToCall(p, [...'abxy'], 0, 900_000), { people: ['x', 'y'] });
+  assert.ok(whoToCall(p, [...'abxy'], 0, 899_999).say);
+  assert.ok(whoToCall(p, ['a', 'b'], 0, 900_000).say, 'nobody left to ping');
+  assert.ok(whoToCall(fill(post()), ['x'], 0, 900_000).say, 'a full lobby needs nobody');
+  assert.equal(whoToCall(p, Array.from({ length: 150 }, (_, i) => `p${i}`), 0, 900_000).people.length, 100);
+});
+
+test('removing a player drops their vote, stops the countdown and says who did it', () => {
+  const p = fill(post());
+  act(p, 'b', 'vote:2', 0);
+  removePlayer(p, 'b', 'mod');
+  assert.deepEqual([p.players, p.votes, p.closesAt, p.removed], [['a', 'c', 'd'], {}, undefined, { who: 'b', by: 'mod' }]);
 });
 
 test('players can be swapped for 20 minutes', () => {

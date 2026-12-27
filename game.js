@@ -4,6 +4,7 @@ export const RESTING_MAPS = 10;
 const VOTE_MS = 30_000;
 const TEAMS_FINAL_MS = 10 * 60_000; // by then the game has probably started
 const SWAP_MS = 20 * 60_000; // the shortest map usually takes 21 minutes, so after this it could be the next game
+const CALL_MS = 15 * 60_000;
 const CLOSE_ENOUGH = 1; // points above the closest split, so the same players don't always get the same teams
 
 function shuffle(list) {
@@ -76,7 +77,7 @@ export function swapTeams(teams, ratings, out, sub) {
   return fewest(close, split => split.flatMap((team, i) => team.filter(p => teams[1 - i].includes(p))).length);
 }
 
-export const onlyHost = post => `Only the host, <@${post.starter}>, can do that.`;
+export const onlyHost = post => `Only the host, <@${post.starter}>, or a Scout mod can do that.`;
 
 // Applies one button press. Returns { say } to refuse it, { close } or { cancel } to end the post, or {}.
 export function act(post, user, action, now) {
@@ -105,7 +106,8 @@ export function act(post, user, action, now) {
     post.votes[user] = Number(action.slice('vote:'.length));
   }
 
-  return isFull(post) && post.players.every(p => p in post.votes) ? { close: true } : {};
+  const decided = Math.max(...countVotes(post)) >= votesNeeded(post.players); // the other votes can't change the outcome anymore
+  return isFull(post) && (decided || post.players.every(p => p in post.votes)) ? { close: true } : {};
 }
 
 export const votesNeeded = players => Math.floor(players.length / 2) + 1;
@@ -124,11 +126,26 @@ export const swapOver = (posted, now) => now - posted > SWAP_MS;
 export const confirmsNeeded = players => Math.min(2, players.length - 1);
 
 // Counts one confirmation for a swap and adds it to the request. Returns { say } to refuse it, or whether the swap goes ahead.
-export function confirmSwap(request, players, user) {
-  if (!players.includes(user)) return { say: 'Only players from this game can confirm.' };
+export function confirmSwap(request, players, user, isMod = false) {
+  const mod = isMod && user !== request.sub; // mods can't let themselves in
+  if (!mod && !players.includes(user)) return { say: 'Only players from this game can confirm.' };
   if (request.yes.includes(user)) return { say: 'You already confirmed. One more player has to.' };
   request.yes.push(user);
-  return { swap: user === request.out || request.yes.length >= confirmsNeeded(players) };
+  return { swap: mod || user === request.out || request.yes.length >= confirmsNeeded(players) };
+}
+
+// pings: everyone who wants to be called. Returns { say } to refuse the call, or the people to ping.
+export function whoToCall(post, pings, calledAt, now) {
+  if (isFull(post)) return { say: 'This game is full.' };
+  if (now - calledAt < CALL_MS) return { say: `Scout can call for players once every 15 minutes. You can call again <t:${Math.ceil((calledAt + CALL_MS) / 1000)}:R>.` };
+  const people = pings.filter(p => !post.players.includes(p)).slice(0, 100); // Discord pings at most 100 people per message
+  return people.length ? { people } : { say: 'Nobody outside this lobby has turned pings on. Ask people to type /pingme once.' };
+}
+
+// Remembers who did it, so the lobby can say so.
+export function removePlayer(post, who, by) {
+  act(post, who, 'leave');
+  post.removed = { who, by };
 }
 
 // Adds everyone from the starter's voice channel in one press.

@@ -5,11 +5,13 @@ import {
   ActivityType, Client, Events, GatewayIntentBits, MessageFlags, OAuth2Scopes, PermissionFlagsBits, SlashCommandBuilder,
 } from 'discord.js';
 import {
-  act, confirmSwap, drawMaps, isFull, joinAll, newPost, onlyHost, pickWinner, restMap, splitTeams, swapOver, swapTeams, voteNewTeams,
+  act, confirmSwap, drawMaps, isFull, joinAll, newPost, onlyHost, pickWinner, removePlayer, restMap, splitTeams, swapOver, swapTeams, voteNewTeams,
+  whoToCall,
 } from './game.js';
 import {
-  facts, hostControls, icons, lobby, lobbyCancelled, lobbyClosed, lobbyFiles, plural, quiet, ratingList, readResult, result,
-  resultFiles, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone, swapNote, swapRequest, teamsChanged, whoLeft, why,
+  callDone, callMessage, facts, hostControls, icons, listReply, lobby, lobbyCancelled, lobbyClosed, lobbyFiles, MOD_HELP, plural, quiet,
+  ratingList, readResult, result, resultFiles, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone, swapNote, swapRequest, teamsChanged, whoGoes,
+  whoLeft, why,
 } from './messages.js';
 import { iconFile } from './pictures.js';
 import { currentRatings, isRated, readGames, whoIsWho } from './ratings.js';
@@ -26,6 +28,10 @@ const state = {
   names: {}, // in-game name of every account seen in a custom game
   made: [], // teams Scout posted, to work out who owns which account
   played: [], // my custom games, oldest first
+  pings: [], // people who want to know when a game needs players
+  calledAt: 0, // when Scout last called for players
+  mods: [], // people the owner chose with /mods
+  blocked: [], // people who can't use Scout
   ...(existsSync(file('data/state.json')) && JSON.parse(readFileSync(file('data/state.json'), 'utf8'))),
 };
 
@@ -65,6 +71,22 @@ const skillCommand = new SlashCommandBuilder()
   .addStringOption(o => o.setName('account').setDescription('Their name in AoE4. Repeat for a second account')
     .setAutocomplete(true));
 
+const pingCommand = new SlashCommandBuilder()
+  .setName('pingme')
+  .setDescription('Turn pings on or off for when a game needs more players');
+
+const modsCommand = new SlashCommandBuilder()
+  .setName('mods')
+  .setDescription("Choose who can stop abuse in Scout. Only for Scout's owner")
+  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+  .addUserOption(o => o.setName('player').setDescription('Who to add or remove. Leave empty to see the list'));
+
+const blockCommand = new SlashCommandBuilder()
+  .setName('block')
+  .setDescription('Stop someone from using Scout, or let them back in. Only for Scout mods')
+  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+  .addUserOption(o => o.setName('player').setDescription('Who to block or unblock. Leave empty to see the list'));
+
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
   presence: { activities: [{ type: ActivityType.Custom, name: 'status', state: 'Type /aoe4 to start a game' }] },
@@ -72,6 +94,10 @@ const client = new Client({
 
 let owner; // the Discord account the link belongs to, which is whoever created the bot
 const findOwner = async () => owner ??= await client.application.fetch().then(app => app.owner.ownerId ?? app.owner.id);
+
+// Discord's own roles don't count, because almost everyone in the server is an admin there.
+const isMod = async id => state.mods.includes(id) || id === await findOwner();
+const toggle = (list, id) => (list.includes(id) ? list.filter(p => p !== id) : [...list, id]);
 
 // Reads my new custom games. If AoE4 World is slow or down, Scout carries on with what it knows.
 async function readNewGames() {
@@ -140,7 +166,7 @@ const MOVED_ON = 'This game has already moved on. Use the newest message in this
 async function playAgain(interaction) {
   const { message, user, channelId } = interaction;
   const last = readResult(interaction, maps);
-  const players = last.teams.flat();
+  const players = last.teams.flat().filter(p => !state.blocked.includes(p));
   if (!players.includes(user.id)) return interaction.reply(quiet('Only players from this game can start the next one.'));
   if (continued.has(message.id)) return interaction.reply(quiet(MOVED_ON));
   continued.add(message.id);
@@ -209,6 +235,10 @@ async function newTeams(interaction) {
 // shortcut: requests are only in memory, so after a restart people have to ask again
 const swaps = new Map(); // the game, and who asked to take whose place, by result message
 
+// Buttons can't show mentions, so they need real names.
+const named = (guild, ids) => Promise.all(ids.map(async id =>
+  ({ id, name: await guild.members.fetch(id).then(m => m.displayName, () => 'Unknown player') })));
+
 async function takePlace(interaction) {
   const { message, user, guild } = interaction;
   if (continued.has(message.id)) return interaction.reply(quiet(MOVED_ON));
@@ -223,9 +253,7 @@ async function takePlace(interaction) {
     swaps.set(message.id, { game, votable, posted: message.createdTimestamp, requests: {} });
   }
   await interaction.deferReply({ flags: MessageFlags.Ephemeral }); // looking up 8 names can take longer than Discord's 3-second limit
-  const name = id => guild.members.fetch(id).then(m => m.displayName, () => 'Unknown player');
-  const teams = await Promise.all(game.teams.map(team => Promise.all(team.map(async id => ({ id, name: await name(id) })))));
-  return interaction.editReply(whoLeft(message.id, teams));
+  return interaction.editReply(whoLeft(message.id, await Promise.all(game.teams.map(team => named(guild, team)))));
 }
 
 const openSwap = id => {
@@ -255,19 +283,20 @@ async function askForPlace(interaction) {
     else delete swap.requests[user.id];
     throw error;
   }
-  return interaction.editReply({ content: `Your request is in the channel. You're in once <@${out}> or 2 other players confirm.`, components: [] });
+  return interaction.editReply({ content: `Your request is in the channel. You're in once <@${out}>, a Scout mod or 2 other players confirm.`, components: [] });
 }
 
 async function confirmPlace(interaction) {
   const { customId, user, channelId } = interaction;
   const [, id, sub, out] = customId.split(':');
+  const mod = await isMod(user.id);
   const swap = openSwap(id);
-  if (!swap) return interaction.update(swapClosed());
+  if (!swap || state.blocked.includes(sub)) return interaction.update(swapClosed());
   const { game, votable, requests } = swap;
   const request = requests[sub];
   if (request?.out !== out) return interaction.reply(quiet('This request has just changed. Check who is being replaced, then confirm again.'));
   const players = game.teams.flat();
-  const answer = confirmSwap(request, players, user.id);
+  const answer = confirmSwap(request, players, user.id, mod);
   if (answer.say) return interaction.reply(quiet(answer.say));
   if (!answer.swap) return interaction.update(swapRequest(id, request, players));
 
@@ -288,6 +317,7 @@ async function confirmPlace(interaction) {
 }
 
 async function setSkill(interaction) {
+  if (!await isMod(interaction.user.id)) return interaction.reply(quiet("Only Scout's owner and mods can use /skill."));
   const id = interaction.options.getUser('player', true).id;
   const level = interaction.options.getInteger('level');
   const account = interaction.options.getString('account');
@@ -309,7 +339,7 @@ async function setSkill(interaction) {
     dropped && `<@${id}> is set to "Don't rate", so I didn't link the account.`,
   ].filter(Boolean).join(' ');
 
-  // Only the bot's owner sees ratings. Anyone else with Manage Server just hears whether it worked.
+  // Only the bot's owner sees ratings. Mods just hear whether it worked.
   if (interaction.user.id !== await findOwner()) return interaction.reply(quiet(saved));
 
   const accounts = accountsNow();
@@ -325,7 +355,48 @@ async function setSkill(interaction) {
   return interaction.reply(ratingList(saved, players));
 }
 
+async function pingMe(interaction) {
+  const { id } = interaction.user;
+  state.pings = toggle(state.pings, id);
+  save();
+  return interaction.reply(quiet(state.pings.includes(id)
+    ? "Pings are on. Scout pings you when a game needs more players and you're not in it. Type /pingme again to turn them off."
+    : 'Pings are off. Type /pingme again to turn them on.'));
+}
+
+async function setMods(interaction) {
+  const me = await findOwner();
+  if (interaction.user.id !== me) return interaction.reply(quiet("Only Scout's owner can choose mods."));
+  const id = interaction.options.getUser('player')?.id;
+  if (id === me) return interaction.reply(quiet("You're Scout's owner, so you can already do everything a mod can."));
+  if (id) {
+    state.mods = toggle(state.mods, id);
+    if (state.mods.includes(id)) state.blocked = state.blocked.filter(p => p !== id);
+    save();
+  }
+  const change = id && (state.mods.includes(id) ? `<@${id}> is now a Scout mod.` : `<@${id}> is no longer a Scout mod.`);
+  return interaction.reply(listReply(change, 'Scout mods', state.mods));
+}
+
+async function setBlocked(interaction) {
+  const { user, options } = interaction;
+  if (!await isMod(user.id)) return interaction.reply(quiet("Only Scout's owner and mods can use /block."));
+  const id = options.getUser('player')?.id;
+  if (id && await isMod(id)) return interaction.reply(quiet(`<@${id}> can't be blocked, because they're Scout's owner or a mod.`));
+  if (id) state.blocked = toggle(state.blocked, id);
+  const blocked = state.blocked.includes(id);
+  const lobbies = blocked ? Object.entries(state.posts).filter(([, post]) => post.players.includes(id)) : [];
+  for (const [, post] of lobbies) removePlayer(post, id, user.id);
+  save();
+  const change = id && (blocked ? `<@${id}> can't use Scout anymore.` : `<@${id}> can use Scout again.`);
+  return Promise.all([
+    interaction.reply(listReply(change, 'Blocked', state.blocked)),
+    ...lobbies.map(([lobbyId, post]) => showLobby(post, lobbyId)),
+  ]);
+}
+
 async function suggestAccounts(interaction) {
+  if (!await isMod(interaction.user.id)) return interaction.respond([]);
   const typed = interaction.options.getFocused().toLowerCase();
   const games = {};
   for (const a of state.played.flatMap(g => g.teams.flat())) games[a] = (games[a] ?? 0) + 1;
@@ -339,7 +410,7 @@ async function suggestAccounts(interaction) {
 function sameVoiceChannel({ guild, user }) {
   const voice = guild.voiceStates.cache;
   const channel = voice.get(user.id)?.channelId;
-  return channel ? [...voice.filter(v => v.channelId === channel && !v.member?.user.bot).keys()] : [];
+  return channel ? [...voice.filter(v => v.channelId === channel && !v.member?.user.bot && !state.blocked.includes(v.id)).keys()] : [];
 }
 
 const GONE = 'This game has already closed. Start a new one with /aoe4.';
@@ -347,6 +418,7 @@ const GONE = 'This game has already closed. Start a new one with /aoe4.';
 async function press(interaction) {
   const { customId, message, user } = interaction;
   if (customId.startsWith('host:')) return hostPress(interaction);
+  if (customId.startsWith('remove:')) return removePress(interaction);
   if (customId.startsWith('left:')) return askForPlace(interaction);
   // Messages from before this layout can't be updated anymore.
   if (!message.flags.has(MessageFlags.IsComponentsV2)) return interaction.reply(quiet(GONE));
@@ -354,37 +426,110 @@ async function press(interaction) {
   if (customId.startsWith('teams:')) return newTeams(interaction);
   if (customId.startsWith('swap:')) return takePlace(interaction);
   if (customId.startsWith('confirm:')) return confirmPlace(interaction);
+  if (customId.startsWith('join:')) return joinFromCall(interaction);
+  const mod = customId === 'host' && await isMod(user.id);
   const post = state.posts[message.id];
   if (!post) return interaction.reply(quiet(GONE));
-  if (customId === 'host') return interaction.reply(user.id === post.starter ? hostControls(post, message.id) : quiet(onlyHost(post)));
+  if (customId === 'host') {
+    const host = user.id === post.starter;
+    return interaction.reply(host || mod ? hostControls(post, message.id, host ? undefined : MOD_HELP, mod) : quiet(onlyHost(post)));
+  }
 
+  const before = post.players.length;
   const { say, close } = act(post, user.id, customId, Date.now());
   if (say) return interaction.reply(quiet(say));
   if (close) return Promise.all([interaction.deferUpdate(), closePost(message.id)]);
   save();
-  return interaction.update(lobby(post, state.played));
+  return Promise.all([interaction.update(lobby(post, state.played)), post.players.length !== before && updateCall(post, message.id)]);
 }
 
 const editPost = async (post, id, content) => (await client.channels.fetch(post.channel)).messages.edit(id, content);
 
+// Keeps the call for players correct. An admin may have deleted it, and that must not stop the game.
+const updateCall = (post, id) =>
+  post.call && editPost(post, post.call.message, state.posts[id] ? callMessage(id, post) : callDone()).catch(console.error);
+
+const showLobby = (post, id) => Promise.all([editPost(post, id, lobby(post, state.played)), updateCall(post, id)]);
+
+async function callPlayers(post, id, people) {
+  const old = post.call;
+  const channel = await client.channels.fetch(post.channel);
+  const sent = await channel.send({ ...callMessage(id, { ...post, call: { people } }), allowedMentions: { users: people } });
+  post.call = { message: sent.id, people };
+  save();
+  if (old) await channel.messages.delete(old.message).catch(console.error);
+}
+
+async function joinFromCall(interaction) {
+  const { customId, user, guildId } = interaction;
+  const id = customId.slice('join:'.length);
+  const post = state.posts[id];
+  if (!post) return interaction.update(callDone());
+  const { say, close } = act(post, user.id, 'join', Date.now());
+  if (say) return interaction.reply(quiet(say));
+  if (close) return Promise.all([interaction.deferUpdate(), closePost(id)]);
+  save();
+  await Promise.all([interaction.update(callMessage(id, post)), editPost(post, id, lobby(post, state.played))]);
+  return interaction.followUp(quiet(`You're in. Vote for a map here: https://discord.com/channels/${guildId}/${post.channel}/${id}`));
+}
+
+const NOT_MOD = "Only Scout's owner and mods can remove players.";
+
+async function removePress(interaction) {
+  const { customId, user } = interaction;
+  const [, id, who] = customId.split(':');
+  const mod = await isMod(user.id);
+  const post = state.posts[id];
+  if (!post) return interaction.update({ content: GONE, components: [] });
+  if (!mod) return interaction.update({ content: NOT_MOD, components: [] });
+  if (!post.players.includes(who)) return interaction.update(hostControls(post, id, `<@${who}> has already left.`, mod));
+  removePlayer(post, who, user.id);
+  save();
+  return Promise.all([interaction.update(hostControls(post, id, `Removed <@${who}>.`, mod)), showLobby(post, id)]);
+}
+
 // The host's buttons are in a private message, so the lobby has to be edited separately.
 async function hostPress(interaction) {
   const [, action, id] = interaction.customId.split(':');
+  const { user, guild } = interaction;
+  const mod = await isMod(user.id);
   const post = state.posts[id];
   if (!post) return interaction.update({ content: GONE, components: [] });
+  const host = mod ? post.starter : user.id; // mods can do everything the host can
+
+  if (action === 'remove') {
+    if (!mod) return interaction.update(hostControls(post, id, NOT_MOD));
+    await interaction.deferUpdate(); // looking up names can take longer than Discord's 3-second limit
+    return interaction.editReply(whoGoes(id, await named(guild, post.players)));
+  }
+  if (action === 'call') {
+    const lastCall = state.calledAt;
+    const { say, people } = host === post.starter
+      ? whoToCall(post, state.pings.filter(p => !state.blocked.includes(p)), lastCall, Date.now()) : { say: onlyHost(post) };
+    if (say) return interaction.update(hostControls(post, id, say, mod));
+    state.calledAt = Date.now(); // before the first await, so two presses can't both call
+    return Promise.all([
+      interaction.update(hostControls(post, id, `Called ${plural(people.length, 'player')}.`, mod)),
+      callPlayers(post, id, people).catch(error => {
+        state.calledAt = lastCall;
+        throw error;
+      }),
+    ]);
+  }
 
   const before = post.players.length;
   const { say, close, cancel } = action === 'voice'
-    ? joinAll(post, interaction.user.id, sameVoiceChannel(interaction), Date.now())
-    : act(post, interaction.user.id, action, Date.now());
-  if (say) return interaction.update(hostControls(post, id, say));
+    ? joinAll(post, host, sameVoiceChannel(interaction), Date.now())
+    : act(post, host, action, Date.now());
+  if (say) return interaction.update(hostControls(post, id, say, mod));
   if (close) return Promise.all([interaction.update({ content: 'The vote is closed. Your teams are in the channel.', components: [] }), closePost(id)]);
   if (cancel) delete state.posts[id];
   save();
   return Promise.all([
     interaction.update(cancel ? { content: 'Game cancelled.', components: [] }
-      : hostControls(post, id, `Added ${plural(post.players.length - before, 'player')} from your voice channel.`)),
-    editPost(post, id, cancel ? lobbyCancelled(post) : lobby(post, state.played)),
+      : hostControls(post, id, `Added ${plural(post.players.length - before, 'player')} from your voice channel.`, mod)),
+    editPost(post, id, cancel ? lobbyCancelled(post, user.id) : lobby(post, state.played)),
+    updateCall(post, id),
   ]);
 }
 
@@ -401,7 +546,7 @@ async function closePost(id) {
   save();
   console.log(`${post.size}v${post.size} on ${map.name}`);
 
-  await editPost(post, id, lobbyClosed(post)).catch(console.error);
+  await Promise.all([editPost(post, id, lobbyClosed(post)).catch(console.error), updateCall(post, id)]);
   // A new message, because Discord doesn't ping people when a message is edited.
   const note = isRated(post.players, ratings) && 'Balanced teams';
   await postTeams(post.channel, { size: post.size, map, why: why(post, map), teams, note }, 0);
@@ -423,13 +568,16 @@ async function sayItFailed(interaction) {
   await (interaction.deferred || interaction.replied ? interaction.followUp(message) : interaction.reply(message));
 }
 
-const register = guild => guild.commands.set([command, skillCommand]).catch(console.error);
+const sayBlocked = interaction => interaction.reply(quiet("A Scout mod blocked you from using Scout. Ask them if you think that's a mistake."));
+
+const register = guild => guild.commands.set([command, skillCommand, pingCommand, modsCommand, blockCommand]).catch(console.error);
 
 client.on(Events.GuildCreate, register);
 client.on(Events.Error, console.error);
 client.on(Events.InteractionCreate, interaction => {
-  const commands = { aoe4: startPost, skill: setSkill };
+  const commands = { aoe4: startPost, skill: setSkill, pingme: pingMe, mods: setMods, block: setBlocked };
   const handler = interaction.isAutocomplete() ? suggestAccounts
+    : state.blocked.includes(interaction.user.id) ? sayBlocked
     : interaction.isChatInputCommand() ? commands[interaction.commandName]
     : interaction.isButton() ? press : null;
   handler?.(interaction).catch(error => {

@@ -2,12 +2,13 @@
 
 A Discord bot that gets Age of Empires IV custom games started quickly, on a different map each time.
 
-Type `/aoe4` and pick 2v2, 3v3 or 4v4. Players join and vote on 3 land maps while the lobby fills. Voting also joins the game. The bot then pings everyone with the map and two teams.
+Type `/aoe4` and pick 2v2, 3v3 or 4v4. Players join and vote on 3 land maps while the lobby fills. Voting also joins the game. Once the lobby is full, the vote closes as soon as more than half the players have picked the same map. The bot then pings everyone with the map and two teams.
 
-- **Host controls** are private, and only work for the person who typed `/aoe4`. **Add my voice channel** adds everyone in their voice channel in one press. They can also start early or cancel.
+- **Host controls** are private, and only work for the person who typed `/aoe4` and for Scout mods (see below). **Add my voice channel** adds everyone in their voice channel in one press. **Call for players** pings everyone who wants to play and isn't in the lobby yet, at most once every 15 minutes. They can also start early or cancel.
+- Type `/pingme` once to get those pings, and again to turn them off. Nobody is pinged by a call without it.
 - **Next game, same players** starts another round without anyone joining again.
 - **Vote for new teams** changes the teams once, if more than half the players press it within 10 minutes. It isn't there with 4 players or fewer, because the other possible teams are clearly less fair.
-- **Take someone's place** is for when a player drops out after the teams are posted. The new player presses it and picks who they replace. The swap happens once that player confirms, or 2 others in the game do. The map stays, the teams are balanced again, and as few people as possible change sides. It works for 20 minutes after the teams are posted.
+- **Take someone's place** is for when a player drops out after the teams are posted. The new player presses it and picks who they replace. The swap happens once that player or a Scout mod confirms, or 2 others in the game do. The map stays, the teams are balanced again, and as few people as possible change sides. It works for 20 minutes after the teams are posted.
 - The 10 maps you played most recently are never offered.
 - Teams are random until the bot knows how strong people are (see below). After that they're close in strength, and people get new teammates each game.
 
@@ -27,6 +28,17 @@ You need [Node.js](https://nodejs.org) 22 or newer, and the "Manage Server" perm
 6. Type `/aoe4` in your server.
 
 After that, run `npm start` whenever you want the bot online. It goes offline when you close the window or the PC sleeps.
+
+## Stop abuse
+
+Scout has its own mods. Discord's admin and mod roles don't count.
+
+- **`/mods`** adds or removes a mod. Only the person who created the Discord bot can use it.
+- **Mods** can use Host controls on every lobby, remove a player from it, and confirm a swap alone, except their own. Scout names whoever cancels a lobby, removes a player or confirms a swap.
+- **`/block`** stops someone from using Scout and takes them out of open lobbies. Use it again to let them back in. Only the bot's creator and mods can use it, and they can't be blocked.
+- Use `/mods` or `/block` without a player to see the list.
+
+Discord only shows `/mods`, `/block` and `/skill` to people with "Manage Server", so a mod needs that too. A Discord admin can still delete Scout's messages or remove it from the server.
 
 ## Keep it online without your PC
 
@@ -48,7 +60,7 @@ The bot learns from your past custom games: who wins, with whom and against whom
 2. Add the link as `AOE4WORLD_LINK`, next to `DISCORD_TOKEN`: in `.env` on your PC, or under **Variables** on Railway. It contains your private key, so don't share it.
 3. Restart the bot. The log should say how many custom games it read.
 
-Then tell it who is who with `/skill`. Only people with "Manage Server" can use it, and only they see the reply. Ratings are shown only to the person who created the Discord bot. Everyone else just gets a confirmation.
+Then tell it who is who with `/skill`. Only the person who created the Discord bot and Scout mods can use it, and only they see the reply. Ratings are shown only to the person who created the Discord bot. Everyone else just gets a confirmation.
 
 - **account**: the player's name in AoE4. The bot can then use all their past games. If someone has two accounts, use the command twice. If you skip this, the bot works it out from who plays together, which takes 10 to 25 games.
 - **level**: how strong they are today, compared with your group. Set it for anyone who stands out. The bot starts from your answer and adjusts it with results.

@@ -49,6 +49,7 @@ export function lobby(post, played) {
   return card([
     beside(`## ${title(post)}\n**${taken} of ${seats} players**`, button('host', 'Host controls', ButtonStyle.Secondary, 'host')),
     text(`${helmets}\n${post.players.map(p => (p === post.starter ? icon('host') : '') + `<@${p}>`).join(' ') || 'Nobody has joined yet.'}`.trim()),
+    post.removed && !post.players.includes(post.removed.who) && small(`<@${post.removed.by}> removed <@${post.removed.who}> from this lobby`),
     full && text(`## Vote closes <t:${Math.ceil(post.closesAt / 1000)}:R>\n-# ${waiting.length < taken ? `Still to vote: ${mention(waiting)}` : 'Nobody has voted yet'}`),
     picture('maps.png', `From left to right: ${others.reverse().join(', ')} and ${last}`),
     ...post.maps.map((m, i) => beside(
@@ -62,19 +63,47 @@ export function lobby(post, played) {
 }
 
 export const lobbyClosed = post => done(`${title(post)} · vote closed, the teams are below`);
-export const lobbyCancelled = post => done(`${title(post)} · cancelled by <@${post.starter}>`);
+export const lobbyCancelled = (post, by) => done(`${title(post)} · cancelled by <@${by}>`);
 
+// id is the lobby's message. post.call.people: who was pinged.
+export function callMessage(id, post) {
+  if (isFull(post)) return callDone();
+  const people = post.call.people.filter(p => !post.players.includes(p));
+  return card([
+    text(`## ${plural(post.size * 2 - post.players.length, 'more player')} needed for ${post.size}v${post.size}`),
+    people.length > 0 && text(mention(people)),
+    row([button(`join:${id}`, 'Join', ButtonStyle.Success, 'seat_taken')]),
+    small('Type /pingme to turn these pings on or off.'),
+  ]);
+}
+export const callDone = () => done("This game doesn't need more players.");
+
+export const MOD_HELP = "**You're a Scout mod,** so you can use the host's controls. Scout shows who cancels a game or removes a player.";
 const HOST_HELP = "**You're the host.** Press Start now to close the vote and make teams from the players who have joined.";
 
-// Only the host sees this. id is the lobby's message.
-export const hostControls = (post, id, say = HOST_HELP) => ({
+// Only the host or a mod sees this. id is the lobby's message.
+export const hostControls = (post, id, say = HOST_HELP, mod = false) => ({
   ...quiet(say),
   components: [row([
     !isFull(post) && button(`host:voice:${id}`, 'Add my voice channel', ButtonStyle.Primary),
+    !isFull(post) && button(`host:call:${id}`, 'Call for players'),
     button(`host:start:${id}`, 'Start now'),
+    mod && post.players.length > 0 && button(`host:remove:${id}`, 'Remove a player'),
     button(`host:cancel:${id}`, 'Cancel game', ButtonStyle.Danger),
   ])],
 });
+
+// One button per person. rows hold each person's id and name.
+const choose = (content, action, rows) => ({
+  content, components: rows.filter(r => r.length).map(r => row(r.map(p => button(`${action}:${p.id}`, p.name)))),
+});
+
+export const whoGoes = (id, players) =>
+  choose('**Who should leave this lobby?** They can join again. To stop that, use /block.', `remove:${id}`, [players.slice(0, 4), players.slice(4)]);
+
+// For /mods and /block: what changed, then everyone on the list.
+export const listReply = (change, label, people) =>
+  quiet(`${change ? `${change}\n` : ''}${label}: ${mention(people.slice(0, 50)) || 'nobody'}`);
 
 // Says how the vote went, so nobody has to ask why it's this map.
 export function howPicked(post, map) {
@@ -115,17 +144,14 @@ export function result({ size, map, why, teams, note }, votes, canSwap = true) {
 export const why = (post, map) => facts([howPicked(post, map), length(map, post.size)]);
 export const teamsChanged = (size, map) => done(`${size}v${size} on ${map.name} · teams changed by group vote, see below`);
 
-// Only the person who wants to play sees this. id is the result message, and teams hold each player's id and name.
-export const whoLeft = (id, teams) => ({
-  content: "**Who can't play?** If the swap is confirmed, you take their place.",
-  components: teams.map(team => row(team.map(p => button(`left:${id}:${p.id}`, p.name)))),
-});
+// Only the person who wants to play sees this. id is the result message.
+export const whoLeft = (id, teams) => choose("**Who can't play?** If the swap is confirmed, you take their place.", `left:${id}`, teams);
 
 export function swapRequest(id, { sub, out, yes }, players) {
   const needed = confirmsNeeded(players);
   return card([
     text(`**<@${sub}> wants to take <@${out}>'s place**`),
-    small(`<@${out}> can confirm alone. If they've gone, ${needed} of these players can: ${mention(players.filter(p => p !== out))}`),
+    small(`<@${out}> or a Scout mod can confirm alone. Otherwise, ${needed} of these players can: ${mention(players.filter(p => p !== out))}`),
     row([button(`confirm:${id}:${sub}:${out}`, `Confirm · ${yes.length} of ${needed}`)]),
   ]);
 }

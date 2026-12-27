@@ -23,7 +23,7 @@ The group plays the same 4-5 maps every day because people refuse maps they don'
 1. Someone types `/aoe4` and chooses 2v2, 3v3 or 4v4.
 2. The bot posts one message with Join and Leave buttons and 3 maps to vote on. Each map shows its picture and usual game length.
 3. Players join and vote while the lobby fills. A vote also joins the game, and players can change their vote.
-4. The vote closes 30 seconds after the last player joins, or as soon as everyone has voted.
+4. The vote closes 30 seconds after the last player joins, or as soon as everyone has voted. It also closes as soon as more than half of a full lobby has picked the same map, for example 5 of 8 (you asked for this later, to save time).
 5. The bot pings all players with the map and two random teams.
 
 ```
