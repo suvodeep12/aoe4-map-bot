@@ -57,6 +57,7 @@ Good to know:
 
 - It only sees games you played in. Games under 5 minutes count as restarts and are ignored.
 - It saves your custom games, with everyone's in-game names, next to the map history.
+- If someone changes their Steam name, they keep their rating and past games. The new name shows up in `/skill` within about an hour of AoE4 World having it.
 - Without the link, teams are balanced using only the levels you set.
 
 ## Change the maps

@@ -124,16 +124,17 @@ async function readNewGames() {
   try {
     owner ??= await client.application.fetch().then(app => app.owner.ownerId ?? app.owner.id);
     const signal = AbortSignal.timeout(60_000);
+    const ask = async path => {
+      const response = await fetch(`https://aoe4world.com/api/v0/${path}`, { headers: { 'User-Agent': 'aoe4-map-bot' }, signal });
+      if (!response.ok) throw new Error(`AoE4 World answered ${response.status}`);
+      return response.json();
+    };
     // Look back 3 hours further than the last game, because results can arrive late.
     const since = state.since && new Date(state.since - 3 * 3_600_000).toISOString();
     const games = [];
     for (let page = 1; page <= 12; page++) { // 50 games a page, so the first run reads the last 600
       const query = new URLSearchParams({ api_key: key, limit: 50, page, ...(since && { since }) });
-      const response = await fetch(`https://aoe4world.com/api/v0/players/${player}/games?${query}`, {
-        headers: { 'User-Agent': 'aoe4-map-bot' }, signal,
-      });
-      if (!response.ok) throw new Error(`AoE4 World answered ${response.status}`);
-      const found = (await response.json()).games;
+      const found = (await ask(`players/${player}/games?${query}`)).games;
       games.push(...found);
       if (found.length < 50) break;
     }
@@ -146,6 +147,14 @@ async function readNewGames() {
     state.since = Math.max(state.since ?? 0, ...games.filter(g => g.duration).map(g => Date.parse(g.started_at)));
     save();
     console.log(`Read ${fresh.length} new custom games, ${state.played.length} in total`);
+    // People rename themselves between games too, so look up everyone's name, 50 at a time.
+    // shortcut: finds only people who have played ranked team games, the rest update after their next custom game
+    const accounts = Object.keys(state.names);
+    for (let i = 0; i < accounts.length; i += 50) {
+      const { players } = await ask(`leaderboards/rm_team?profile_id=${accounts.slice(i, i + 50)}`);
+      for (const p of players) state.names[p.profile_id] = p.name;
+    }
+    save();
   } catch (error) {
     console.error(`Couldn't read new games: ${error.message}`);
   }
@@ -348,6 +357,7 @@ client.once(Events.ClientReady, () => {
   console.log(`${client.user.tag} is online. Keep this window open.`);
   if (!player || !key) console.log('AOE4WORLD_LINK is missing or incomplete, so Scout only learns from /skill.');
   readNewGames();
+  setInterval(readNewGames, 3_600_000); // so /skill knows new names before the first game of the evening
   if (!client.guilds.cache.size) {
     console.log('Add it to your server with this link:');
     console.log(client.generateInvite({ scopes: [OAuth2Scopes.Bot, OAuth2Scopes.ApplicationsCommands], permissions: NEEDS }));
