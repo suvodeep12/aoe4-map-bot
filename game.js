@@ -4,7 +4,7 @@ export const RESTING_MAPS = 10;
 const VOTE_MS = 30_000;
 const TEAMS_FINAL_MS = 10 * 60_000; // by then the game has probably started
 const SWAP_MS = 20 * 60_000; // the shortest map usually takes 21 minutes, so after this it could be the next game
-const CALL_MS = 15 * 60_000;
+const CALL_MS = 2 * 60_000;
 const CLOSE_ENOUGH = 1; // points above the closest split, so the same players don't always get the same teams
 
 function shuffle(list) {
@@ -137,7 +137,7 @@ export function confirmSwap(request, players, user, isMod = false) {
 // Returns { say } to refuse a call for players, or {}.
 export function checkCall(post, calledAt, now) {
   if (isFull(post)) return { say: 'This game is full.' };
-  if (now - calledAt < CALL_MS) return { say: `Scout can call for players once every 15 minutes. You can call again <t:${Math.ceil((calledAt + CALL_MS) / 1000)}:R>.` };
+  if (now - calledAt < CALL_MS) return { say: `Scout can call for players once every 2 minutes. You can call again <t:${Math.ceil((calledAt + CALL_MS) / 1000)}:R>.` };
   return {};
 }
 

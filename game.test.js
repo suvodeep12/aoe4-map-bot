@@ -234,10 +234,10 @@ test('a mod confirms a swap alone, but never their own', () => {
   assert.deepEqual(own.yes, []);
 });
 
-test('an open lobby can call for players once every 15 minutes', () => {
-  assert.deepEqual(checkCall(post(), 0, 900_000), {});
-  assert.ok(checkCall(post(), 0, 899_999).say);
-  assert.ok(checkCall(fill(post()), 0, 900_000).say, 'a full lobby needs nobody');
+test('an open lobby can call for players once every 2 minutes', () => {
+  assert.deepEqual(checkCall(post(), 0, 120_000), {});
+  assert.ok(checkCall(post(), 0, 119_999).say);
+  assert.ok(checkCall(fill(post()), 0, 120_000).say, 'a full lobby needs nobody');
 });
 
 test('removing a player drops their vote, stops the countdown and says who did it', () => {

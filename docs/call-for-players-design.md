@@ -32,9 +32,9 @@ The host gets one new button under Host controls, **Call for players**. Scout th
 | Join | Works on the call itself, and tells the person privately where to vote | Proposed |
 | People join or leave | The number changes, without a new ping | Proposed |
 | The game is full, started or cancelled | The call shrinks to one line, without Join | Proposed |
-| How often | One call every 15 minutes, for the whole server | Proposed |
+| How often | One call every 2 minutes, for the whole server. It was 15 at first | Decided |
 | Calling again for the same lobby | The new call replaces the old one | Proposed |
-| The role is missing, or Scout may not ping it | Only the host is told, with how to fix it. Nothing is posted, and it doesn't use up the 15 minutes | Decided |
+| The role is missing, or Scout may not ping it | Only the host is told, with how to fix it. Nothing is posted, and it doesn't use up the 2 minutes | Decided |
 
 ## Approaches considered
 
