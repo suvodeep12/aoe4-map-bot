@@ -117,12 +117,13 @@ const quiet = content => ({ content, flags: MessageFlags.Ephemeral, allowedMenti
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
 
 let owner; // the Discord account the link belongs to, which is whoever created the bot
+const findOwner = async () => owner ??= await client.application.fetch().then(app => app.owner.ownerId ?? app.owner.id);
 
 // Reads my new custom games. If AoE4 World is slow or down, Scout carries on with what it knows.
 async function readNewGames() {
   if (!player || !key) return;
   try {
-    owner ??= await client.application.fetch().then(app => app.owner.ownerId ?? app.owner.id);
+    await findOwner();
     const signal = AbortSignal.timeout(60_000);
     const ask = async path => {
       const response = await fetch(`https://aoe4world.com/api/v0/${path}`, { headers: { 'User-Agent': 'aoe4-map-bot' }, signal });
@@ -160,7 +161,7 @@ async function readNewGames() {
   }
 }
 
-const accountsNow = () => whoIsWho(state.made, state.played, { ...(owner && { [player]: owner }), ...state.accounts });
+const accountsNow = () => whoIsWho(state.made, state.played, { ...(owner && player && { [player]: owner }), ...state.accounts });
 
 async function offerMaps() {
   await Promise.race([readNewGames(), wait(5_000)]); // a slow site delays a game by 5 seconds at most
@@ -263,6 +264,13 @@ async function setSkill(interaction) {
     state.made = state.made.map(g => ({ ...g, teams: g.teams.map(team => team.filter(p => p !== id)) }));
   }
   save();
+
+  // Only the bot's owner sees ratings. Anyone else with Manage Server just hears whether it worked.
+  if (interaction.user.id !== await findOwner()) {
+    return interaction.reply(quiet(account && state.ratings[id] === null
+      ? `<@${id}> is set to "Don't rate", so I didn't link the account.`
+      : `Saved for <@${id}>.`));
+  }
 
   const accounts = accountsNow();
   const ratings = ratingsNow();

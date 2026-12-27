@@ -47,7 +47,7 @@ The bot learns from your past custom games: who wins, with whom and against whom
 2. Add the link as `AOE4WORLD_LINK`, next to `DISCORD_TOKEN`: in `.env` on your PC, or under **Variables** on Railway. It contains your private key, so don't share it.
 3. Restart the bot. The log should say how many custom games it read.
 
-Then tell it who is who with `/skill`. Only people with "Manage Server" can use it, and only you see the reply.
+Then tell it who is who with `/skill`. Only people with "Manage Server" can use it, and only they see the reply. Ratings are shown only to the person who created the Discord bot. Everyone else just gets a confirmation.
 
 - **account**: the player's name in AoE4. The bot can then use all their past games. If someone has two accounts, use the command twice. If you skip this, the bot works it out from who plays together, which takes 10 to 25 games.
 - **level**: how strong they are today, compared with your group. Set it for anyone who stands out. The bot starts from your answer and adjusts it with results.

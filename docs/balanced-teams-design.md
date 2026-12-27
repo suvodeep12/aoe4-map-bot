@@ -49,6 +49,7 @@ Once: save your AoE4 World overlay link as a private setting, then use `/skill` 
 | Which teams are picked | One of the splits within 1 point of the closest one, with the fewest teammates from the last game |
 | Don't rate | The player always counts as 5. Scout never matches them to an account |
 | Who can use `/skill` | People with "Manage Server". Discord hides it from everyone else |
+| Who can see ratings | Only you, as the bot's creator. Others who use `/skill` just get a confirmation |
 | Honesty | Scout says when teams are balanced. It never calls them random when ratings were used |
 
 ## Fewer clicks, better maps
