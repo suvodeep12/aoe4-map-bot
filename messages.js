@@ -1,6 +1,6 @@
 // Everything Scout says in Discord. These functions only describe messages, bot.js sends them.
 import { ButtonStyle, ComponentType, escapeMarkdown, MessageFlags } from 'discord.js';
-import { confirmsNeeded, countVotes, EXTRA, isFull, SEATS, sizeFor, votesNeeded } from './game.js';
+import { confirmsNeeded, countVotes, EXTRA, isFull, SEATS, sizeFor, votesNeeded, wonMap } from './game.js';
 import { resultPicture, voteCards } from './pictures.js';
 
 // Discord's id for each icon in art/icons, filled in by bot.js. Until then every message works without icons.
@@ -46,6 +46,7 @@ export function lobby(post, played) {
   const helmets = icon('seat_taken').repeat(taken) + icon('seat_open').repeat(SEATS - taken);
   const waiting = post.players.filter(p => !(p in post.votes));
   const toVote = !waiting.length ? 'all votes are in' : waiting.length < taken ? `still to vote: ${mention(waiting)}` : 'nobody has voted yet';
+  const won = !full && taken > 1 && wonMap(post);
   const away = (post.away ?? []).filter(p => !post.players.includes(p));
   const [last, ...others] = post.maps.map(m => m.name).reverse();
   return card([
@@ -53,7 +54,8 @@ export function lobby(post, played) {
     text(`${helmets}\n${post.players.map(p => (p === post.starter ? icon('host') : '') + `<@${p}>`).join(' ') || 'Nobody has joined yet.'}`.trim()),
     post.removed && !post.players.includes(post.removed.who) && small(`<@${post.removed.by}> removed <@${post.removed.who}> from this lobby`),
     !full && away.length > 0 && small(`Also played last game: ${mention(away)} · vote for a map to join`),
-    !full && taken > 0 && small(facts([`<@${post.starter}> starts the game when everyone is here`, toVote])),
+    won && text(`## ${won.name} has won\n-# Waiting for <@${post.starter}> to start the game`),
+    !full && !won && taken > 0 && small(facts([`<@${post.starter}> starts the game when everyone is here`, toVote])),
     full && text(`## Vote closes <t:${Math.ceil(post.closesAt / 1000)}:R>\n-# ${facts([toVote])}`),
     picture('maps.png', `From left to right: ${others.reverse().join(', ')} and ${last}`),
     ...post.maps.map((m, i) => beside(

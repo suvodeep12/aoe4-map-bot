@@ -44,6 +44,7 @@ test('the longest messages stay within the limits of Discord', () => {
   checkLimits(lobby({ ...fullLobby(), removed: { who: id(9), by: id(8) } }, [{ map: '1'.repeat(80), at: 0 }]));
   const open = { ...fullLobby(), players: eight.slice(0, 7), call: { role: id(10) } };
   checkLimits(lobby({ ...open, votes: { [id(0)]: 0 }, removed: { who: id(9), by: id(8) }, away: [id(10), id(11)] }, [{ map: '1'.repeat(80), at: 0 }]));
+  checkLimits(lobby({ ...open, removed: { who: id(9), by: id(8) }, away: [id(10), id(11)] }, [{ map: '1'.repeat(80), at: 0 }]));
   checkLimits(callMessage(id(9), open));
   checkLimits(hostControls(open, id(9), undefined, true));
   checkLimits(whoGoes(id(9), eight.map(p => ({ id: p, name: 'x'.repeat(32) }))));
@@ -67,6 +68,20 @@ test('the longest messages stay within the limits of Discord', () => {
 });
 
 const buttons = message => message.components[0].components.flatMap(c => c.components ?? []).map(b => b.label);
+
+test('the lobby says when a map has won and who has to start the game', () => {
+  const words = (players, votes) => {
+    const post = { starter: eight[0], players: eight.slice(0, players), votes: Object.fromEntries(votes.map((v, i) => [eight[i], v])), closesAt: 0, maps: maps.slice(0, 3) };
+    return lobby(post, []).components[0].components.map(c => c.content ?? '').join('\n');
+  };
+  const won = `## ${maps[1].name} has won\n-# Waiting for <@${eight[0]}> to start the game`;
+  assert.ok(words(5, [1, 1, 1]).includes(won), 'the other 2 cannot change it');
+  assert.ok(!words(5, [1, 1, 1]).includes('to vote'));
+  assert.ok(words(2, [1, 1]).includes(won));
+  for (const [why, players, votes] of [['only 2 of 5', 5, [1, 1]], ['half is not enough', 4, [1, 1, 0, 0]], ['nobody else is in yet', 1, [1]], ['a full lobby starts by itself', 8, [1, 1, 1, 1, 1]]]) {
+    assert.ok(!words(players, votes).includes('has won'), why);
+  }
+});
 
 test('a result message can be read back', () => {
   const game = { size: 3, map: maps[0], why: 'Won with 4 of 6 votes', teams: [eight.slice(0, 3), eight.slice(3, 6)], note: 'Balanced teams' };

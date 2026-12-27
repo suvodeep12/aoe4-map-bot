@@ -110,7 +110,7 @@ A lobby reads from top to bottom:
 
 1. The game, how many players and how much room is left, with Host controls on the right.
 2. One helmet per seat, then the players. A crown marks the host.
-3. In small text: who else played last game, if they are not in yet, then who starts the game and who still has to vote. When the game is full, the countdown replaces both.
+3. In small text: who else played last game, if they are not in yet, then who starts the game and who still has to vote. Once more than half picked the same map, a heading says that it has won, and the small text says who has to start. When the game is full, the countdown replaces all of this.
 4. The three maps in one wide picture.
 5. One row per map: name, one flag per vote, facts, and Vote on the right.
 6. A line, then Join and Leave.

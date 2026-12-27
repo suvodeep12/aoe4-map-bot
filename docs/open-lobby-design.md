@@ -61,7 +61,7 @@ Joining this game? Take the place of someone who can't play, or join as an extra
 |---|---|---|
 | Size | None to choose. Every lobby takes up to 8 | Proposed |
 | People in voice | Scout never adds them by itself, because some just chat. **Add my voice channel** stays, for when everyone is playing | Decided |
-| Fewer than 8 players | The host or a Scout mod presses Start now. There is no timer | Proposed |
+| Fewer than 8 players | The host or a Scout mod presses Start now. There is no timer. Once more than half picked the same map, the lobby says that it has won and that it's waiting for the host. A 30-second countdown was offered instead, and you kept the host | Decided |
 | 8 players | As today: the vote closes after 30 seconds, or sooner once it's decided | Proposed |
 | Host's buttons | They open by themselves for whoever starts a lobby. Host controls opens them again | Proposed |
 | The host leaves the lobby | The next player on the list becomes host | Proposed |

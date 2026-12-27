@@ -42,6 +42,9 @@ export const stillHere = (players, inVoice) => (inVoice.length ? players.filter(
 export const countVotes = post =>
   post.maps.map((_, i) => Object.values(post.votes).filter(v => v === i).length);
 
+// The map more than half the players picked, if there is one. The other votes can't change the outcome anymore.
+export const wonMap = post => post.maps[countVotes(post).findIndex(n => n >= votesNeeded(post.players))];
+
 export function pickWinner(post) {
   const counts = countVotes(post);
   const top = Math.max(...counts);
@@ -128,8 +131,7 @@ export function act(post, user, action, now) {
     post.votes[user] = Number(action.slice('vote:'.length));
   }
 
-  const decided = Math.max(...countVotes(post)) >= votesNeeded(post.players); // the other votes can't change the outcome anymore
-  return isFull(post) && (decided || post.players.every(p => p in post.votes)) ? { close: true } : {};
+  return isFull(post) && (wonMap(post) || post.players.every(p => p in post.votes)) ? { close: true } : {};
 }
 
 export const votesNeeded = players => Math.floor(players.length / 2) + 1;
