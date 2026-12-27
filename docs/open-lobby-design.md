@@ -1,6 +1,6 @@
 # One lobby for up to 8: short design
 
-2026-12-27. Status: approved and built. Builds on [the first design](aoe4-map-bot-design.md), [substitutes](substitutes-design.md) and [call for players](call-for-players-design.md).
+2026-12-27. Status: approved and built. Changed later by [swap and discard](change-teams-design.md): an extra player can join for 20 minutes instead of 10. Builds on [the first design](aoe4-map-bot-design.md), [substitutes](substitutes-design.md) and [call for players](call-for-players-design.md).
 
 "Decided" marks what you chose. "Proposed" marks a call I made that you can change.
 

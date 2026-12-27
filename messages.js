@@ -121,38 +121,83 @@ export const resultFiles = map => [{ attachment: resultPicture(map), name: 'map.
 
 const BUTTONS = {
   again: (size, map) => button(`again:${size}:${map.name}`, 'Next game', ButtonStyle.Primary, 'next_game'),
-  teams: (size, map, votes, needed) => button(`teams:${size}:${map.name}`, `Vote for new teams · ${votes} of ${needed}`),
+  change: (size, map, stage) => button(`${stage}:${size}:${map.name}`, 'Change or discard'),
   swap: (size, map, room) => button(`swap:${size}:${map.name}`, room ? 'Join this game' : "Take someone's place"),
 };
 
-// votes: how many players want new teams. Leave it out when the vote is over, and use null when the next game has started.
-export function result({ map, why, teams, note }, votes, canSwap = true) {
+// stage: 'change', or 'changed' once the group used up Scout's new teams. 'over' is when nothing can change anymore, 'gone' when the next game has started.
+export function result({ map, why, teams, note }, stage = 'change') {
   const players = teams.flat();
   const size = sizeFor(players.length);
+  const open = stage === 'change' || stage === 'changed';
   return card([
     picture('map.webp', `${map.name}, with Team 1's blue shield on the left and Team 2's red shield on the right`),
     text(`## ${sizesAndMap({ teams, map })}\n-# ${why}`),
     line,
     ...teams.map((team, i) => text(`${icon(`team_${i + 1}`)} **Team ${i + 1}**\n${mention(team)}`)),
     note && small(note),
-    votes !== null && row([
+    stage !== 'gone' && row([
       BUTTONS.again(size, map),
-      // With 4 players there are only 3 splits, and the other two are clearly less fair.
-      votes !== undefined && players.length > 4 && BUTTONS.teams(size, map, votes, votesNeeded(players)),
-      canSwap && BUTTONS.swap(size, map, players.length < SEATS),
+      open && BUTTONS.change(size, map, stage),
+      open && BUTTONS.swap(size, map, players.length < SEATS),
     ]),
   ]);
 }
 
 export const why = (post, map) => facts([howPicked(post, map), length(map, post.players)]);
-export const teamsChanged = game => done(`${sizesAndMap(game)} · teams changed by group vote, see below`);
 
-// Only the person who wants to play sees this. id is the result message, extra is whether they can also join without replacing anyone.
-export function whoLeft(id, teams, extra) {
-  const ask = extra ? "**Joining this game?** Take the place of someone who can't play, or join as an extra player."
+// Only the person who pressed the button sees this. id is the result message, alone is whether they can discard the game without a vote. Mods can remove players without one too.
+export function changeChoice(id, { swap, newTeams, remove, alone, mod }) {
+  const vote = 'More than half the players have to agree.';
+  const say = remove ? ['**What do you want to do?**', swap && vote, alone && `You can ${mod ? 'remove a player or ' : ''}discard the game alone.`].filter(Boolean).join(' ')
+    : `**Discard this game?** ${alone ? 'Scout forgets these teams.' : vote}`;
+  return {
+    ...quiet(say),
+    components: [row([
+      swap && button(`pick:${id}`, 'Swap two players'),
+      newTeams && button(`ask:${id}:new`, 'New teams from Scout'),
+      remove && button(`pick:${id}:out`, 'Remove a player'),
+      button(`ask:${id}:discard`, 'Discard game', ButtonStyle.Danger),
+    ])],
+  };
+}
+
+export const whoLeavesOne = (id, one) => choose('**Who leaves Team 1?**', `pick:${id}`, [one]);
+export const whoLeavesTwo = (id, first, two) => choose(`**Who from Team 2 trades places with <@${first}>?**`, `ask:${id}:${first}`, [two]);
+
+export const whoIsOut = (id, teams, mod) =>
+  choose(`**Who isn't playing?** Scout makes new teams without them.${mod ? '' : ' You can remove yourself without a vote.'}`, `ask:${id}:out`, teams);
+
+// what: 'new' for new teams, 'discard', 'out:id' for a player who has to go, or the two players who trade places, as 'id:id'.
+export const whoGoesOut = what => what.match(/^out:(.+)/)?.[1];
+const pair = what => what.split(':').map(p => `<@${p}>`).join(' and ');
+const wish = what => ({ new: 'wants new teams from Scout', discard: 'wants to discard this game' })[what]
+  ?? (whoGoesOut(what) ? `wants to remove <@${whoGoesOut(what)}>` : `wants to swap ${pair(what)}`);
+const happened = what => ({ new: 'teams changed', discard: 'discarded' })[what] ?? (whoGoesOut(what) ? `<@${whoGoesOut(what)}> removed` : `${pair(what)} swapped`);
+// by: who decided it alone. Leave it out after a vote.
+const decided = (what, by) => (by && by === whoGoesOut(what) ? `<@${by}> left` : `${happened(what)} by ${by ? `<@${by}>` : 'group vote'}`);
+
+export function changeRequest(id, { by, what, yes }, players) {
+  const needed = votesNeeded(players);
+  const alone = what === 'discard' ? 'the host' : whoGoesOut(what) && `<@${whoGoesOut(what)}>`;
+  return card([
+    text(`**<@${by}> ${wish(what)}**`),
+    small(`${needed} of the ${players.length} players have to agree${alone ? `, or just ${alone} or a Scout mod` : ''}. Still to answer: ${mention(players.filter(p => !yes.includes(p)))}`),
+    row([button(`agree:${id}:${by}:${what}`, `Agree · ${yes.length} of ${needed}`)]),
+  ]);
+}
+
+export const changeNote = (what, balanced, by) =>
+  facts(what === 'new' && balanced ? ['balanced teams, changed by group vote'] : [balanced && whoGoesOut(what) && 'balanced teams', decided(what, by)]);
+export const changeAgreed = ({ what, yes }) => done(facts([happened(what), `agreed by ${mention(yes)}`]));
+export const changeDone = (game, what, by) => done(`${sizesAndMap(game)} · ${decided(what, by)}${what === 'discard' ? '' : ', see below'}`);
+
+// Only the person who wants to play sees this. While there is room, they can also join without replacing anyone.
+export function whoLeft(id, teams) {
+  const room = teams.flat().length < SEATS;
+  const ask = room ? "**Joining this game?** Take the place of someone who can't play, or join as an extra player."
     : "**Who can't play?** If the swap is confirmed, you take their place.";
-  const late = !extra && teams.flat().length < SEATS ? ' Extra players can only join in the first 10 minutes.' : '';
-  return choose(ask + late, `left:${id}`, [...teams, extra ? [{ id: EXTRA, name: 'Join as an extra player' }] : []]);
+  return choose(ask, `left:${id}`, [...teams, room ? [{ id: EXTRA, name: 'Join as an extra player' }] : []]);
 }
 
 export function swapRequest(id, { sub, out, yes }, players) {
@@ -169,7 +214,7 @@ const swapped = (sub, out) => (out === EXTRA ? `<@${sub}> joined` : `<@${sub}> p
 export const swapNote = (sub, out, balanced) => facts([balanced && 'Balanced teams', swapped(sub, out)]);
 export const swapDone = (game, sub, out) => done(`${sizesAndMap(game)} · ${swapped(sub, out)}, new teams below`);
 export const swapConfirmed = ({ sub, out, yes }) => done(`${swapped(sub, out)} · confirmed by ${mention(yes)}`);
-export const SWAP_CLOSED = 'This request has closed. To ask again, use the button under the newest teams.';
+export const SWAP_CLOSED = 'This request has closed. To ask again, use the buttons under the newest teams.';
 export const swapClosed = () => done(SWAP_CLOSED);
 
 // The other way around: what a result message says, so Scout doesn't have to remember every one it posted.

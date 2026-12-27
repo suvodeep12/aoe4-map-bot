@@ -139,10 +139,10 @@ They are Discord's buttons. Scout only picks the style, words and icon.
 
 - **Green:** Join, with a helmet, in the lobby and on a call for players.
 - **Discord's main colour:** "Next game" with crossed swords, and Start now.
-- **Grey:** Vote, Leave, Add my voice channel, Call for players, Remove a player, "Vote for new teams" with its count, "Take someone's place" or "Join this game", "Join as an extra player", Confirm with its count, one button per player when choosing who left or who to remove, and Host controls with a crown.
-- **Discord's red:** only Cancel game. Only the host and Scout mods see it. This is Discord's warning colour, not Team 2.
+- **Grey:** Vote, Leave, Add my voice channel, Call for players, Remove a player, "Change or discard" and its choices, Agree with its count, "Take someone's place" or "Join this game", "Join as an extra player", Confirm with its count, one button per player when choosing who left or who to remove, and Host controls with a crown.
+- **Discord's red:** only Cancel game and Discard game, both in private replies. This is Discord's warning colour, not Team 2.
 
-A button that no longer works is taken away when the message updates. Join goes when the game is full. "Vote for new teams" is not there for 4 players or fewer. "Take someone's place" is called "Join this game" while there are fewer than 8 players. It goes when someone presses it more than 20 minutes after the teams were posted.
+A button that no longer works is taken away when the message updates. Join goes when the game is full. "Take someone's place" is called "Join this game" while there are fewer than 8 players. It goes together with "Change or discard" when someone presses either one more than 20 minutes after the teams were posted.
 
 ### Vote picture
 Three cards joined into one picture (1200 x 472). Each map is shown at 394 x 394 with its name below. All three get the same space. The file is saved with 256 shared colours, so some map shades can differ slightly from the original. The result picture keeps full colour.
@@ -157,16 +157,19 @@ The picture shows white crossed swords and no name. The message still says the n
 `host`, `next_game`, `seat_open`, `seat_taken`, `team_1`, `team_2` and `vote`. Every message still works if they do not load.
 
 ### Finished messages
-A closed or cancelled lobby shrinks to one small line, without its picture. So does a result whose teams were changed, a swap request that was confirmed or has closed, and a call for players when the game is full or closed.
+A closed or cancelled lobby shrinks to one small line, without its picture. So does a result whose teams were changed or that was discarded, a request that has passed or closed, and a call for players when the game is full or closed.
 
 ### Swap request
 A card of its own, because it has to ping the players. It says who wants whose place, or who wants to join as an extra player, and who can confirm, with one Confirm button.
+
+### Change or discard
+One button under the teams, so there are never more than three. It opens a private reply that only offers what that person can ask for. The request is a card that pings the players, says what changes, who can decide it alone and who still has to answer, and has one Agree button. After a swap the note says who traded places and no longer says "Balanced teams". After removing someone it still does, because Scout made those teams. Scout never warns that a swap is unfair, because that would hint at ratings.
 
 ### Call for players
 A card of its own, because it has to ping people. The heading says how much room is left and counts down as people join. Then come the role it pings and Join.
 
 ### Mod actions
-Scout names the mod in small text: in the lobby when they remove a player, and on the finished line when they cancel a game or confirm a swap.
+Scout names the mod in small text: in the lobby when they remove a player, and on the finished line when they cancel or discard a game or confirm a swap.
 
 ### Host's buttons
 A private reply that opens by itself below a new lobby, so starting the game takes one press. Start now is not in the lobby, because everyone would see a button that works for one person. Host controls opens the reply again.

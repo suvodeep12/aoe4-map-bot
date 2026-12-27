@@ -4,8 +4,7 @@ export const RESTING_MAPS = 10;
 export const SEATS = 8;
 export const EXTRA = 'extra'; // in a request to join, instead of the player who can't play
 const VOTE_MS = 30_000;
-const TEAMS_FINAL_MS = 10 * 60_000; // by then the game has probably started
-const SWAP_MS = 20 * 60_000; // the shortest map usually takes 21 minutes, so after this it could be the next game
+const CHANGE_MS = 20 * 60_000; // the shortest map usually takes 21 minutes, so after this it could be the next game
 const CALL_MS = 2 * 60_000;
 const CLOSE_ENOUGH = 1; // points above the closest split, so the same players don't always get the same teams
 const CLEAR_FAVOURITE = 0.6; // with a better chance than this, equal teams aren't fair enough
@@ -87,9 +86,9 @@ export function splitTeams(players, ratings = {}, before = [], rejected = false)
   return fewest(close, ([one, two]) => sharedPairs(one, before) + sharedPairs(two, before));
 }
 
-// Puts sub in the place of out, or adds them if out is EXTRA, and moves as few of the others as close teams allow. They may already be sitting in the game's lobby.
+// Puts sub in the place of out, or adds them if out is EXTRA. Without a sub, out just leaves. It moves as few of the others as close teams allow. They may already be sitting in the game's lobby.
 export function swapTeams(teams, ratings, out, sub) {
-  const close = closeSplits([...teams.flat().filter(p => p !== out), sub], ratings);
+  const close = closeSplits([...teams.flat().filter(p => p !== out), ...(sub ? [sub] : [])], ratings);
   return fewest(close, split => split.flatMap((team, i) => team.filter(p => teams[1 - i].includes(p))).length);
 }
 
@@ -135,18 +134,24 @@ export function act(post, user, action, now) {
 
 export const votesNeeded = players => Math.floor(players.length / 2) + 1;
 
-// Counts one vote for new teams and adds it to voters. Returns { say } to refuse it, with final if it's too late, or whether the teams change.
-export function voteNewTeams(players, voters, user, posted, now) {
-  if (!players.includes(user)) return { say: 'Only players from this game can vote.' };
-  if (now - posted > TEAMS_FINAL_MS) return { final: true, say: 'These teams are final. The vote closes 10 minutes after they are posted.' };
-  if (voters.has(user)) return { say: 'You already voted for new teams.' };
-  if (voters.size >= votesNeeded(players)) return { say: 'New teams are already on the way.' };
-  voters.add(user);
-  return { change: voters.size >= votesNeeded(players) };
+export const changesOver = (posted, now) => now - posted > CHANGE_MS;
+
+// Counts one player's vote for a request the whole group decides. alone: this person doesn't need the others. Returns { say } to refuse it, or whether it passes.
+export function agree(request, players, user, alone = false) {
+  if (!alone && !players.includes(user)) return { say: 'Only players from this game can agree.' };
+  if (request.yes.includes(user)) return { say: 'You already agreed.' };
+  request.yes.push(user);
+  return { pass: alone || request.yes.length >= votesNeeded(players) };
 }
 
-export const swapOver = (posted, now) => now - posted > SWAP_MS;
-export const extraOver = (players, posted, now) => players.length >= SEATS || now - posted > TEAMS_FINAL_MS;
+export const trade = (teams, a, b) => teams.map(team => team.map(p => (p === a ? b : p === b ? a : p)));
+
+// What Scout still remembers after a game it posted is discarded. The map keeps resting if the group played it anyway.
+export function forget({ made, recent, played }, game) {
+  const wasPlayed = played.some(g => g.map === game.map && g.at >= game.at);
+  return { made: made.filter(g => g !== game), recent: wasPlayed ? recent : recent.filter(name => name !== game.map) };
+}
+
 // Nobody loses their place to an extra player, so one is enough.
 export const confirmsNeeded = (players, out) => (out === EXTRA ? 1 : Math.min(2, players.length - 1));
 

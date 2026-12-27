@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import {
-  act, checkCall, confirmSwap, countVotes, drawMaps, EXTRA, extraOver, isFull, joinAll, newPost, pickWinner, removePlayer, restMap, sizeFor, splitTeams, stillHere,
-  swapOver, swapTeams, voteNewTeams, RESTING_MAPS,
+  act, agree, changesOver, checkCall, confirmSwap, countVotes, drawMaps, EXTRA, forget, isFull, joinAll, newPost, pickWinner, removePlayer, restMap, sizeFor,
+  splitTeams, stillHere, swapTeams, trade, RESTING_MAPS,
 } from './game.js';
 import { isRated, total } from './ratings.js';
 
@@ -253,23 +253,54 @@ test('rejected teams never come back, whichever side they are on', () => {
   }
 });
 
-test('more than half the players can change the teams, once', () => {
-  const vote = (players, voters, user, now = 0) => voteNewTeams([...players], voters, user, 0, now);
-  for (const [players, needed] of [['abcdefgh', 5], ['abcdefg', 4], ['abcdef', 4]]) {
-    const voters = new Set();
-    for (let i = 1; i < needed; i++) assert.deepEqual(vote(players, voters, players[i]), { change: false });
-    assert.deepEqual(vote(players, voters, players[0]), { change: true });
-    assert.ok(vote(players, voters, players[needed]).say, 'a late vote must not change them twice');
+test('a request for the group passes once more than half the players agree', () => {
+  for (const [players, needed] of [['abcdefgh', 5], ['abcdefg', 4], ['abcdef', 4], ['abcd', 3], ['ab', 2]]) {
+    const request = { by: 'a', yes: ['a'] }; // asking counts as a vote
+    for (let i = 1; i < needed - 1; i++) assert.deepEqual(agree(request, [...players], players[i]), { pass: false });
+    assert.deepEqual(agree(request, [...players], players[needed - 1]), { pass: true });
   }
 });
 
-test('nobody votes twice, outsiders cannot vote, and the vote closes after 10 minutes', () => {
-  const voters = new Set(['a']);
-  assert.ok(voteNewTeams([...'abcdef'], voters, 'a', 0, 0).say);
-  assert.ok(voteNewTeams([...'abcdef'], voters, 'z', 0, 0).say);
-  assert.ok(voteNewTeams([...'abcdef'], voters, 'b', 0, 600_001).final);
-  assert.deepEqual(voters, new Set(['a']));
-  assert.deepEqual(voteNewTeams([...'abcdef'], voters, 'b', 0, 600_000), { change: false });
+test('nobody agrees twice, and outsiders cannot agree', () => {
+  const request = { by: 'a', yes: ['a'] };
+  assert.ok(agree(request, [...'abcdef'], 'a').say);
+  assert.ok(agree(request, [...'abcdef'], 'z').say);
+  assert.deepEqual(request.yes, ['a']);
+});
+
+test('someone who can decide alone needs no votes, even from outside the game', () => {
+  const request = { by: 'a', yes: ['a'] };
+  assert.deepEqual(agree(request, [...'abcdef'], 'mod', true), { pass: true });
+  assert.deepEqual(request.yes, ['a', 'mod']);
+});
+
+test('a removed player leaves close teams, and as few of the others as possible change sides', () => {
+  const old = [['a', 'b', 'c', 'x'], ['d', 'e', 'f']];
+  const sorted = teams => teams.map(team => [...team].sort());
+  assert.deepEqual(sorted(swapTeams(old, {}, 'x')), [['a', 'b', 'c'], ['d', 'e', 'f']], 'nobody else has to move');
+  assert.deepEqual(swapTeams(old, {}, 'd').map(team => team.length), [3, 3], 'not 4v2');
+  // 4v3 was fair because d, e and f are stronger. Without x it isn't anymore, so one trade evens it out.
+  const ratings = { a: 4, b: 4, c: 4, x: 5, d: 6, e: 6, f: 5 };
+  for (let game = 0; game < 50; game++) {
+    const teams = swapTeams(old, ratings, 'x');
+    assert.deepEqual(teams.flat().sort(), [...'abcdef']);
+    assert.ok(Math.abs(total(teams[0], ratings) - total(teams[1], ratings)) <= 2);
+    assert.equal(teams.flatMap((team, i) => team.filter(p => old[1 - i].includes(p))).length, 2);
+  }
+  assert.deepEqual(swapTeams([['a', 'b'], ['x']], {}, 'x').map(team => team.length), [1, 1]);
+});
+
+test('a swap trades exactly two players', () => {
+  const teams = [['a', 'b', 'c'], ['d', 'e', 'f', 'g']];
+  assert.deepEqual(trade(teams, 'b', 'f'), [['a', 'f', 'c'], ['d', 'e', 'b', 'g']]);
+  assert.deepEqual(trade(trade(teams, 'b', 'f'), 'f', 'b'), teams);
+});
+
+test('a discarded game is forgotten, and its map only rests if the group played it anyway', () => {
+  const old = { at: 1, map: 'Altai' }, game = { at: 5, map: 'Gorge' };
+  const memory = { made: [old, game], recent: ['Altai', 'Gorge'], played: [{ at: 2, map: 'Gorge' }] };
+  assert.deepEqual(forget(memory, game), { made: [old], recent: ['Altai'] });
+  assert.deepEqual(forget({ ...memory, played: [{ at: 6, map: 'Gorge' }] }, game), { made: [old], recent: ['Altai', 'Gorge'] });
 });
 
 test('a substitute gets close teams, and as few players as possible change sides', () => {
@@ -313,12 +344,6 @@ test('an extra player joins the teams, and one other player is enough to confirm
   assert.deepEqual(confirmSwap(ask(), [...'abcd'], 'mod', true), { swap: true });
 });
 
-test('an extra player only fits while there is room, and for 10 minutes', () => {
-  assert.equal(extraOver([...'abcdefg'], 0, 600_000), false);
-  assert.equal(extraOver([...'abcdefg'], 0, 600_001), true);
-  assert.equal(extraOver([...'abcdefgh'], 0, 0), true);
-});
-
 test('a mod confirms a swap alone, but never their own', () => {
   const players = [...'abcd'];
   assert.deepEqual(confirmSwap({ sub: 'z', out: 'd', yes: [] }, players, 'mod', true), { swap: true });
@@ -340,7 +365,7 @@ test('removing a player drops their vote, stops the countdown and says who did i
   assert.deepEqual([p.players, p.votes, p.closesAt, p.removed], [[...'acdefgh'], {}, undefined, { who: 'b', by: 'mod' }]);
 });
 
-test('players can be swapped for 20 minutes', () => {
-  assert.equal(swapOver(0, 1_200_000), false);
-  assert.equal(swapOver(0, 1_200_001), true);
+test('teams can change for 20 minutes', () => {
+  assert.equal(changesOver(0, 1_200_000), false);
+  assert.equal(changesOver(0, 1_200_001), true);
 });

@@ -5,13 +5,13 @@ import {
   ActivityType, Client, Events, GatewayIntentBits, MessageFlags, OAuth2Scopes, PermissionFlagsBits, SlashCommandBuilder,
 } from 'discord.js';
 import {
-  act, checkCall, confirmSwap, drawMaps, EXTRA, extraOver, isFull, joinAll, newPost, onlyHost, pickWinner, removePlayer, restMap, splitTeams, stillHere,
-  swapOver, swapTeams, voteNewTeams,
+  act, agree, changesOver, checkCall, confirmSwap, drawMaps, EXTRA, forget, isFull, joinAll, newPost, onlyHost, pickWinner, removePlayer, restMap, splitTeams,
+  stillHere, swapTeams, trade,
 } from './game.js';
 import {
-  callDone, callMessage, facts, hostControls, icons, listReply, lobby, lobbyCancelled, lobbyClosed, lobbyFiles, MOD_HELP, plural, quiet,
-  ratingList, readResult, result, resultFiles, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone, swapNote, swapRequest, teamsChanged, whoGoes,
-  whoLeft, why,
+  callDone, callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, facts, hostControls, icons, listReply, lobby,
+  lobbyCancelled, lobbyClosed, lobbyFiles, MOD_HELP, plural, quiet, ratingList, readResult, result, resultFiles, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone,
+  swapNote, swapRequest, whoGoes, whoGoesOut, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft, why,
 } from './messages.js';
 import { iconFile } from './pictures.js';
 import { currentRatings, isRated, readGames, whoIsWho, withoutLevel } from './ratings.js';
@@ -159,7 +159,7 @@ async function startPost(interaction) {
   await showHostControls(interaction, post, message.id);
 }
 
-const continued = new Set(); // result messages that were followed by a next game or by new teams
+const continued = new Set(); // result messages that were discarded, or followed by a next game or by new teams
 const MOVED_ON = 'This game has already moved on. Use the newest message in this channel.';
 
 async function playAgain(interaction) {
@@ -184,123 +184,222 @@ async function playAgain(interaction) {
     continued.delete(message.id); // the button is still there, so let people press it again
     throw error;
   }
-  await interaction.editReply(result(last, null));
+  await interaction.editReply(result(last, 'gone'));
   await showHostControls(interaction, post, next.id);
 }
 
 const ratingsNow = () => currentRatings(state.ratings, accountsNow(), state.played);
 const withoutUnrated = teams => teams.map(team => team.filter(p => state.ratings[p] !== null));
 
-// votes: leave it out when the vote for new teams is over.
-async function postTeams(channelId, game, votes) {
+// Returns the message's id. stage: which buttons it gets, see result.
+async function postTeams(channelId, game, stage) {
   const channel = await client.channels.fetch(channelId);
   // Pings everyone it names: the players, and after a swap the one who left.
-  await channel.send({ ...result(game, votes), files: resultFiles(game.map), allowedMentions: { parse: ['users'] } });
+  const sent = await channel.send({ ...result(game, stage), files: resultFiles(game.map), allowedMentions: { parse: ['users'] } });
+  return sent.id;
 }
 
-// Accounts are matched to players using the teams that were played, so replaced teams have to go.
-function saveNewTeams(map, teams) {
-  const made = state.made.findLast(g => g.map === map.name);
-  if (made) made.teams = withoutUnrated(teams);
-  save();
-}
-
-// shortcut: votes are only in memory, so a restart during a vote means pressing again
-const newTeamVotes = new Map(); // who voted, by result message
-
-async function newTeams(interaction) {
-  const { message, user, channelId } = interaction;
-  if (continued.has(message.id)) return interaction.reply(quiet(MOVED_ON));
-  const game = readResult(interaction, maps);
-  const { map, teams: rejected } = game;
-  const players = rejected.flat();
-  if (!newTeamVotes.has(message.id)) newTeamVotes.set(message.id, new Set());
-  const voters = newTeamVotes.get(message.id);
-  const vote = voteNewTeams(players, voters, user.id, message.createdTimestamp, Date.now());
-  if (vote.final) {
-    await interaction.update(result(game)); // takes the button away
-    return interaction.followUp(quiet(vote.say));
-  }
-  if (vote.say) return interaction.reply(quiet(vote.say));
-  if (!vote.change) return interaction.update(result(game, voters.size));
-
-  continued.add(message.id); // so a swap can't change the old teams at the same time
-  const ratings = ratingsNow();
-  const teams = splitTeams(players, ratings, rejected, true);
-  saveNewTeams(map, teams);
-  await interaction.update(teamsChanged(game)).catch(error => {
-    continued.delete(message.id); // "Next game" is still there, so let people press it
-    throw error;
-  });
-  return postTeams(channelId, { ...game, teams, note: isRated(players, ratings) ? 'Balanced teams, changed by group vote' : 'Teams changed by group vote' });
-}
+// What Scout saved about the game in a result message. Games posted before Scout saved ids have none.
+const madeFor = (id, map) => state.made.find(g => g.id === id) ?? state.made.findLast(g => !g.id && g.map === map.name);
 
 // shortcut: requests are only in memory, so after a restart people have to ask again
-const swaps = new Map(); // the game, and who asked to take whose place, by result message
+const changes = new Map(); // the game, and what each person asked for, by result message
+
+// Returns the game someone wants to change, or answers them if it can't change anymore.
+async function openGame(interaction) {
+  const { message } = interaction;
+  if (continued.has(message.id)) {
+    await interaction.reply(quiet(MOVED_ON));
+    return null;
+  }
+  const game = readResult(interaction, maps);
+  if (changesOver(message.createdTimestamp, Date.now())) {
+    await interaction.update(result(game, 'over')); // takes the buttons away
+    await interaction.followUp(quiet('Teams can be changed until 20 minutes after they are posted. Use "Next game" to play again.'));
+    return null;
+  }
+  if (!changes.has(message.id)) {
+    const newTeams = !message.resolveComponent(`changed:${game.size}:${game.map.name}`);
+    changes.set(message.id, { game, newTeams, posted: message.createdTimestamp, requests: {} });
+  }
+  return changes.get(message.id);
+}
+
+// The same, for buttons on other messages about that game.
+const stillOpen = id => {
+  const open = changes.get(id);
+  return open && !continued.has(id) && !changesOver(open.posted, Date.now()) ? open : null;
+};
+
+// Who doesn't need a vote: mods and the host to discard a game, mods and the player who goes to remove one.
+async function decidesAlone(user, id, what) {
+  const { game } = changes.get(id);
+  if (what === `out:${user}`) return true;
+  if (what === 'discard' && user === madeFor(id, game.map)?.host && game.teams.flat().includes(user)) return true;
+  return (what === 'discard' || Boolean(whoGoesOut(what))) && isMod(user);
+}
+
+async function changeGame(interaction) {
+  const { message, user } = interaction;
+  const open = await openGame(interaction);
+  if (!open) return;
+  const players = open.game.teams.flat(), playing = players.includes(user.id);
+  const mod = await isMod(user.id);
+  if (!playing && !mod) return interaction.reply(quiet('Only players from this game can change it.'));
+  return interaction.reply(changeChoice(message.id, {
+    swap: playing && players.length > 2,
+    newTeams: playing && players.length > 4 && open.newTeams, // with 4 players there are only 3 splits, and the other two are clearly less fair
+    remove: players.length > 2,
+    alone: await decidesAlone(user.id, message.id, 'discard'),
+    mod,
+  }));
+}
 
 // Buttons can't show mentions, so they need real names.
 const named = (guild, ids) => Promise.all(ids.map(async id =>
   ({ id, name: await guild.members.fetch(id).then(m => m.displayName, () => 'Unknown player') })));
 
-async function takePlace(interaction) {
-  const { message, user, guild } = interaction;
-  if (continued.has(message.id)) return interaction.reply(quiet(MOVED_ON));
-  const game = readResult(interaction, maps);
-  if (game.teams.flat().includes(user.id)) return interaction.reply(quiet("You're already in this game. The person who wants to join has to press this."));
-  if (swapOver(message.createdTimestamp, Date.now())) {
-    await interaction.update(result(game, undefined, false)); // takes the button away
-    return interaction.followUp(quiet('Players can be swapped until 20 minutes after the teams are posted. Use "Next game" to play again.'));
-  }
-  if (!swaps.has(message.id)) {
-    // 4 players never had that button, but a fifth can make it useful.
-    const votable = game.teams.flat().length <= 4 || Boolean(message.resolveComponent(`teams:${game.size}:${game.map.name}`));
-    swaps.set(message.id, { game, votable, posted: message.createdTimestamp, requests: {} });
-  }
-  await interaction.deferReply({ flags: MessageFlags.Ephemeral }); // looking up 8 names can take longer than Discord's 3-second limit
-  const extra = !extraOver(game.teams.flat(), message.createdTimestamp, Date.now());
-  return interaction.editReply(whoLeft(message.id, await Promise.all(game.teams.map(team => named(guild, team))), extra));
+async function pickPlayer(interaction) {
+  const { customId, user, guild } = interaction;
+  const [, id, first] = customId.split(':'); // first: the player from Team 1, or 'out' to remove someone from either team
+  const open = stillOpen(id);
+  if (!open) return interaction.update({ content: SWAP_CLOSED, components: [] });
+  await interaction.deferUpdate(); // looking up names can take longer than Discord's 3-second limit
+  const { teams } = open.game;
+  if (first === 'out') return interaction.editReply(whoIsOut(id, await Promise.all(teams.map(team => named(guild, team))), await isMod(user.id)));
+  const names = await named(guild, teams[first ? 1 : 0]);
+  return interaction.editReply(first ? whoLeavesTwo(id, first, names) : whoLeavesOne(id, names));
 }
 
-const openSwap = (id, out) => {
-  const swap = swaps.get(id);
-  if (!swap || continued.has(id)) return null;
-  const over = out === EXTRA ? extraOver(swap.game.teams.flat(), swap.posted, Date.now()) : swapOver(swap.posted, Date.now());
-  return over ? null : swap;
-};
+async function takePlace(interaction) {
+  const { message, user, guild } = interaction;
+  const open = await openGame(interaction);
+  if (!open) return;
+  const { teams } = open.game;
+  if (teams.flat().includes(user.id)) return interaction.reply(quiet("You're already in this game. The person who wants to join has to press this."));
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral }); // looking up 8 names can take longer than Discord's 3-second limit
+  return interaction.editReply(whoLeft(message.id, await Promise.all(teams.map(team => named(guild, team)))));
+}
 
-async function askForPlace(interaction) {
-  const { customId, user, channelId } = interaction;
-  const [, id, out] = customId.split(':');
-  const swap = openSwap(id, out);
-  if (!swap) return interaction.update({ content: SWAP_CLOSED, components: [] });
-  const before = swap.requests[user.id];
+const describe = (id, request, players) => (request.what ? changeRequest : swapRequest)(id, request, players);
+
+// Posts what someone asks for. asked says what it needs, for the person who asked.
+async function postRequest(interaction, id, wanted, asked) {
+  const { user, channelId } = interaction;
+  const open = stillOpen(id);
+  if (!open) return interaction.update({ content: SWAP_CLOSED, components: [] });
+  const before = open.requests[user.id];
   if (before && !before.message) return interaction.reply(quiet('Your last request is still being posted. Try again in a few seconds.'));
-  const request = { sub: user.id, out, yes: before?.out === out ? before.yes : [] };
-  swap.requests[user.id] = request;
+  const same = before?.out === wanted.out && before?.what === wanted.what;
+  const request = { ...wanted, yes: same ? before.yes : wanted.yes };
+  open.requests[user.id] = request;
   try {
     await interaction.deferUpdate();
-    const players = swap.game.teams.flat();
+    const players = open.game.teams.flat();
     const channel = await client.channels.fetch(channelId);
-    const content = swapRequest(id, request, players);
+    const content = describe(id, request, players);
     // One message per person, because editing it doesn't ping everyone again.
     if (before) await channel.messages.edit(before.message, content);
     request.message = before?.message ?? (await channel.send({ ...content, allowedMentions: { users: players } })).id;
   } catch (error) {
-    if (before) swap.requests[user.id] = before;
-    else delete swap.requests[user.id];
+    if (before) open.requests[user.id] = before;
+    else delete open.requests[user.id];
     throw error;
   }
+  return interaction.editReply({ content: `Your request is in the channel. ${asked}`, components: [] });
+}
+
+function askForPlace(interaction) {
+  const [, id, out] = interaction.customId.split(':');
   const who = out === EXTRA ? 'one of the players or a Scout mod confirms' : `<@${out}>, a Scout mod or 2 other players confirm`;
-  return interaction.editReply({ content: `Your request is in the channel. You're in once ${who}.`, components: [] });
+  return postRequest(interaction, id, { sub: interaction.user.id, out, yes: [] }, `You're in once ${who}.`);
+}
+
+async function askForChange(interaction) {
+  const { customId, user } = interaction;
+  const [, id, ...rest] = customId.split(':');
+  const what = rest.join(':');
+  const alone = changes.has(id) && await decidesAlone(user.id, id, what);
+  if (!alone || !stillOpen(id)) return postRequest(interaction, id, { by: user.id, what, yes: [user.id] }, 'It happens once more than half the players agree.');
+  const say = what === 'discard' ? 'Game discarded. Type /aoe4 to start a new one.' : `<@${whoGoesOut(what)}> is out. The new teams are in the channel.`;
+  return changeNow(interaction, id, what, { content: say, components: [] }, { by: user.id });
+}
+
+// Leaves one line of the teams and of every other request about them.
+const closeGame = (channelId, id, line, request) => Promise.all([
+  editPost({ channel: channelId }, id, line),
+  ...Object.values(changes.get(id).requests).filter(r => r !== request && r.message)
+    .map(r => editPost({ channel: channelId }, r.message, swapClosed()).catch(console.error)),
+]);
+
+function discardGame(channelId, id, line, request) {
+  const made = madeFor(id, changes.get(id).game.map);
+  if (made) Object.assign(state, forget(state, made));
+  save();
+  return closeGame(channelId, id, line, request);
+}
+
+// Posts the new teams. request is what people agreed to, or nothing if someone decided alone. asked and old are what is left of the message with the button and of the old teams.
+async function postChange(interaction, id, request, { teams, note, newTeams, asked, old }) {
+  const { channelId } = interaction;
+  const { game } = changes.get(id);
+  continued.add(id); // before the first await, so two requests can't both change the teams
+  let next;
+  try {
+    await interaction.deferUpdate();
+    next = await postTeams(channelId, { ...game, teams, note }, newTeams ? 'change' : 'changed');
+  } catch (error) {
+    continued.delete(id); // the old teams are still there, so let people press it again
+    request?.yes.pop();
+    throw error;
+  }
+  // Accounts are matched to players using the teams that were played, so replaced teams have to go.
+  const made = madeFor(id, game.map);
+  if (made) Object.assign(made, { id: next, teams: withoutUnrated(teams) });
+  save();
+  await interaction.editReply(asked);
+  return closeGame(channelId, id, old, request);
+}
+
+// by: who decided it alone.
+function changeNow(interaction, id, what, asked, { request, by }) {
+  const { game, newTeams } = changes.get(id);
+  const old = changeDone(game, what, by);
+  if (what === 'discard') {
+    continued.add(id);
+    return Promise.all([interaction.update(asked), discardGame(interaction.channelId, id, old, request)]);
+  }
+  const ratings = ratingsNow();
+  const teams = what === 'new' ? splitTeams(game.teams.flat(), ratings, game.teams, true)
+    : whoGoesOut(what) ? swapTeams(game.teams, ratings, whoGoesOut(what))
+    : trade(game.teams, ...what.split(':'));
+  return postChange(interaction, id, request, {
+    teams, asked, old, note: changeNote(what, isRated(teams.flat(), ratings), by), newTeams: newTeams && what !== 'new',
+  });
+}
+
+async function agreeToChange(interaction) {
+  const { customId, user } = interaction;
+  const [, id, by, ...rest] = customId.split(':');
+  const what = rest.join(':');
+  const alone = changes.has(id) && await decidesAlone(user.id, id, what);
+  const open = stillOpen(id);
+  if (!open || state.blocked.includes(by)) return interaction.update(swapClosed());
+  const request = open.requests[by], players = open.game.teams.flat();
+  if (request?.what !== what) return interaction.reply(quiet('This request has just changed. Check what it says, then agree again.'));
+  const { say, pass } = agree(request, players, user.id, alone);
+  if (say) return interaction.reply(quiet(say));
+  if (!pass) return interaction.update(changeRequest(id, request, players));
+  return changeNow(interaction, id, what, changeAgreed(request), { request, by: alone ? user.id : undefined });
 }
 
 async function confirmPlace(interaction) {
-  const { customId, user, channelId } = interaction;
+  const { customId, user } = interaction;
   const [, id, sub, out] = customId.split(':');
   const mod = await isMod(user.id);
-  const swap = openSwap(id, out);
-  if (!swap || state.blocked.includes(sub)) return interaction.update(swapClosed());
-  const { game, votable, requests } = swap;
+  const open = stillOpen(id);
+  if (!open || state.blocked.includes(sub)) return interaction.update(swapClosed());
+  const { game, newTeams, requests } = open;
   const request = requests[sub];
   if (request?.out !== out) return interaction.reply(quiet('This request has just changed. Check who is being replaced, then confirm again.'));
   const players = game.teams.flat();
@@ -308,20 +407,11 @@ async function confirmPlace(interaction) {
   if (answer.say) return interaction.reply(quiet(answer.say));
   if (!answer.swap) return interaction.update(swapRequest(id, request, players));
 
-  continued.add(id);
   const ratings = ratingsNow();
   const teams = swapTeams(game.teams, ratings, out, sub);
-  try {
-    await interaction.deferUpdate();
-    await postTeams(channelId, { ...game, teams, note: swapNote(sub, out, isRated(teams.flat(), ratings)) }, votable ? 0 : undefined);
-  } catch (error) {
-    continued.delete(id); // the old teams are still there, so let people press it again
-    request.yes.pop();
-    throw error;
-  }
-  saveNewTeams(game.map, teams);
-  await interaction.editReply(swapConfirmed(request));
-  return editPost({ channel: channelId }, id, swapDone(game, sub, out));
+  return postChange(interaction, id, request, {
+    teams, newTeams, note: swapNote(sub, out, isRated(teams.flat(), ratings)), asked: swapConfirmed(request), old: swapDone(game, sub, out),
+  });
 }
 
 async function setSkill(interaction) {
@@ -420,10 +510,13 @@ async function press(interaction) {
   if (customId.startsWith('host:')) return hostPress(interaction);
   if (customId.startsWith('remove:')) return removePress(interaction);
   if (customId.startsWith('left:')) return askForPlace(interaction);
+  if (customId.startsWith('pick:')) return pickPlayer(interaction);
+  if (customId.startsWith('ask:')) return askForChange(interaction);
   // Messages from before this layout can't be updated anymore.
   if (!message.flags.has(MessageFlags.IsComponentsV2)) return interaction.reply(quiet(GONE));
   if (customId.startsWith('again:')) return playAgain(interaction);
-  if (customId.startsWith('teams:')) return newTeams(interaction);
+  if (/^(change|changed|teams):/.test(customId)) return changeGame(interaction); // teams: is the vote button on older messages
+  if (customId.startsWith('agree:')) return agreeToChange(interaction);
   if (customId.startsWith('swap:')) return takePlace(interaction);
   if (customId.startsWith('confirm:')) return confirmPlace(interaction);
   if (customId.startsWith('join:')) return joinFromCall(interaction);
@@ -554,14 +647,16 @@ async function closePost(id) {
   // Removed before the first await, so a click and the countdown can't both close it.
   delete state.posts[id];
   state.recent = restMap(state.recent, map.name);
-  state.made = [...state.made, { at: Date.now(), map: map.name, teams: withoutUnrated(teams) }].slice(-200);
+  const made = { at: Date.now(), map: map.name, teams: withoutUnrated(teams), host: post.starter };
+  state.made = [...state.made, made].slice(-200);
   save();
   console.log(`${teams.map(team => team.length).join('v')} on ${map.name}`);
 
   await Promise.all([editPost(post, id, lobbyClosed()).catch(console.error), updateCall(post, id)]);
   // A new message, because Discord doesn't ping people when a message is edited.
   const note = isRated(post.players, ratings) && 'Balanced teams';
-  await postTeams(post.channel, { map, why: why(post, map), teams, note }, 0);
+  made.id = await postTeams(post.channel, { map, why: why(post, map), teams, note });
+  save();
 }
 
 // Discord only shows icons that belong to the bot, so the first start uploads them. Messages work without icons too.

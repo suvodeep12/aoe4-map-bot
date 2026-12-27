@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ComponentType } from 'discord.js';
 import {
-  callMessage, hostControls, howPicked, icons, lobby, ratingList, readResult, result, swapDone, swapNote, swapRequest, teamsChanged, whoGoes, whoLeft,
+  callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, hostControls, howPicked, icons, lobby, ratingList, readResult, result,
+  swapDone, swapNote, swapRequest, whoGoes, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft,
 } from './messages.js';
 import { EXTRA } from './game.js';
 import { iconFile, resultPicture, voteCards } from './pictures.js';
@@ -46,12 +47,19 @@ test('the longest messages stay within the limits of Discord', () => {
   checkLimits(callMessage(id(9), open));
   checkLimits(hostControls(open, id(9), undefined, true));
   checkLimits(whoGoes(id(9), eight.map(p => ({ id: p, name: 'x'.repeat(32) }))));
-  checkLimits(result({ size: 4, map: { name: 'x'.repeat(80) }, why: 'Why', teams: [eight.slice(0, 4), eight.slice(4)], note: 'Note' }, 4));
+  checkLimits(result({ size: 4, map: { name: 'x'.repeat(80) }, why: 'Why', teams: [eight.slice(0, 4), eight.slice(4)], note: 'Note' }));
   checkLimits(swapRequest(id(9), { sub: id(8), out: id(0), yes: [id(1)] }, eight));
   checkLimits(whoLeft(id(9), [eight.slice(0, 4), eight.slice(4)].map(team => team.map(p => ({ id: p, name: 'x'.repeat(32) })))));
-  checkLimits(result({ size: 4, map: { name: 'x'.repeat(80) }, why: 'Why', teams: [eight.slice(0, 3), eight.slice(3)], note: 'Note' }, 4));
-  checkLimits(whoLeft(id(9), [eight.slice(0, 3), eight.slice(3, 7)].map(team => team.map(p => ({ id: p, name: 'x'.repeat(32) }))), true));
+  checkLimits(result({ size: 4, map: { name: 'x'.repeat(80) }, why: 'Why', teams: [eight.slice(0, 3), eight.slice(3)], note: 'Note' }));
+  checkLimits(whoLeft(id(9), [eight.slice(0, 3), eight.slice(3, 7)].map(team => team.map(p => ({ id: p, name: 'x'.repeat(32) })))));
   checkLimits(swapRequest(id(9), { sub: id(8), out: EXTRA, yes: [] }, eight.slice(0, 7)));
+  const five = eight.slice(0, 5).map(p => ({ id: p, name: 'x'.repeat(32) }));
+  checkLimits(changeChoice(id(9), { swap: true, newTeams: true, remove: true, alone: true, mod: true }));
+  checkLimits(whoIsOut(id(9), [eight.slice(0, 5), eight.slice(5)].map(team => team.map(p => ({ id: p, name: 'x'.repeat(32) })))));
+  checkLimits(changeRequest(id(9), { by: id(0), what: `out:${id(5)}`, yes: [id(0)] }, eight));
+  checkLimits(whoLeavesOne(id(9), five));
+  checkLimits(whoLeavesTwo(id(9), id(7), five));
+  checkLimits(changeRequest(id(9), { by: id(0), what: `${id(0)}:${id(5)}`, yes: [id(0)] }, eight));
   checkLimits(whoLeft(id(9), [eight.slice(0, 3), eight.slice(3)].map(team => team.map(p => ({ id: p, name: 'x'.repeat(32) })))));
   const player = (_, i) => ({ id: id(i), rating: i % 2 ? 5 : null, level: 'Far stronger, like 3 average players', names: ['A long name in the game', 'Another'] });
   const noLevel = Array.from({ length: 50 }, () => ({ name: '*'.repeat(32) }));
@@ -62,16 +70,16 @@ const buttons = message => message.components[0].components.flatMap(c => c.compo
 
 test('a result message can be read back', () => {
   const game = { size: 3, map: maps[0], why: 'Won with 4 of 6 votes', teams: [eight.slice(0, 3), eight.slice(3, 6)], note: 'Balanced teams' };
-  assert.deepEqual(readResult({ customId: `again:3:${maps[0].name}`, message: result(game, 0) }, maps), game);
+  assert.deepEqual(readResult({ customId: `again:3:${maps[0].name}`, message: result(game) }, maps), game);
 });
 
 test('every message about a game shows the real team sizes, and it can still be read back', () => {
   const game = { size: 4, map: maps[0], why: 'Won with 5 of 8 votes', teams: [eight.slice(0, 3), eight.slice(3)], note: 'Balanced teams' };
-  for (const message of [result(game, 0), teamsChanged(game), swapDone(game, id(8), id(0))]) {
+  for (const message of [result(game), changeDone(game, 'new'), changeDone(game, 'discard', id(0)), changeDone(game, `out:${id(0)}`, id(1)), swapDone(game, id(8), id(0))]) {
     assert.match(JSON.stringify(message), new RegExp(`3v5 on ${maps[0].name}`));
     assert.doesNotMatch(JSON.stringify(message), /4v4/);
   }
-  assert.deepEqual(readResult({ customId: `again:4:${maps[0].name}`, message: result(game, 0) }, maps), game);
+  assert.deepEqual(readResult({ customId: `again:4:${maps[0].name}`, message: result(game) }, maps), game);
 });
 
 test('the rating list says who has no level yet, 10 at a time', () => {
@@ -110,25 +118,69 @@ test('a lobby says who removed a player, until that player is back', () => {
   assert.doesNotMatch(JSON.stringify(lobby({ ...post, players: eight }, [])), /removed/);
 });
 
-test('the swap button goes when it no longer works', () => {
+test('the buttons go when they no longer work', () => {
   const labels = (...args) => buttons(result({ map: maps[0], why: 'Why', teams: [eight.slice(0, 4), eight.slice(4)] }, ...args));
-  assert.deepEqual(labels(0), ['Next game', 'Vote for new teams · 0 of 5', "Take someone's place"]);
-  assert.deepEqual(labels(), ['Next game', "Take someone's place"]);
-  assert.deepEqual(labels(undefined, false), ['Next game']);
-  assert.deepEqual(labels(null), []);
+  assert.deepEqual(labels(), ['Next game', 'Change or discard', "Take someone's place"]);
+  assert.deepEqual(labels('changed'), labels());
+  assert.deepEqual(labels('over'), ['Next game']);
+  assert.deepEqual(labels('gone'), []);
 });
 
 test('a friend can join a game as an extra player while there is room', () => {
   const five = { map: maps[0], why: 'Why', teams: [eight.slice(0, 2), eight.slice(2, 5)] };
-  assert.deepEqual(buttons(result(five, 0)), ['Next game', 'Vote for new teams · 0 of 3', 'Join this game']);
+  assert.deepEqual(buttons(result(five)), ['Next game', 'Change or discard', 'Join this game']);
   const names = five.teams.map(team => team.map(p => ({ id: p, name: p })));
-  assert.deepEqual(whoLeft(id(9), names, true).components.at(-1).components.map(b => [b.custom_id, b.label]), [[`left:${id(9)}:${EXTRA}`, 'Join as an extra player']]);
-  assert.equal(whoLeft(id(9), names, false).components.length, 2);
-  assert.match(whoLeft(id(9), names, false).content, /first 10 minutes/);
+  assert.deepEqual(whoLeft(id(9), names).components.at(-1).components.map(b => [b.custom_id, b.label]), [[`left:${id(9)}:${EXTRA}`, 'Join as an extra player']]);
+  const full = [eight.slice(0, 4), eight.slice(4)].map(team => team.map(p => ({ id: p, name: p })));
+  assert.equal(whoLeft(id(9), full).components.length, 2, 'no room for a ninth');
   const request = JSON.stringify(swapRequest(id(9), { sub: id(8), out: EXTRA, yes: [] }, eight.slice(0, 5)));
   assert.match(request, /Confirm · 0 of 1/);
   assert.doesNotMatch(request, /<@extra>/);
   for (const message of [swapNote(id(8), EXTRA, true), JSON.stringify(swapDone(five, id(8), EXTRA))]) assert.match(message, new RegExp(`<@${id(8)}> joined`));
+});
+
+test('people only see the changes they can ask for', () => {
+  const choice = can => { const { content, components: [{ components }] } = changeChoice(id(9), can); return [content, ...components.map(b => b.label)].join(' | '); };
+  const player = { swap: true, newTeams: true, remove: true };
+  assert.equal(choice(player), '**What do you want to do?** More than half the players have to agree. | Swap two players | New teams from Scout | Remove a player | Discard game');
+  assert.match(choice({ ...player, newTeams: false, alone: true }), /agree. You can discard the game alone. \| Swap two players \| Remove a player \| Discard game$/);
+  assert.match(choice({ ...player, alone: true, mod: true }), /agree. You can remove a player or discard the game alone. \| Swap/);
+  assert.equal(choice({ remove: true, alone: true, mod: true }), '**What do you want to do?** You can remove a player or discard the game alone. | Remove a player | Discard game');
+  assert.equal(choice({ alone: true, mod: true }), '**Discard this game?** Scout forgets these teams. | Discard game');
+});
+
+test('a request says what changes, and what it leaves behind', () => {
+  const [a, b, c] = eight, what = `${a}:${b}`;
+  const game = { map: maps[0], why: 'Why', teams: [[a, c], [b, eight[3]]] };
+  const first = whoLeavesOne(id(9), [{ id: a, name: 'Ana' }]).components[0].components[0].custom_id;
+  assert.equal(first, `pick:${id(9)}:${a}`);
+  assert.equal(whoLeavesTwo(id(9), a, [{ id: b, name: 'Ben' }]).components[0].components[0].custom_id, `ask:${id(9)}:${what}`);
+  const request = JSON.stringify(changeRequest(id(9), { by: c, what, yes: [c] }, game.teams.flat()));
+  assert.match(request, new RegExp(`<@${c}> wants to swap <@${a}> and <@${b}>`));
+  assert.match(request, /3 of the 4 players have to agree/);
+  assert.match(request, /Agree · 1 of 3/);
+  assert.match(JSON.stringify(changeDone(game, what)), new RegExp(`2v2 on ${maps[0].name} · <@${a}> and <@${b}> swapped by group vote, see below`));
+  assert.match(JSON.stringify(changeDone(game, 'discard')), /discarded by group vote"/);
+  assert.match(JSON.stringify(changeAgreed({ what: 'new', yes: [a] })), /Teams changed · agreed by/);
+  assert.deepEqual(['new', what].map(w => changeNote(w, true)), ['Balanced teams, changed by group vote', `<@${a}> and <@${b}> swapped by group vote`], 'Scout cannot promise that a swap is balanced');
+  assert.equal(changeNote('new', false), 'Teams changed by group vote');
+});
+
+test('removing a player says who is out and who decided it', () => {
+  const [a, b, c] = eight, what = `out:${a}`, game = { map: maps[0], why: 'Why', teams: [[a, c], [b]] };
+  const rows = whoIsOut(id(9), [[{ id: a, name: 'Ana' }], [{ id: b, name: 'Ben' }]]);
+  assert.deepEqual(rows.components.flatMap(r => r.components.map(p => p.custom_id)), [`ask:${id(9)}:${what}`, `ask:${id(9)}:out:${b}`]);
+  assert.match(rows.content, /remove yourself without a vote/);
+  assert.doesNotMatch(whoIsOut(id(9), [[], []], true).content, /vote/, 'mods never need one');
+  const request = JSON.stringify(changeRequest(id(9), { by: b, what, yes: [b] }, game.teams.flat()));
+  assert.match(request, new RegExp(`<@${b}> wants to remove <@${a}>\\*\\*`));
+  assert.match(request, new RegExp(`2 of the 3 players have to agree, or just <@${a}> or a Scout mod\\.`));
+  assert.match(JSON.stringify(changeRequest(id(9), { by: b, what: 'discard', yes: [b] }, eight)), /agree, or just the host or a Scout mod\./);
+  assert.equal(changeNote(what, true), `Balanced teams · <@${a}> removed by group vote`);
+  assert.equal(changeNote(what, false, b), `<@${a}> removed by <@${b}>`);
+  assert.equal(changeNote(what, false, a), `<@${a}> left`);
+  assert.match(JSON.stringify(changeDone(game, what, b)), new RegExp(`2v1 on ${maps[0].name} · <@${a}> removed by <@${b}>, see below`));
+  assert.match(JSON.stringify(changeDone(game, 'discard', b)), new RegExp(`discarded by <@${b}>"`));
 });
 
 test('a lobby says who starts it, how much room is left and who else played last time', () => {

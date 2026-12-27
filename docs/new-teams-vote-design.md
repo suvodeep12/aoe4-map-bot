@@ -1,6 +1,6 @@
 # New teams by group vote: short design
 
-2026-12-27. Status: approved and built. Builds on [balanced teams](balanced-teams-design.md).
+2026-12-27. Status: approved and built. Changed later by [swap and discard](change-teams-design.md): the vote is now one of the choices under "Change or discard", and works for 20 minutes. Builds on [balanced teams](balanced-teams-design.md).
 
 "Decided" marks what you chose. "Proposed" marks a call I made that you can change.
 
