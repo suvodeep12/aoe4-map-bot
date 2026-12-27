@@ -119,7 +119,7 @@ A result shows the picture first. Then come the size and map, how the vote went,
 
 On a phone the order stays the same. Discord wraps the text and buttons. The three maps stay side by side.
 
-Discord allows 40 parts and 4,000 characters per message, and 5 buttons in a row. `messages.test.js` checks the first two with very long content. It does not count buttons in a row, but the code never puts more than 3 in one.
+Discord allows 40 parts and 4,000 characters per message, and 5 buttons in a row. `messages.test.js` checks all three, with very long content.
 
 ## Elevation & Depth
 
@@ -139,10 +139,10 @@ They are Discord's buttons. Scout only picks the style, words and icon.
 
 - **Green:** Join, with a helmet.
 - **Discord's main colour:** "Next game, same players" with crossed swords, and "Add my voice channel".
-- **Grey:** Vote, Leave, Start now, "Vote for new teams" with its count, and Host controls with a crown.
+- **Grey:** Vote, Leave, Start now, "Vote for new teams" with its count, "Take someone's place", Confirm with its count, one button per player when choosing who left, and Host controls with a crown.
 - **Discord's red:** only Cancel game. Only the host sees it. This is Discord's warning colour, not Team 2.
 
-A button that no longer works is taken away when the message updates. Join goes when the game is full. "Vote for new teams" is not there for 4 players or fewer.
+A button that no longer works is taken away when the message updates. Join goes when the game is full. "Vote for new teams" is not there for 4 players or fewer. "Take someone's place" goes when someone presses it more than 20 minutes after the teams were posted.
 
 ### Vote picture
 Three cards joined into one picture (1200 x 472). Each map is shown at 394 x 394 with its name below. All three get the same space. The file is saved with 256 shared colours, so some map shades can differ slightly from the original. The result picture keeps full colour.
@@ -157,7 +157,10 @@ The picture shows white crossed swords and no name. The message still says the n
 `host`, `next_game`, `seat_open`, `seat_taken`, `team_1`, `team_2` and `vote`. Every message still works if they do not load.
 
 ### Finished messages
-A closed or cancelled lobby shrinks to one small line, without its picture. So does a result whose teams were changed.
+A closed or cancelled lobby shrinks to one small line, without its picture. So does a result whose teams were changed, and a swap request that was confirmed or has closed.
+
+### Swap request
+A card of its own, because it has to ping the players. It says who wants whose place and who can confirm, with one Confirm button.
 
 ### Private replies
 Errors and hints are short plain text that only one person sees. `/skill` shows ratings on a card that only the owner sees.

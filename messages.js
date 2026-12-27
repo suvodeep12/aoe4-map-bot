@@ -1,6 +1,6 @@
 // Everything Scout says in Discord. These functions only describe messages, bot.js sends them.
 import { ButtonStyle, ComponentType, MessageFlags } from 'discord.js';
-import { countVotes, isFull, votesNeeded } from './game.js';
+import { confirmsNeeded, countVotes, isFull, votesNeeded } from './game.js';
 import { resultPicture, voteCards } from './pictures.js';
 
 // Discord's id for each icon in art/icons, filled in by bot.js. Until then every message works without icons.
@@ -91,10 +91,11 @@ export const resultFiles = map => [{ attachment: resultPicture(map), name: 'map.
 const BUTTONS = {
   again: (size, map) => button(`again:${size}:${map.name}`, 'Next game, same players', ButtonStyle.Primary, 'next_game'),
   teams: (size, map, votes, needed) => button(`teams:${size}:${map.name}`, `Vote for new teams · ${votes} of ${needed}`),
+  swap: (size, map) => button(`swap:${size}:${map.name}`, "Take someone's place"),
 };
 
-// votes: how many players want new teams. Leave it out when the teams are final, and use null when the next game has started.
-export function result({ size, map, why, teams, note }, votes) {
+// votes: how many players want new teams. Leave it out when the vote is over, and use null when the next game has started.
+export function result({ size, map, why, teams, note }, votes, canSwap = true) {
   const players = teams.flat();
   return card([
     picture('map.webp', `${map.name}, with Team 1's blue shield on the left and Team 2's red shield on the right`),
@@ -106,12 +107,35 @@ export function result({ size, map, why, teams, note }, votes) {
       BUTTONS.again(size, map),
       // With 4 players there are only 3 splits, and the other two are clearly less fair.
       votes !== undefined && players.length > 4 && BUTTONS.teams(size, map, votes, votesNeeded(players)),
+      canSwap && BUTTONS.swap(size, map),
     ]),
   ]);
 }
 
 export const why = (post, map) => facts([howPicked(post, map), length(map, post.size)]);
 export const teamsChanged = (size, map) => done(`${size}v${size} on ${map.name} · teams changed by group vote, see below`);
+
+// Only the person who wants to play sees this. id is the result message, and teams hold each player's id and name.
+export const whoLeft = (id, teams) => ({
+  content: "**Who can't play?** If the swap is confirmed, you take their place.",
+  components: teams.map(team => row(team.map(p => button(`left:${id}:${p.id}`, p.name)))),
+});
+
+export function swapRequest(id, { sub, out, yes }, players) {
+  const needed = confirmsNeeded(players);
+  return card([
+    text(`**<@${sub}> wants to take <@${out}>'s place**`),
+    small(`<@${out}> can confirm alone. If they've gone, ${needed} of these players can: ${mention(players.filter(p => p !== out))}`),
+    row([button(`confirm:${id}:${sub}:${out}`, `Confirm · ${yes.length} of ${needed}`)]),
+  ]);
+}
+
+const swapped = (sub, out) => `<@${sub}> plays instead of <@${out}>`;
+export const swapNote = (sub, out, balanced) => facts([balanced && 'Balanced teams', swapped(sub, out)]);
+export const swapDone = ({ size, map }, sub, out) => done(`${size}v${size} on ${map.name} · ${swapped(sub, out)}, new teams below`);
+export const swapConfirmed = ({ sub, out, yes }) => done(`${swapped(sub, out)} · confirmed by ${mention(yes)}`);
+export const SWAP_CLOSED = 'This request has closed. Press "Take someone\'s place" under the newest teams to ask again.';
+export const swapClosed = () => done(SWAP_CLOSED);
 
 // The other way around: what a result message says, so Scout doesn't have to remember every one it posted.
 export function readResult({ customId, message }, maps) {

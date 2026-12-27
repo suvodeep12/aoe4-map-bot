@@ -7,6 +7,7 @@ Type `/aoe4` and pick 2v2, 3v3 or 4v4. Players join and vote on 3 land maps whil
 - **Host controls** are private, and only work for the person who typed `/aoe4`. **Add my voice channel** adds everyone in their voice channel in one press. They can also start early or cancel.
 - **Next game, same players** starts another round without anyone joining again.
 - **Vote for new teams** changes the teams once, if more than half the players press it within 10 minutes. It isn't there with 4 players or fewer, because the other possible teams are clearly less fair.
+- **Take someone's place** is for when a player drops out after the teams are posted. The new player presses it and picks who they replace. The swap happens once that player confirms, or 2 others in the game do. The map stays, the teams are balanced again, and as few people as possible change sides. It works for 20 minutes after the teams are posted.
 - The 10 maps you played most recently are never offered.
 - Teams are random until the bot knows how strong people are (see below). After that they're close in strength, and people get new teammates each game.
 

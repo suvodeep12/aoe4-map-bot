@@ -77,4 +77,4 @@ Scout doesn't always pick the very closest teams, because it also mixes up teamm
 
 ## Not in this version
 
-- Replacing someone who leaves after the teams are posted. Today: press "Next game, same players", they press Leave, and someone else presses Join.
+- Replacing someone who leaves after the teams are posted. Built later: see [substitutes](substitutes-design.md).

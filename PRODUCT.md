@@ -26,7 +26,7 @@ Scout learns how strong everyone is from the group's own past custom games, so t
 
 ## Operating Context
 
-`/aoe4` posts a lobby. People join and vote while it fills, and voting also joins. The vote closes 30 seconds after the last player joins, or once everyone has voted. A second message then pings all players with the map and two teams. "Next game, same players" starts the next round.
+`/aoe4` posts a lobby. People join and vote while it fills, and voting also joins. The vote closes 30 seconds after the last player joins, or once everyone has voted. A second message then pings all players with the map and two teams. "Next game, same players" starts the next round. If someone drops out after the teams are posted, a new player can take their place once the group confirms, and the map stays.
 
 ## Capabilities and Constraints
 

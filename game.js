@@ -3,6 +3,7 @@ import { total } from './ratings.js';
 export const RESTING_MAPS = 10;
 const VOTE_MS = 30_000;
 const TEAMS_FINAL_MS = 10 * 60_000; // by then the game has probably started
+const SWAP_MS = 20 * 60_000; // the shortest map usually takes 21 minutes, so after this it could be the next game
 const CLOSE_ENOUGH = 1; // points above the closest split, so the same players don't always get the same teams
 
 function shuffle(list) {
@@ -43,8 +44,8 @@ const sharedPairs = (team, before) => before.reduce((sum, old) => {
   return sum + same * (same - 1) / 2;
 }, 0);
 
-// before: the last game's teams, so the same people don't keep playing together. rejected: never return those teams.
-export function splitTeams(players, ratings = {}, before = [], rejected = false) {
+// Every split that is about as close as the closest one, in random order. allowed: leaves out splits that must not come back.
+function closeSplits(players, ratings, allowed = () => true) {
   const mixed = shuffle(players);
   const half = Math.ceil(mixed.length / 2);
   const splits = [];
@@ -53,13 +54,26 @@ export function splitTeams(players, ratings = {}, before = [], rejected = false)
     const one = mixed.filter((_, i) => bits >> i & 1);
     if (one.length !== half) continue;
     const two = mixed.filter(p => !one.includes(p));
-    if (rejected && [one, two].every(team => before.some(old => team.every(p => old.includes(p))))) continue;
+    if (!allowed([one, two])) continue;
     splits.push({ teams: [one, two], gap: Math.abs(total(one, ratings) - total(two, ratings)) });
   }
   const closest = Math.min(...splits.map(s => s.gap));
-  const close = shuffle(splits.filter(s => s.gap <= closest + CLOSE_ENOUGH));
-  const repeats = split => sharedPairs(split.teams[0], before) + sharedPairs(split.teams[1], before);
-  return close.reduce((best, s) => (repeats(s) < repeats(best) ? s : best)).teams;
+  return shuffle(splits.filter(s => s.gap <= closest + CLOSE_ENOUGH)).map(s => s.teams);
+}
+
+const fewest = (list, count) => list.reduce((best, item) => (count(item) < count(best) ? item : best));
+
+// before: the last game's teams, so the same people don't keep playing together. rejected: never return those teams.
+export function splitTeams(players, ratings = {}, before = [], rejected = false) {
+  const isBefore = teams => teams.every(team => before.some(old => team.every(p => old.includes(p))));
+  const close = closeSplits(players, ratings, teams => !(rejected && isBefore(teams)));
+  return fewest(close, ([one, two]) => sharedPairs(one, before) + sharedPairs(two, before));
+}
+
+// Puts sub in the place of out, and moves as few of the others as close teams allow. They may already be sitting in the game's lobby.
+export function swapTeams(teams, ratings, out, sub) {
+  const close = closeSplits(teams.flat().map(p => (p === out ? sub : p)), ratings);
+  return fewest(close, split => split.flatMap((team, i) => team.filter(p => teams[1 - i].includes(p))).length);
 }
 
 export const onlyHost = post => `Only the host, <@${post.starter}>, can do that.`;
@@ -104,6 +118,17 @@ export function voteNewTeams(players, voters, user, posted, now) {
   if (voters.size >= votesNeeded(players)) return { say: 'New teams are already on the way.' };
   voters.add(user);
   return { change: voters.size >= votesNeeded(players) };
+}
+
+export const swapOver = (posted, now) => now - posted > SWAP_MS;
+export const confirmsNeeded = players => Math.min(2, players.length - 1);
+
+// Counts one confirmation for a swap and adds it to the request. Returns { say } to refuse it, or whether the swap goes ahead.
+export function confirmSwap(request, players, user) {
+  if (!players.includes(user)) return { say: 'Only players from this game can confirm.' };
+  if (request.yes.includes(user)) return { say: 'You already confirmed. One more player has to.' };
+  request.yes.push(user);
+  return { swap: user === request.out || request.yes.length >= confirmsNeeded(players) };
 }
 
 // Adds everyone from the starter's voice channel in one press.

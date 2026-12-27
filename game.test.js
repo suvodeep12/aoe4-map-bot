@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { act, countVotes, drawMaps, isFull, joinAll, newPost, pickWinner, restMap, splitTeams, voteNewTeams, RESTING_MAPS } from './game.js';
-import { isRated } from './ratings.js';
+import {
+  act, confirmSwap, countVotes, drawMaps, isFull, joinAll, newPost, pickWinner, restMap, splitTeams, swapOver, swapTeams, voteNewTeams, RESTING_MAPS,
+} from './game.js';
+import { isRated, total } from './ratings.js';
 
 const maps = JSON.parse(readFileSync(new URL('maps.json', import.meta.url)));
 const post = (size = 2) => newPost('a', size, maps.slice(0, 3), 'channel');
@@ -175,4 +177,41 @@ test('nobody votes twice, outsiders cannot vote, and the vote closes after 10 mi
   assert.ok(voteNewTeams([...'abcdef'], voters, 'b', 0, 600_001).final);
   assert.deepEqual(voters, new Set(['a']));
   assert.deepEqual(voteNewTeams([...'abcdef'], voters, 'b', 0, 600_000), { change: false });
+});
+
+test('a substitute gets close teams, and as few players as possible change sides', () => {
+  const old = [['a', 'b', 'c', 'd'], ['e', 'f', 'g', 'h']];
+  // Nobody is rated, so nobody has to move.
+  assert.deepEqual(swapTeams(old, {}, 'h', 'z').map(team => [...team].sort()), [['a', 'b', 'c', 'd'], ['e', 'f', 'g', 'z']]);
+  // z is strong and joins the stronger team, so z has to trade places with one player. More moves aren't needed.
+  const ratings = { z: 10, a: 3, e: 7 };
+  for (let game = 0; game < 50; game++) {
+    const teams = swapTeams(old, ratings, 'h', 'z');
+    assert.deepEqual(teams.flat().sort(), [...'abcdefgz']);
+    assert.ok(Math.abs(total(teams[0], ratings) - total(teams[1], ratings)) <= 2);
+    assert.equal(teams.flatMap((team, i) => team.filter(p => old[1 - i].includes(p))).length, 1);
+  }
+});
+
+test('a substitute can join teams of different sizes', () => {
+  const teams = swapTeams([['a', 'b', 'c'], ['d', 'e']], {}, 'a', 'z');
+  assert.deepEqual(teams.map(team => [...team].sort()), [['b', 'c', 'z'], ['d', 'e']]);
+});
+
+test('the replaced player confirms alone, otherwise it takes 2 others', () => {
+  const players = [...'abcd'];
+  const ask = () => ({ out: 'd', yes: [] });
+  assert.deepEqual(confirmSwap(ask(), players, 'd'), { swap: true });
+  const others = ask();
+  assert.deepEqual(confirmSwap(others, players, 'a'), { swap: false });
+  assert.ok(confirmSwap(others, players, 'a').say, 'one player must not count twice');
+  assert.ok(confirmSwap(others, players, 'z').say, 'the substitute and other outsiders must not count');
+  assert.deepEqual(others.yes, ['a']);
+  assert.deepEqual(confirmSwap(others, players, 'b'), { swap: true });
+  assert.deepEqual(confirmSwap({ out: 'b', yes: [] }, ['a', 'b'], 'a'), { swap: true }); // only one other player exists
+});
+
+test('players can be swapped for 20 minutes', () => {
+  assert.equal(swapOver(0, 1_200_000), false);
+  assert.equal(swapOver(0, 1_200_001), true);
 });
