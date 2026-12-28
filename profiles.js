@@ -1,5 +1,5 @@
 // Turns the group's past games into a title, six facts and a "Next up" line per person. Nothing here is saved.
-// It never tells a losing record, except against a rival who is one game ahead.
+// It never tells a losing record, except against a rival who is one game ahead. The private bad stat is in confessions.js.
 import { readGames } from './ratings.js';
 
 export const PROFILE_GAMES = 10;
@@ -66,7 +66,7 @@ const alike = (a, b) => (ALIKE[a.kind] ?? a.kind) === (ALIKE[b.kind] ?? b.kind);
 const aboutCiv = fact => ALIKE[fact.kind] === 'civ';
 const byScore = (a, b) => b.score - a.score;
 
-function tally(rows, keysOf) {
+export function tally(rows, keysOf) {
   const all = {};
   for (const row of rows) {
     for (const key of keysOf(row)) {
@@ -81,7 +81,7 @@ const wins = rows => rows.reduce((sum, r) => sum + r.won, 0);
 const most = (rows, keysOf) => tally(rows, keysOf)[0];
 
 // Every team game, once per person who played it, oldest first.
-function rowsPerPerson(history, accounts) {
+export function rowsPerPerson(history, accounts) {
   const people = {}, played = {}, dayOf = clock(history);
   const games = history.filter(g => g.teams.flat().length > 2).sort((a, b) => a.at - b.at);
   games.forEach((game, i) => {

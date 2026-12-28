@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { ComponentType } from 'discord.js';
+import { ComponentType, MessageFlags } from 'discord.js';
 import {
-  callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, hostControls, howPicked, icons, lobby, profileCard, ratingList, readResult, result, shareForm, shareStatus,
+  callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, hostControls, howPicked, icons, lobby, profileCard, ratingList, readConfession, readResult, result, shareForm, shareStatus,
   swapDone, swapNote, swapRequest, whoGoes, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft,
 } from './messages.js';
 import { EXTRA } from './game.js';
@@ -55,6 +55,15 @@ test('a profile fits in a message, with and without a Discord picture', () => {
   checkLimits(profileCard({ ...full, avatar: undefined }));
   assert.deepEqual(profileCard(full).allowedMentions, { parse: [] });
   assert.match(JSON.stringify(profileCard(full)), /\*\*1\*\* game · \*\*1234\*\* hours · \*\*25\*\* civs · \*\*99\*\* maps/);
+});
+
+test('a confession is private until its owner shows it, and then says exactly the same', () => {
+  const words = confessionWords({ title: 'x'.repeat(100), fact: 'y'.repeat(200), joke: 'z'.repeat(200) });
+  const own = confessionCard(words), after = confessionCard(words, true), open = confessed(id(0), words);
+  for (const m of [own, after, open]) { checkLimits(m); assert.deepEqual(m.allowedMentions, { parse: [] }); }
+  assert.ok(own.flags & MessageFlags.Ephemeral && after.flags & MessageFlags.Ephemeral && !(open.flags & MessageFlags.Ephemeral));
+  assert.equal(readConfession(own), words);
+  assert.ok(JSON.stringify(own).includes('"confess"') && !JSON.stringify([after, open]).includes('"confess"'));
 });
 
 test('the form of /share fits in Discord\'s private box, and its status never shows a link', () => {

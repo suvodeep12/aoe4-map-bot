@@ -62,7 +62,8 @@ Scout learns how strong everyone is from the group's own past custom games, so t
 3. The three maps get equal space, so the picture doesn't decide the vote.
 4. Never show or hint at ratings in the channel. Say "balanced teams", nothing more.
 5. If a picture or icon can't load, the words still say everything.
-6. A profile must never give anyone an excuse to be rude. No losing records (except a rival one game ahead), win rates or rankings.
+6. A profile must never give anyone an excuse to be rude. No losing records (except a rival one game ahead), win rates or rankings. A bad stat is only ever shown to the person it is about, and only they can make it public (owner, 2026-12-29).
+7. Stats and jokes are as creative as possible. A line that would fit any player or any game is not good enough (owner, 2026-12-29).
 
 ## Accessibility & Inclusion
 

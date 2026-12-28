@@ -245,6 +245,19 @@ export function profileCard({ name, avatar, banner, title, reason, numbers, show
   ]);
 }
 
+// A confession starts out private. The public one copies its words, so everyone sees exactly what that person agreed to.
+export const confessionWords = ({ title, fact, joke }) => `## ${title}\n${fact}\n${joke}`;
+export const readConfession = message => message.components[0].components.find(c => c.content?.startsWith('## ')).content;
+export const confessionCard = (words, shown) => ({
+  ...card([
+    small(shown ? 'Everyone can see this now.' : 'Just between you and Scout'),
+    text(words),
+    !shown && row([{ type: ComponentType.Button, customId: 'confess', label: 'Confess to everyone', style: ButtonStyle.Secondary }]),
+  ]),
+  flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,
+});
+export const confessed = (id, words) => card([small(`<@${id}> confessed`), text(words)]);
+
 // The private box that /share opens.
 export const shareForm = () => ({
   customId: 'share',

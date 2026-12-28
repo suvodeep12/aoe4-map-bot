@@ -241,6 +241,25 @@ How they are made:
 
 **Scout's avatar** becomes the steel helmet in moonlight ([picture](player-profiles/avatar.webp)), without blue and red. The seat pictures in the lobby use the old helmet shape, so they are redrawn with it. The bot uploads those by name, so the new ones need new names.
 
+## Confessions
+
+Whoever opens their own profile also gets a bad stat, as a private message below it: a nickname, the facts and a joke. **Confess to everyone** posts the same words in the channel. Someone who looks up another person never gets it, and sees no hint that it exists.
+
+```
+Just between you and Scout
+Haunted by the Samurai
+Lost 22 of 26 games against Japanese.
+The samurai bowed first, which somehow made it worse.
+[ Confess to everyone ]
+```
+
+- **What it looks for:** 25 kinds of bad records, in `confessions.js`. For example the civ that keeps winning against them, "just one more" games that end the night on a loss, or hours of losing counted in Lord of the Rings trilogies.
+- **Which one:** one of their three worst, scored by luck like the facts. It moves on after every game, so it doesn't get old.
+- **Jokes** are about the game and the person's own record. Never about a teammate, a people or a country. That's why it says "Haunted by the Samurai" and not "by the Japanese".
+- **Every civ has two jokes:** one for losing with it and one for losing to it. A new civ gets a general one until it has its own.
+- **Never lost?** "Suspiciously Perfect".
+- **Only with a linked account,** because otherwise Scout can't know that it's you.
+
 ## Friends' games: `/share`
 
 Your friends are willing to share their AoE4 World link. It adds custom games they played without you, and shows which account is theirs.

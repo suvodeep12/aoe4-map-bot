@@ -23,6 +23,7 @@ Type `/profile` to see someone's title, their numbers, six fun facts about their
 - **player** is for someone in your Discord server. This works once their AoE4 account is linked (see `/skill` below). **name** works for everyone else: start typing and pick their name in AoE4.
 - The signature civ is the one they played a lot in their last 50 team games while others rarely did. Someone who plays a bit of everything gets their most played civ instead.
 - Facts are the most surprising things about that person. A profile never shows losing records, win rates or ratings. The one exception is a rival who is a single game ahead.
+- Your own profile also gets you a **confession**: a bad stat with a joke, which only you see. **Confess to everyone** posts it in the channel. Nobody gets one by looking you up. It changes after every game.
 - It needs your AoE4 World link (see "Make the teams fair"). The first start reads all your old custom games, which takes a few seconds.
 
 Type `/share` to add the custom games you played with the group while the bot's owner wasn't there. A private box opens with the steps, and nobody else sees what you paste.

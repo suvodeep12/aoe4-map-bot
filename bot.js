@@ -8,9 +8,10 @@ import {
   act, agree, changesOver, checkCall, confirmSwap, drawMaps, EXTRA, forget, isFull, joinAll, newPost, onlyHost, pickWinner, removePlayer, restMap, splitTeams,
   stillHere, swapTeams, trade,
 } from './game.js';
+import { confessionOf } from './confessions.js';
 import {
-  callDone, callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, facts, hostControls, icons, listReply, lobby,
-  lobbyCancelled, lobbyClosed, lobbyFiles, MOD_HELP, plural, profileCard, quiet, ratingList, readResult, result, resultFiles, shareForm, shareStatus, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone,
+  callDone, callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, facts, hostControls, icons, listReply, lobby,
+  lobbyCancelled, lobbyClosed, lobbyFiles, MOD_HELP, plural, profileCard, quiet, ratingList, readConfession, readResult, result, resultFiles, shareForm, shareStatus, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone,
   swapNote, swapRequest, whoGoes, whoGoesOut, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft, why,
 } from './messages.js';
 import { bannerPicture, iconFile } from './pictures.js';
@@ -501,12 +502,23 @@ async function showProfile(interaction) {
   }
   await interaction.deferReply();
   const user = person.startsWith('account ') ? null : await client.users.fetch(person).catch(() => null);
-  return interaction.editReply({
+  await interaction.editReply({
     ...profileCard({
       name: who, avatar: user?.displayAvatarURL({ size: 256 }), banner: civs[found.civ]?.banner ?? "Scout's helmet",
       title: found.title, reason: found.reason, numbers: found.numbers, shown: found.facts, next: found.next,
     }),
     files: [{ attachment: bannerPicture(found.civ), name: 'banner.webp' }],
+  });
+  // Your own profile also gets you a bad stat. It never comes with someone else's, not even as a hint.
+  if (person === interaction.user.id) await interaction.followUp(confessionCard(confessionWords(confessionOf(person, state.history, accounts, profileNames)))).catch(console.error);
+}
+
+async function confess(interaction) {
+  const words = readConfession(interaction.message);
+  await interaction.update(confessionCard(words, true)); // first, so two quick presses can't post it twice
+  return interaction.followUp(confessed(interaction.user.id, words)).catch(async error => {
+    await interaction.editReply(confessionCard(words));
+    throw error;
   });
 }
 
@@ -672,6 +684,7 @@ async function press(interaction) {
   if (customId.startsWith('pick:')) return pickPlayer(interaction);
   if (customId.startsWith('ask:')) return askForChange(interaction);
   if (customId === 'share:stop') return stopSharing(interaction);
+  if (customId === 'confess') return confess(interaction);
   // Messages from before this layout can't be updated anymore.
   if (!message.flags.has(MessageFlags.IsComponentsV2)) return interaction.reply(quiet(GONE));
   if (customId.startsWith('again:')) return playAgain(interaction);

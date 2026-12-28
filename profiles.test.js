@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { confessionOf, LOST_TO, LOST_WITH } from './confessions.js';
 import { countGames, groupGames, luck, makeProfiles, readHistory, readLink } from './profiles.js';
 
 const HOUR = 3_600_000;
@@ -172,4 +174,37 @@ test('100 players: nobody shares a title, everyone has six different facts, and 
   }
   const { signature, favourite, ...others } = seen;
   assert.ok(Math.max(...Object.values(others)) <= 50, JSON.stringify(seen));
+});
+
+test('everyone gets a confession that is really bad, and never about a teammate', () => {
+  const games = randomGames(50, 400), seen = new Set();
+  for (const person of Object.keys(make(games))) {
+    const { title, fact, joke } = confessionOf(person, games, {}, names);
+    assert.ok(title && joke && /\blost?\b|loss|never won/i.test(fact), fact);
+    for (const [, lost, played] of fact.matchAll(/(?:Lost|Ended|game on|night) (\d+) of (\d+)/g)) assert.ok(lost / played >= 0.6, fact);
+    assert.doesNotMatch(fact, /\bwith account|\bteam\b/);
+    seen.add(title);
+  }
+  assert.ok(seen.size >= 20, `only ${seen.size} different ones`);
+});
+
+test('the confession changes after a game, and someone who never lost gets one too', () => {
+  const games = alone(Array(20).fill(0));
+  assert.notDeepEqual(confessionOf('account 1', games, {}, names), confessionOf('account 1', games.slice(1), {}, names));
+  assert.equal(confessionOf('account 1', alone(Array(12).fill(1)), {}, names).title, 'Suspiciously Perfect');
+});
+
+test('someone who plays a lot hears that at most once', () => {
+  const games = randomGames(8, 300), counts = ['The Generous Host', 'The Geography Student', 'The Sticker Album']; // 8 players, so everyone is in every game
+  for (let p = 1; p <= 8; p++) {
+    const told = [0, 1, 2].map(i => confessionOf(`account ${p}`, games.slice(i), {}, names).title);
+    assert.ok(told.filter(title => counts.includes(title)).length <= 1, told.join());
+  }
+});
+
+test('every civ has a joke for losing with it and one for losing to it, and its nickname is about a character', () => {
+  const civs = JSON.parse(readFileSync(new URL('./civs.json', import.meta.url), 'utf8'));
+  for (const jokes of [LOST_WITH, LOST_TO]) assert.deepEqual(Object.keys(jokes).sort(), Object.keys(civs).sort());
+  assert.equal(new Set([LOST_WITH, LOST_TO].flatMap(jokes => Object.values(jokes))).size, 2 * Object.keys(civs).length);
+  for (const { name, title } of Object.values(civs)) assert.ok(!title.includes(name), title);
 });
