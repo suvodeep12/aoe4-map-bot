@@ -61,7 +61,7 @@ const command = new SlashCommandBuilder()
 
 const profileCommand = new SlashCommandBuilder()
   .setName('profile')
-  .setDescription('A title, three fun facts and the civ banner of someone in your group')
+  .setDescription('The title, stats and civ banner of someone in your group')
   .addUserOption(o => o.setName('player').setDescription('Whose profile. Leave it out for your own'))
   .addStringOption(o => o.setName('name').setDescription('Or pick their name in AoE4').setAutocomplete(true));
 
@@ -468,7 +468,7 @@ async function showProfile(interaction) {
   return interaction.editReply({
     ...profileCard({
       name: who, avatar: user?.displayAvatarURL({ size: 256 }), banner: civs[found.civ]?.banner ?? "Scout's helmet",
-      title: found.title, reason: found.reason, three: found.facts, next: found.next,
+      title: found.title, reason: found.reason, numbers: found.numbers, shown: found.facts, next: found.next,
     }),
     files: [{ attachment: bannerPicture(found.civ), name: 'banner.webp' }],
   });

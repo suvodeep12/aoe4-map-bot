@@ -17,10 +17,11 @@ Type `/aoe4` to open a lobby for up to 8 players. Players join and vote on 3 lan
 - Teams are random until the bot knows how strong people are (see below). After that they're close in strength, and people get new teammates each game.
 - Teams have equal numbers when they can. If one player is so strong that equal teams would leave a clear favourite, the bot can make 1v3, 2v4 or 3v5 instead.
 
-Type `/profile` to see someone's title, three fun facts about their games and a banner for their civ. Without a name you get your own.
+Type `/profile` to see someone's title, their numbers, six fun facts about their games and a banner for their signature civ. Without a name you get your own.
 
 - Everyone with 10 or more team games has one. No two people have the same title, and titles can change hands after a game.
 - **player** is for someone in your Discord server. This works once their AoE4 account is linked (see `/skill` below). **name** works for everyone else: start typing and pick their name in AoE4.
+- The signature civ is the one they played a lot in their last 50 team games while others rarely did. Someone who plays a bit of everything gets their most played civ instead.
 - Facts are the most surprising things about that person. A profile never shows losing records, win rates or ratings. The one exception is a rival who is a single game ahead.
 - It needs your AoE4 World link (see "Make the teams fair"). The first start reads all your old custom games, which takes a few seconds.
 

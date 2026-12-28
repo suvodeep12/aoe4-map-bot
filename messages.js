@@ -233,13 +233,14 @@ export function readResult({ customId, message }, maps) {
 }
 
 // Someone's profile. name is a mention or an in-game name, avatar is missing when Scout doesn't know who it is in Discord.
-export function profileCard({ name, avatar, banner, title, reason, three, next }) {
+export function profileCard({ name, avatar, banner, title, reason, numbers, shown, next }) {
   const head = `${name}\n## ${title}\n${reason}`;
   return card([
     picture('banner.webp', banner),
     avatar ? beside(head, { type: ComponentType.Thumbnail, media: { url: avatar } }) : text(head),
     line,
-    text(three.map(({ label, say }) => `**${label}**\n${say}`).join('\n')),
+    text([['games', 'game'], ['hours', 'hour'], ['civs', 'civ'], ['maps', 'map']].map(([key, word]) => plural(numbers[key], word).replace(/^\d+/, '**$&**')).join(' · ')),
+    ...shown.map(({ label, say }) => text(`**${label}**\n${say}`)),
     small(`Next up: ${next}`),
   ]);
 }

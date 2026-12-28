@@ -49,11 +49,12 @@ test('every civ with a described banner has the picture, and other civs get the 
 });
 
 test('a profile fits in a message, with and without a Discord picture', () => {
-  const three = Array.from({ length: 3 }, () => ({ label: 'x'.repeat(30), say: 'x'.repeat(200) }));
-  const full = { name: `<@${id(0)}>`, avatar: 'https://example.com/a.png', banner: 'x'.repeat(200), title: 'x'.repeat(60), reason: 'x'.repeat(200), three, next: 'x'.repeat(200) };
+  const shown = Array.from({ length: 6 }, () => ({ label: 'x'.repeat(30), say: 'x'.repeat(200) }));
+  const full = { name: `<@${id(0)}>`, avatar: 'https://example.com/a.png', banner: 'x'.repeat(200), title: 'x'.repeat(60), reason: 'x'.repeat(200), numbers: { games: 1, hours: 1234, civs: 25, maps: 99 }, shown, next: 'x'.repeat(200) };
   checkLimits(profileCard(full));
   checkLimits(profileCard({ ...full, avatar: undefined }));
   assert.deepEqual(profileCard(full).allowedMentions, { parse: [] });
+  assert.match(JSON.stringify(profileCard(full)), /\*\*1\*\* game · \*\*1234\*\* hours · \*\*25\*\* civs · \*\*99\*\* maps/);
 });
 
 test('the longest messages stay within the limits of Discord', () => {

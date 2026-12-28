@@ -39,12 +39,12 @@ test('profiles start at 10 team games, 1v1s do not count, and two accounts of on
   assert.deepEqual(make([...nine, solo]), {});
   assert.equal(countGames([...nine, solo], {})['account 1'], 9);
   const other = game([5, 90], [91, 92], 0);
-  assert.equal(make([...nine, other], { 1: 'ana', 5: 'ana' }).ana.games, 10);
+  assert.equal(make([...nine, other], { 1: 'ana', 5: 'ana' }).ana.numbers.games, 10);
 });
 
 test('someone who loses every game gets a full profile that does not say so', () => {
   const { 'account 1': p } = make(alone(Array(12).fill(0)));
-  assert.equal(p.facts.length, 3);
+  assert.equal(p.facts.length, 6);
   assert.ok(p.title);
   assert.doesNotMatch(told(p), /\bwon\b|\blost\b|loss/i);
 });
@@ -74,10 +74,55 @@ test('a win right after a loss only counts on the same night', () => {
   assert.doesNotMatch(told(make(alone(results))['account 1']), /right after a loss/);
 });
 
+// Player 1 plays these civs, one per game, and everyone else plays theirs.
+const playing = (mine, theirs) => alone(mine.map((_, i) => i % 2), i => ({ civs: [[mine[i], theirs(i)], [theirs(i), theirs(i)]] }));
+const civOf = games => make(games)['account 1'];
+
+test('the signature civ is what someone plays a lot and others rarely, not the rarest civ they touched', () => {
+  const mine = [...Array(20).fill('rus'), ...Array(6).fill('jin'), ...Array(14).fill('english')];
+  const p = civOf(playing(mine, i => (i % 10 ? 'english' : 'rus')));
+  assert.equal(p.civ, 'rus');
+  assert.match(told(p), /rus in 20 of 40 games, 5 times the group average/);
+});
+
+test('the signature civ follows the last 50 games', () => {
+  const mine = [...Array(60).fill('rus'), ...Array(30).fill('jin'), ...Array(20).fill('rus')];
+  const p = civOf(playing(mine, () => 'english'));
+  assert.equal(p.civ, 'jin');
+  assert.match(told(p), /jin in 30 of the last 50 games, and nobody else does lately/);
+});
+
+test('someone who plays everything gets a favourite civ and no signature civ', () => {
+  const p = civOf(playing(Array.from({ length: 24 }, (_, i) => `civ ${i % 11}`), () => 'english'));
+  assert.equal(p.civ, 'civ 0');
+  assert.ok(p.facts.every(f => f.kind !== 'signature'));
+});
+
+test('the profile names the civ of its banner', () => {
+  for (const p of Object.values(make(randomGames(40, 600)))) assert.match(told(p), new RegExp(`${p.civ} in \\d+ of `));
+});
+
+test('whoever is in every game is not named as everyone\'s regular teammate or opponent', () => {
+  const games = Array.from({ length: 24 }, (_, i) => game([1 + i % 2, 3 + (i >> 1) % 2], [9, 5 + i % 2], 1)); // only 9 never misses one
+  const people = Object.values(make(games));
+  assert.ok(people.length >= 4);
+  for (const p of people) assert.doesNotMatch(told(p), /Most often on a team with account 9|Up against account 9/);
+});
+
+test('late and early games are measured against the group, wherever it lives', () => {
+  for (const zone of [0, 7, 15, 22]) { // the hour the evening starts, in UTC
+    const games = Array.from({ length: 50 }, (_, i) => {
+      const [a, b, c] = strangers(i), hour = i % 5; // player 1 only plays the last hour of each evening
+      return game([hour === 4 ? 1 : a, a + 1000], [b, c], i % 2, { at: ((100 + Math.floor(i / 5)) * 24 + zone + hour) * HOUR });
+    });
+    assert.match(told(make(games)['account 1']), /Started 10 of 10 games after <t:\d+:t>/, `zone ${zone}`);
+  }
+});
+
 test('a game without civs still counts', () => {
   const { 'account 1': p } = make(alone(Array(10).fill(1), () => ({ civs: [[null, null], [null, null]] })));
   assert.equal(p.civ, undefined);
-  assert.equal(p.facts.length, 3);
+  assert.equal(p.facts.length, 6);
 });
 
 function randomGames(players, games) {
@@ -93,14 +138,15 @@ function randomGames(players, games) {
   });
 }
 
-test('100 players: nobody shares a title, everyone has three different facts, and no fact is everywhere', () => {
+test('100 players: nobody shares a title, everyone has six different facts, and only their civ is on every profile', () => {
   const people = Object.values(make(randomGames(100, 1000)));
   assert.equal(people.length, 100);
   assert.equal(new Set(people.map(p => p.title)).size, 100);
   const seen = {};
   for (const p of people) {
-    assert.equal(new Set(p.facts.map(f => f.kind)).size, 3);
+    assert.equal(new Set(p.facts.map(f => f.kind)).size, 6);
     for (const f of p.facts) seen[f.kind] = (seen[f.kind] ?? 0) + 1;
   }
-  assert.ok(Math.max(...Object.values(seen)) <= 50);
+  const { signature, favourite, ...others } = seen;
+  assert.ok(Math.max(...Object.values(others)) <= 50, JSON.stringify(seen));
 });

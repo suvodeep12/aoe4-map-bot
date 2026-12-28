@@ -154,7 +154,7 @@ The signature picture (1200 x 640). The chosen map is in the middle at 520 x 520
 The picture shows white crossed swords and no name. The message still says the name.
 
 ### Profile
-A banner on top, then the player's name, their title as the heading and the reason for it, with their Discord picture beside it. Below a line come three facts, each with a bold label, and "Next up" in small text. No buttons and no ratings.
+A banner on top, then the player's name, their title as the heading and the reason for it, with their Discord picture beside it. Below a line come their games, hours, civs and maps in one row, then six facts with bold labels and a small gap between them, and "Next up" in small text. The first fact is about the civ on the banner, unless the title already is. No buttons and no ratings.
 
 ### Profile banner
 One bold scene per civ (1200 x 480) that could belong to no other civ, with the civ's name on the left. The samurai in the giant waves is the example to match. Flat shapes, ink outlines and few colours, finished with the texture of an art form that civ's people are known for. Start from what the civ is known for in the game and from its flag's colours. The scene runs under the name too. Banners may use blue and red, but no gold, crosses or symbols tied to hate or holy war. A civ without one gets Scout's helmet on near-black.
