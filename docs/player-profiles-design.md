@@ -52,9 +52,9 @@ Next up: the next game against @Ben breaks the tie
 | Rivals | Only when the score is within one game, also for the player who is one behind | Decided |
 | Never shown | Losing records (except a rival one game ahead), overall win rates, rankings, "worst" anything, levels and ratings | Decided |
 | The look | One banner per civ: a scene that screams that civ | Decided |
-| How banners are made | A scene per civ, in that people's own art form | Rule decided, 5 of 25 made |
+| How banners are made | A scene per civ, in that people's own art form | Done, all 25 made |
 | Scout's avatar | The steel helmet in moonlight, no blue or red | Decided |
-| Launch | When the 11 civs your group shows have a banner and you have seen them: 8 more to draw. Was: all 25 | Proposed |
+| Launch | Profiles went live on 2026-12-29 with 16 banners. The other 9 were drawn the same day | Done |
 | Friends' games | Friends can add theirs with a private link | Proposed |
 | Same size for everyone | Always exactly six facts. A shorter profile would give away who loses a lot | Decided |
 | Who gets one | People with 10 or more team games | Decided |
@@ -186,7 +186,7 @@ A new civ without a title uses its own name: "The Lombard Loyalist" for a civ ca
 
 ## The banners
 
-16 are drawn. They are in `art/banners/`.
+All 25 are drawn. They are in `art/banners/`.
 
 **The rule:** every banner is one bold scene that could belong to no other civ. The samurai in the giant waves is the example to match.
 
@@ -207,9 +207,9 @@ How they are made:
 - **Which civ:** their Signature civ if they have one, otherwise the civ they play most.
 - **A civ without a banner,** such as a new one, gets a plain one: Scout's own helmet on near-black, without a name.
 
-**Which ones first.** Everyone who has a profile today shows one of the 16 drawn civs. The other 9 civs show the plain banner until theirs is drawn.
+**A new civ** in the game shows the plain banner until its own is drawn.
 
-**The scenes.** Still to draw: Vikings, Byzantines, Abbasid Dynasty, Ayyubids, Jeanne d'Arc, Jin Dynasty, Macedonian Dynasty, Mongols and Zhu Xi's Legacy.
+**The scenes.**
 
 | Civ | The scene | Made like |
 |---|---|---|
@@ -220,24 +220,24 @@ How they are made:
 | French | A knight in front of his castles, the whole world made of coloured glass | Stained glass |
 | Ottomans | The giant cannon fires, and its smoke blooms into tulips and carnations | Iznik pottery |
 | Chinese | The Great Wall wakes up: it is a dragon, and it breathes rocket arrows | Ink on silk |
-| Vikings | A longship races down a wave that is really the world serpent, under northern lights | Painted rune stone |
-| Byzantines | A bronze lion on a warship spits Greek fire, and the sea itself burns below the great dome | Stone mosaic |
-| Abbasid Dynasty | The round city of Baghdad is the dial of a giant star clock, with a caravan walking its rim | Silver-inlaid metal |
-| Ayyubids | A sandstorm rises as an enormous eagle, and camel riders charge out of its wings | Enamelled lamp glass |
+| Vikings | A longship full of shouting berserkers surfs down a wave that is really a sea serpent, with a raven on the sail | Painted rune stone |
+| Byzantines | An empress calmly sets the sea on fire with a hand-held bronze lion that breathes Greek fire | Stone mosaic |
+| Abbasid Dynasty | Round Baghdad is a tiny planet inside a giant star clock, twelve camels are the hours, and one of the scholars has fallen asleep | Silver-inlaid metal |
+| Ayyubids | A sandstorm rises as an enormous eagle, and Desert Raiders ride out of its feathers | Enamelled lamp glass |
 | English | So many arrows that they form a leaping lion and black out the sun | Embroidery |
 | House of Lancaster | A red rose made of armour plates opens over a foggy field, with swords for thorns | Illuminated manuscript |
 | Holy Roman Empire | A mercenary with an absurdly large feathered hat, the feathers sweeping over the Rhine and its castles | Woodcut |
 | Order of the Dragon | A helmet that is a dragon's head, glowing inside, its tail wrapped around its own neck | Etched plate armour |
 | Japanese | A giant nine-tailed fox curls around a pagoda in the snow, with a ninja on the roof | Black lacquer with shell |
-| Jeanne d'Arc | Her white banner is so large it becomes the dawn sky, as she leads the way over the bridge at Orléans | Woven tapestry |
-| Jin Dynasty | A wall of iron riders, only their eyes showing, breaks out of a snowstorm under exploding bombs | Black and white stoneware |
+| Jeanne d'Arc | The same Jeanne again and again on the bridge at Orléans, from shepherd girl to knight, under a banner as wide as the sky | Woven tapestry |
+| Jin Dynasty | The Iron Pagoda taken literally: riders as tall as temples, with roofs for armour, in a snowstorm full of bombs | Black and white stoneware |
 | Knights Templar | Two knights on one horse, as on their real seal, in a world split into black and white like their banner | Crypt carving by torchlight |
-| Macedonian Dynasty | A Viking guard's axe fills the picture, and Constantinople is mirrored in the blade | Cloisonné enamel |
+| Macedonian Dynasty | A giant Varangian carries the tiny, cheerful emperor on one shoulder, and Constantinople is mirrored in the axe | Cloisonné enamel |
 | Malians | A king as tall as the mud towers of Djenné holds the setting sun like a coin | Mud-dyed cloth |
-| Mongols | The storm over the steppe is a galloping horse, with a thousand riders and tents on wheels below | Felt appliqué |
+| Mongols | A whole town rolls along on wheels, pulled by oxen, under a storm that is a galloping horse | Felt appliqué |
 | Rus | A bear as big as a mountain towers over snowy onion domes, and horse archers ride at it through the birches | Carved and painted wood |
 | Scots | A piper on hills of tartan blows the fog in, spears bristle like a thistle, and something looks up from the loch | Woven tartan |
-| Zhu Xi's Legacy | A calm scholar plays a board game against the mountains, and the stones on the board are his army | Cracked-glaze porcelain |
+| Zhu Xi's Legacy | A calm scholar plays a board game against a mountain, and the mountain is losing. The stones are his army | Cracked-glaze porcelain |
 
 **Scout's avatar** becomes the steel helmet in moonlight ([picture](player-profiles/avatar.webp)), without blue and red. The seat pictures in the lobby use the old helmet shape, so they are redrawn with it. The bot uploads those by name, so the new ones need new names.
 

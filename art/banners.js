@@ -28,7 +28,7 @@ for (const name of names) { // one at a time, because every drawing uses a lot o
   const page = join(temp, `${name}.html`), shot = join(temp, `${name}.png`);
   writeFileSync(page, `<!doctype html><meta charset="utf-8"><style>@font-face { font-family: Marcellus; src: url(${url('font/marcellus-400-latin.woff2')}) }
     * { margin: 0 } body { background: #000; overflow: hidden; font-family: Marcellus } canvas { display: block; width: 1200px; height: 480px }</style>
-    ${['_helmets', '_lib', '_elephant', '_calf', name].map(script).join('')}
+    ${['_helmets', '_lib', '_elephant', '_calf', '_ink', '_horse', '_camel', name].map(script).join('')}
     <script>document.fonts.load('100px Marcellus').then(scene).then(c => document.body.append(c)).catch(e => { document.body.textContent = e.stack; document.body.style = 'background: #f0f' })</script>`);
   await run(CHROME, [
     '--headless=new', '--hide-scrollbars', '--allow-file-access-from-files', `--user-data-dir=${join(temp, 'chrome')}`,
