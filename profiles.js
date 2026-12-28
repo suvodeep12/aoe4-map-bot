@@ -16,6 +16,22 @@ export function readHistory(games) {
   }));
 }
 
+// The link from overlay.aoe4world.com holds a player number and a private key, so never log it or show it to anyone.
+export function readLink(text) {
+  const link = URL.parse(text.trim());
+  const player = link?.pathname.match(/\/profile\/(\d{1,12})(?!\d)/)?.[1];
+  return { player: player && String(Number(player)), key: link?.searchParams.get('apiKey') || undefined };
+}
+
+// The games someone shared that belong to this group: at least half the players have been in a custom game with the owner.
+export function groupGames(games, history, owner) {
+  const known = new Set(history.map(g => g.teams.flat()).filter(all => all.includes(Number(owner))).flat());
+  return games.filter(g => {
+    const all = g.teams.flat().map(p => p.player.profile_id);
+    return all.length > 2 && all.filter(a => known.has(a)).length >= all.length / 2;
+  });
+}
+
 // How unlikely it is to win this often with coin flips: 1 is 1 in 10, 2 is 1 in 100.
 export function luck(games, wins) {
   let first = -games * Math.LN2; // in logarithms, because the numbers get too big after 170 games
@@ -68,16 +84,15 @@ const most = (rows, keysOf) => tally(rows, keysOf)[0];
 function rowsPerPerson(history, accounts) {
   const people = {}, played = {}, dayOf = clock(history);
   const games = history.filter(g => g.teams.flat().length > 2).sort((a, b) => a.at - b.at);
-  let night = 0;
   games.forEach((game, i) => {
-    if (i && game.at - games[i - 1].at > NIGHT) night++;
     const teams = game.teams.map((team, t) => team.map((a, n) => ({ who: accounts[a] ?? `account ${a}`, civ: game.civs[t][n] })));
     const all = teams.flat();
     teams.forEach((team, t) => {
       for (const { who, civ } of team) {
         const others = all.filter(p => p.who !== who);
-        (people[who] ??= []).push({
-          night, ...dayOf(game.at), at: game.at, civ, map: game.map, minutes: game.seconds / 60, won: Number(t === game.won),
+        const last = (people[who] ??= []).at(-1);
+        people[who].push({
+          night: last ? last.night + (game.at - last.at > NIGHT) : 0, ...dayOf(game.at), at: game.at, civ, map: game.map, minutes: game.seconds / 60, won: Number(t === game.won),
           size: teams[0].length === teams[1].length && `${team.length}v${team.length}`,
           mateCivs: team.filter(p => p.who !== who && p.civ), foeCivs: [...new Set(teams[1 - t].map(p => p.civ).filter(Boolean))],
           mates: team.filter(p => p.who !== who).map(p => p.who),
@@ -93,7 +108,7 @@ function rowsPerPerson(history, accounts) {
   const recent = Object.values(people).flatMap(rows => rows.slice(-RECENT)).filter(r => r.civ);
   const byHour = games.map(g => ({ at: g.at, ...dayOf(g.at) })).sort((a, b) => a.hour - b.hour);
   return {
-    people, played, always: Object.keys(people).find(p => people[p].length === games.length), minutes: games.reduce((sum, g) => sum + g.seconds / 60, 0) / games.length,
+    people, played, always: Object.keys(people).filter(p => people[p].length > games.length * 0.75), minutes: games.reduce((sum, g) => sum + g.seconds / 60, 0) / games.length,
     recent: recent.length, recentCivs: Object.fromEntries(tally(recent, r => [r.civ]).map(c => [c.key, c.games])),
     morning: byHour[Math.floor(games.length / 4)], evening: byHour[Math.floor(games.length * 3 / 4)],
   };
@@ -215,8 +230,8 @@ function factsFor(person, rows, group, who, civ) {
   if (daily >= 3) add('daily', daily / 4, 'Never misses a day', `Played ${daily} days in a row`);
 
   // These need no wins, so nobody runs out of facts.
-  const known = list => list.filter(p => p !== always); // whoever is in every game is everyone's regular
-  const ally = most(rows, r => known(r.mates)), foe = most(rows, r => known(r.foes));
+  const regular = side => most(rows, r => r[side].filter(p => !always.includes(p))) ?? most(rows, r => r[side]); // whoever is in nearly every game is everyone's regular
+  const ally = regular('mates'), foe = regular('foes');
   if (ally) add('ally', 0.3, 'Regular teammate', `Most often on a team with ${who(ally.key)}`);
   const longest = rows.reduce((a, b) => (b.minutes > a.minutes ? b : a));
   add('longest', longest.minutes >= 60 ? 0.5 : 0.2, 'Longest game', `${Math.floor(longest.minutes)} minutes on ${longest.map}`);

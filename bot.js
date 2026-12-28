@@ -10,11 +10,11 @@ import {
 } from './game.js';
 import {
   callDone, callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, facts, hostControls, icons, listReply, lobby,
-  lobbyCancelled, lobbyClosed, lobbyFiles, MOD_HELP, plural, profileCard, quiet, ratingList, readResult, result, resultFiles, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone,
+  lobbyCancelled, lobbyClosed, lobbyFiles, MOD_HELP, plural, profileCard, quiet, ratingList, readResult, result, resultFiles, shareForm, shareStatus, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone,
   swapNote, swapRequest, whoGoes, whoGoesOut, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft, why,
 } from './messages.js';
 import { bannerPicture, iconFile } from './pictures.js';
-import { countGames, makeProfiles, PROFILE_GAMES, readHistory } from './profiles.js';
+import { countGames, groupGames, makeProfiles, PROFILE_GAMES, readHistory, readLink } from './profiles.js';
 import { currentRatings, isRated, readGames, whoIsWho, withoutLevel } from './ratings.js';
 
 const file = name => fileURLToPath(new URL(name, import.meta.url));
@@ -37,18 +37,21 @@ const state = {
   ...(existsSync(file('data/state.json')) && JSON.parse(readFileSync(file('data/state.json'), 'utf8'))),
 };
 
-// The link from overlay.aoe4world.com holds my player number and private key, so never log it.
-const link = URL.parse(process.env.AOE4WORLD_LINK ?? '');
-const player = link?.pathname.match(/\/profile\/(\d+)/)?.[1];
-const key = link?.searchParams.get('apiKey');
+// The links friends gave with /share, by player: { account, key, since, refused }.
+// They hold private keys, so they are never logged, and they are not in state.json, which I sometimes copy to look at.
+const shares = existsSync(file('data/shares.json')) ? JSON.parse(readFileSync(file('data/shares.json'), 'utf8')) : {};
+
+const { player, key } = readLink(process.env.AOE4WORLD_LINK ?? ''); // mine
 
 // Its own folder, so a host can attach storage there that survives redeploys.
 mkdirSync(file('data'), { recursive: true });
 
-function save() {
-  writeFileSync(file('data/state.json.tmp'), JSON.stringify(state));
-  renameSync(file('data/state.json.tmp'), file('data/state.json'));
+function write(name, value) {
+  writeFileSync(file(`data/${name}.json.tmp`), JSON.stringify(value));
+  renameSync(file(`data/${name}.json.tmp`), file(`data/${name}.json`));
 }
+const save = () => write('state', state);
+const saveShares = () => write('shares', shares);
 
 const NEEDS = [
   PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages,
@@ -64,6 +67,10 @@ const profileCommand = new SlashCommandBuilder()
   .setDescription('The title, stats and civ banner of someone in your group')
   .addUserOption(o => o.setName('player').setDescription('Whose profile. Leave it out for your own'))
   .addStringOption(o => o.setName('name').setDescription('Or pick their name in AoE4').setAutocomplete(true));
+
+const shareCommand = new SlashCommandBuilder()
+  .setName('share')
+  .setDescription('Add your own custom games to the profiles, or stop. Only you see the reply');
 
 const LEVELS = {
   'Far stronger, like 3 average players': 15, 'Much stronger, like 2 average players': 10, Stronger: 7, Average: 5, Weaker: 3, "Don't rate": 0,
@@ -103,45 +110,49 @@ const findOwner = async () => owner ??= await client.application.fetch().then(ap
 const isMod = async id => state.mods.includes(id) || id === await findOwner();
 const toggle = (list, id) => (list.includes(id) ? list.filter(p => p !== id) : [...list, id]);
 
+async function ask(path, signal) {
+  const response = await fetch(`https://aoe4world.com/api/v0/${path}`, { headers: { 'User-Agent': 'aoe4-map-bot' }, signal });
+  if (!response.ok) throw Object.assign(new Error(`AoE4 World answered ${response.status}`), { status: response.status });
+  return response.json();
+}
+
+// Someone's games, newest first, 50 a page. since is when the newest game Scout knows started.
+async function gamesOf({ account, key, since }, pages, signal) {
+  const games = [];
+  // Look back 3 hours further than the last game, because results can arrive late.
+  const from = since && { since: new Date(since - 3 * 3_600_000).toISOString() };
+  for (let page = 1; page <= pages; page++) {
+    const query = new URLSearchParams({ api_key: key, limit: 50, page, ...from });
+    const found = (await ask(`players/${account}/games?${query}`, signal)).games;
+    games.push(...found);
+    if (found.length < 50) break;
+  }
+  return games;
+}
+const newest = (since, games) => Math.max(since ?? 0, ...games.filter(g => g.duration).map(g => Date.parse(g.started_at)));
+
 // Reads my new custom games. If AoE4 World is slow or down, Scout carries on with what it knows.
 async function readNewGames() {
   if (!player || !key) return;
   try {
     await findOwner();
     const signal = AbortSignal.timeout(180_000); // the first run reads every game there is
-    const ask = async path => {
-      const response = await fetch(`https://aoe4world.com/api/v0/${path}`, { headers: { 'User-Agent': 'aoe4-map-bot' }, signal });
-      if (!response.ok) throw new Error(`AoE4 World answered ${response.status}`);
-      return response.json();
-    };
-    // Look back 3 hours further than the last game, because results can arrive late.
-    const since = state.since && new Date(state.since - 3 * 3_600_000).toISOString();
-    const read = async (pages, since) => { // 50 games a page
-      const games = [];
-      for (let page = 1; page <= pages; page++) {
-        const query = new URLSearchParams({ api_key: key, limit: 50, page, ...(since && { since }) });
-        const found = (await ask(`players/${player}/games?${query}`)).games;
-        games.push(...found);
-        if (found.length < 50) break;
-      }
-      return games;
-    };
-    const games = await read(12, since); // so the first run reads the last 600
+    const games = await gamesOf({ account: player, key, since: state.since }, 12, signal); // so the first run reads the last 600
     const known = new Set(state.played.map(g => g.id));
     const fresh = readGames(games).filter(g => !known.has(g.id)).sort((a, b) => a.at - b.at);
     const regulars = new Set(fresh.flatMap(g => g.teams.flat()));
     for (const { player: p } of games.flatMap(g => g.teams.flat())) if (regulars.has(p.profile_id)) state.names[p.profile_id] = p.name;
     for (const g of fresh) if (maps.some(m => m.name === g.map)) state.recent = restMap(state.recent, g.map);
     state.played = [...state.played, ...fresh].slice(-1000);
-    state.since = Math.max(state.since ?? 0, ...games.filter(g => g.duration).map(g => Date.parse(g.started_at)));
+    state.since = newest(state.since, games);
     save();
     console.log(`Read ${fresh.length} new custom games, ${state.played.length} in total`);
-    readForProfiles(state.history ? games : await read(100));
+    readForProfiles(state.history ? games : await gamesOf({ account: player, key }, 100, signal));
     // People rename themselves between games too, so look up everyone's name, 50 at a time.
     // shortcut: finds only people who have played ranked team games, the rest update after their next custom game
     const accounts = Object.keys(state.names);
     for (let i = 0; i < accounts.length; i += 50) {
-      const { players } = await ask(`leaderboards/rm_team?profile_id=${accounts.slice(i, i + 50)}`);
+      const { players } = await ask(`leaderboards/rm_team?profile_id=${accounts.slice(i, i + 50)}`, signal);
       for (const p of players) state.names[p.profile_id] = p.name;
     }
     save();
@@ -159,7 +170,32 @@ function readForProfiles(games) {
   save();
 }
 
-const accountsNow = () => whoIsWho(state.made, state.played, { ...(owner && player && { [player]: owner }), ...state.accounts });
+// Adds the games of someone who shares theirs, and returns how many were new. Only profiles use them.
+function addShared(share, games) {
+  const before = state.history.length;
+  readForProfiles(groupGames(games, state.history, player));
+  Object.assign(share, { since: newest(share.since, games), refused: false });
+  saveShares();
+  return state.history.length - before;
+}
+
+async function readSharedGames() {
+  if (!state.history) return;
+  for (const [id, share] of Object.entries(shares)) {
+    try {
+      const games = await gamesOf(share, 100, AbortSignal.timeout(180_000));
+      if (shares[id] === share) addShared(share, games); // unless they stopped sharing just now
+    } catch (error) {
+      if (isRefused(error)) share.refused = true;
+      console.error(`Couldn't read someone's shared games: ${error.message}`);
+    }
+  }
+  saveShares();
+}
+const isRefused = error => [403, 404].includes(error.status); // a wrong or withdrawn key, or an account that is gone
+
+const knownAccounts = () => ({ ...(owner && player && { [player]: owner }), ...state.accounts });
+const accountsNow = () => whoIsWho(state.made, state.played, knownAccounts());
 
 async function offerMaps() {
   await Promise.race([readNewGames(), wait(5_000)]); // a slow site delays a game by 5 seconds at most
@@ -458,7 +494,7 @@ async function showProfile(interaction) {
   const who = profileNames.who(person);
   if (!found) {
     if (!account && !Object.values(accounts).includes(person)) {
-      return interaction.reply(quiet(`I don't know which AoE4 account is ${who}'s yet. A Scout mod can link it with /skill. Until then, use /profile with the name option and pick their name in AoE4.`));
+      return interaction.reply(quiet(`I don't know which AoE4 account is ${who}'s yet. ${who} can link it with /share, or a Scout mod can do it with /skill. Until then, use /profile with the name option and pick their name in AoE4.`));
     }
     const games = countGames(state.history, accounts)[person] ?? 0;
     return interaction.reply(quiet(`Profiles start at ${PROFILE_GAMES} team games. ${who} has ${games}, so ${PROFILE_GAMES - games} more to go.`));
@@ -487,6 +523,54 @@ async function suggestPlayers(interaction) {
     .map(a => ({ name: state.names[a].slice(0, 100), value: String(a) })));
 }
 
+async function shareGames(interaction) {
+  const { id } = interaction.user;
+  if (!player || !key || !state.history) return interaction.reply(quiet("Scout hasn't read any games from AoE4 World yet, so it can't add yours. If it just started, try again in a minute."));
+  const share = shares[id];
+  if (share) return interaction.reply(shareStatus(state.names[share.account], share.refused));
+  if (state.ratings[id] === null) return interaction.reply(quiet(UNRATED));
+  return interaction.showModal(shareForm());
+}
+const UNRATED = 'You\'re set to "Don\'t rate", so Scout doesn\'t keep which account is yours. To share your games, ask a Scout mod to give you a level with /skill first.';
+
+async function saveShare(interaction) {
+  const { user: { id }, fields } = interaction;
+  const { player: account, key } = readLink(fields.getTextInputValue('link'));
+  if (!account || !key) {
+    return interaction.reply(quiet("That isn't the whole link, so nothing was saved. Copy it from <https://overlay.aoe4world.com> while you're signed in and **Include custom games** is on, then use /share again."));
+  }
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  const share = { account, key };
+  let games;
+  try {
+    games = await gamesOf(share, 100, AbortSignal.timeout(180_000));
+  } catch (error) {
+    return interaction.editReply(isRefused(error) ? "AoE4 World doesn't accept that link, so nothing was saved. Copy a new one from <https://overlay.aoe4world.com> and use /share again."
+      : "AoE4 World isn't answering right now, so nothing was saved. Try again in a few minutes.");
+  }
+  // Checked after reading, because only a working key proves that someone may ask about this account.
+  const taken = knownAccounts()[account];
+  if (taken && taken !== id) return interaction.editReply("That AoE4 account is linked to someone else, so nothing was saved. If it's yours, ask a Scout mod to link it to you with /skill, then use /share again.");
+  if (account === player) return interaction.editReply('Scout already reads the games of that account.');
+  if (state.ratings[id] === null) return interaction.editReply(UNRATED);
+  const me = games.flatMap(g => g.teams.flat()).find(p => p.player.profile_id === Number(account));
+  state.names[account] = me?.player.name ?? state.names[account] ?? `Account ${account}`;
+  state.accounts[account] = id;
+  shares[id] = share;
+  const added = addShared(share, games);
+  return interaction.editReply(`Thanks! ${added ? `Scout added ${plural(added, 'game')} it didn't have` : 'Scout already had all your games with this group'}, and your account **${escapeMarkdown(state.names[account])}** is linked. New games are added every hour. To stop, use /share again.`);
+}
+
+async function stopSharing(interaction) {
+  forgetShare(interaction.user.id);
+  return interaction.update({ content: 'Stopped, and your link is deleted. The games Scout already has stay in the profiles, and your account stays linked.', components: [] });
+}
+
+function forgetShare(id) {
+  delete shares[id];
+  saveShares();
+}
+
 async function setSkill(interaction) {
   if (!await isMod(interaction.user.id)) return interaction.reply(quiet("Only Scout's owner and mods can use /skill."));
   const id = interaction.options.getUser('player', true).id;
@@ -499,6 +583,7 @@ async function setSkill(interaction) {
   if (account) state.accounts[account] = id;
   if (state.ratings[id] === null) { // "Don't rate" also means not keeping anything else about them
     for (const a in state.accounts) if (state.accounts[a] === id) delete state.accounts[a];
+    forgetShare(id);
     state.made = state.made.map(g => ({ ...g, teams: g.teams.map(team => team.filter(p => p !== id)) }));
   }
   save();
@@ -548,6 +633,7 @@ async function setBlocked(interaction) {
   if (id && await isMod(id)) return interaction.reply(quiet(`<@${id}> can't be blocked, because they're Scout's owner or a mod.`));
   if (id) state.blocked = toggle(state.blocked, id);
   const blocked = state.blocked.includes(id);
+  if (blocked) forgetShare(id); // they can't stop sharing themselves anymore
   const lobbies = blocked ? Object.entries(state.posts).filter(([, post]) => post.players.includes(id)) : [];
   for (const [, post] of lobbies) removePlayer(post, id, user.id);
   save();
@@ -585,6 +671,7 @@ async function press(interaction) {
   if (customId.startsWith('left:')) return askForPlace(interaction);
   if (customId.startsWith('pick:')) return pickPlayer(interaction);
   if (customId.startsWith('ask:')) return askForChange(interaction);
+  if (customId === 'share:stop') return stopSharing(interaction);
   // Messages from before this layout can't be updated anymore.
   if (!message.flags.has(MessageFlags.IsComponentsV2)) return interaction.reply(quiet(GONE));
   if (customId.startsWith('again:')) return playAgain(interaction);
@@ -750,15 +837,16 @@ async function sayItFailed(interaction) {
 
 const sayBlocked = interaction => interaction.reply(quiet("A Scout mod blocked you from using Scout. Ask them if you think that's a mistake."));
 
-const register = guild => guild.commands.set([command, profileCommand, skillCommand, modsCommand, blockCommand]).catch(console.error);
+const register = guild => guild.commands.set([command, profileCommand, shareCommand, skillCommand, modsCommand, blockCommand]).catch(console.error);
 
 client.on(Events.GuildCreate, register);
 client.on(Events.Error, console.error);
 client.on(Events.InteractionCreate, interaction => {
-  const commands = { aoe4: startPost, profile: showProfile, skill: setSkill, mods: setMods, block: setBlocked };
+  const commands = { aoe4: startPost, profile: showProfile, share: shareGames, skill: setSkill, mods: setMods, block: setBlocked };
   const handler = interaction.isAutocomplete() ? (interaction.commandName === 'profile' ? suggestPlayers : suggestAccounts)
     : state.blocked.includes(interaction.user.id) ? sayBlocked
     : interaction.isChatInputCommand() ? commands[interaction.commandName]
+    : interaction.isModalSubmit() ? saveShare
     : interaction.isButton() ? press : null;
   handler?.(interaction).catch(error => {
     console.error(error);
@@ -771,8 +859,9 @@ client.once(Events.ClientReady, () => {
   loadIcons().catch(error => console.error(`Couldn't load the icons: ${error.message}`));
   console.log(`${client.user.tag} is online. Keep this window open.`);
   if (!player || !key) console.log('AOE4WORLD_LINK is missing or incomplete, so Scout only learns from /skill.');
-  readNewGames();
-  setInterval(readNewGames, 3_600_000); // so /skill knows new names before the first game of the evening
+  const readAll = () => readNewGames().then(readSharedGames).catch(console.error);
+  readAll();
+  setInterval(readAll, 3_600_000); // so /skill knows new names before the first game of the evening
   if (!client.guilds.cache.size) {
     console.log('Add it to your server with this link:');
     console.log(client.generateInvite({ scopes: [OAuth2Scopes.Bot, OAuth2Scopes.ApplicationsCommands], permissions: NEEDS }));

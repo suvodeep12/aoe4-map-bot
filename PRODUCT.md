@@ -31,6 +31,8 @@ Scout learns how strong everyone is from the group's own past custom games, so t
 
 `/profile` posts someone's profile in the channel: a title nobody else has, the reason for it, how much they have played, six surprising facts, something to play for next, and a banner of their signature civ. Everyone always gets exactly six facts, so a profile never gives away who loses a lot.
 
+`/share` adds the custom games someone played with the group while the owner wasn't there. They paste their AoE4 World link in a private box, which also links their account. Only profiles use those games, never team balancing.
+
 ## Capabilities and Constraints
 
 - Discord message rules: at most 40 parts and 4,000 characters per message, 5 buttons in a row, 80 characters per button.

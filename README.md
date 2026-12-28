@@ -25,6 +25,14 @@ Type `/profile` to see someone's title, their numbers, six fun facts about their
 - Facts are the most surprising things about that person. A profile never shows losing records, win rates or ratings. The one exception is a rival who is a single game ahead.
 - It needs your AoE4 World link (see "Make the teams fair"). The first start reads all your old custom games, which takes a few seconds.
 
+Type `/share` to add the custom games you played with the group while the bot's owner wasn't there. A private box opens with the steps, and nobody else sees what you paste.
+
+- It needs a link from [overlay.aoe4world.com](https://overlay.aoe4world.com), which only works for people who play through Steam. It also links your AoE4 account to you.
+- Only profiles use these games. Team balancing doesn't.
+- A game only counts if at least half its players have been in a custom game with the owner.
+- The bot reads new games every hour. Type `/share` again to stop. That deletes your link and keeps the games the bot already has.
+- The link holds a private key. The bot never logs or shows it, and keeps it in `data/shares.json`, apart from its other data. Never paste it in a channel.
+
 ## Set it up (about 10 minutes, once)
 
 You need [Node.js](https://nodejs.org) 22 or newer, and the "Manage Server" permission on your Discord server.

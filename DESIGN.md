@@ -180,6 +180,9 @@ Scout names the mod in small text: in the lobby when they remove a player, and o
 ### Host's buttons
 A private reply that opens by itself below a new lobby, so starting the game takes one press. Start now is not in the lobby, because everyone would see a button that works for one person. Host controls opens the reply again.
 
+### Sharing games
+`/share` opens Discord's own private box with three numbered steps, one field for the link and a small note about the private key. While someone shares, `/share` shows a private status with one button, Stop sharing.
+
 ### Private replies
 Errors and hints are short plain text that only one person sees. `/skill` shows ratings on a card that only the owner sees. Below them, "No level yet" names up to 10 regulars without a level and says how to add one.
 

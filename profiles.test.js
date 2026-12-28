@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countGames, luck, makeProfiles, readHistory } from './profiles.js';
+import { countGames, groupGames, luck, makeProfiles, readHistory, readLink } from './profiles.js';
 
 const HOUR = 3_600_000;
 const names = { who: p => p, civ: c => c, civTitle: c => `The ${c}` };
@@ -31,6 +31,29 @@ test('civ and length are kept with each game', () => {
   assert.deepEqual(readHistory([raw, { ...raw, game_id: 2, kind: 'rm_2v2' }]), [{
     id: 1, at: Date.parse('2026-12-27T12:00:00Z'), map: 'Altai', teams: [[3, 4], [1, 2]], won: 1, seconds: 1800, civs: [['civ3', 'civ4'], ['civ1', 'civ2']],
   }]);
+});
+
+test('a shared link gives the account and the key, and nothing else will do', () => {
+  assert.deepEqual(readLink(' https://overlay.aoe4world.com/profile/123/bar?theme=top&apiKey=abc&includeCustom=true\n'), { player: '123', key: 'abc' });
+  assert.equal(readLink('https://overlay.aoe4world.com/profile/000123/bar?apiKey=abc').player, '123'); // or zeros would hide whose account it is
+  for (const text of ['', 'hello', 'https://overlay.aoe4world.com/profile/123/bar', 'https://overlay.aoe4world.com/profile/123?apiKey=', 'https://aoe4world.com/?apiKey=abc', `https://overlay.aoe4world.com/profile/${'9'.repeat(30)}?apiKey=abc`]) {
+    const { player, key } = readLink(text);
+    assert.ok(!player || !key, text);
+  }
+});
+
+test('shared games count when at least half the players have played with the owner', () => {
+  const raw = (id, ...teams) => ({ game_id: id, teams: teams.map(team => team.map(profile_id => ({ player: { profile_id } }))) });
+  const history = [game([1, 2], [3, 4], 0), game([5, 6], [7, 8], 0)]; // 1 is the owner, and 5 to 8 came in with a friend's games
+  const games = [raw('half', [2, 90], [3, 91]), raw('one of four', [2, 90], [92, 91]), raw('friends of friends', [2, 5], [6, 7]), raw('1v1', [2], [3])];
+  assert.deepEqual(groupGames(games, history, '1').map(g => g.game_id), ['half']);
+});
+
+test('a break only ends the night of the people who took it', () => {
+  // Player 1 plays at 0:00 and 5:00. The others keep playing in between.
+  const night = [0, 2, 4, 5].map((hour, i) => game(i % 3 ? [70, 71] : [1, 71], [72, 73], i === 3 ? 0 : 1, { at: (900 * 24 + hour) * HOUR }));
+  const more = alone(Array(10).fill(0));
+  assert.doesNotMatch(told(make([...more, ...night])['account 1']), /right after a loss|games in one night/);
 });
 
 test('profiles start at 10 team games, 1v1s do not count, and two accounts of one person add up', () => {

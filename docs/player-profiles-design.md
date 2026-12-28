@@ -1,6 +1,6 @@
 # Player profiles: design
 
-2026-12-29. Status: profiles and banners are built, so the group can try them. `/share` and the avatar come later. Checked by a separate reviewer, whose findings are worked in.
+2026-12-29. Status: profiles, banners and `/share` are built. The avatar comes later. Checked by a separate reviewer, whose findings are worked in.
 
 "Decided" marks what you chose. "Proposed" marks a call I made that you can change. All names and numbers in the examples are made up.
 
@@ -146,7 +146,7 @@ The ones that are always there need no wins, so everybody has enough facts. Abov
 
 **Times.** Scout doesn't know anyone's time zone. A day starts in the middle of the 6 hours when the group plays least, and Discord shows each time in the reader's own time zone.
 
-**The person whose games these are** is in every one of them, so they never count as someone's Regular teammate or Familiar foe.
+**Whoever is in more than three quarters of all games,** such as the owner, would be everyone's regular. So they don't count as someone's Regular teammate or Familiar foe.
 
 **Left out: wins with fewer players ("The Giant Slayer").** Scout only makes uneven teams when one side is stronger, and the smaller side is usually the stronger one. So the title would point at your strongest players, which breaks your rule about ratings.
 
@@ -241,7 +241,7 @@ How they are made:
 
 **Scout's avatar** becomes the steel helmet in moonlight ([picture](player-profiles/avatar.webp)), without blue and red. The seat pictures in the lobby use the old helmet shape, so they are redrawn with it. The bot uploads those by name, so the new ones need new names.
 
-## Friends' games: `/share` (proposed)
+## Friends' games: `/share`
 
 Your friends are willing to share their AoE4 World link. It adds custom games they played without you, and shows which account is theirs.
 
@@ -252,13 +252,16 @@ Your friends are willing to share their AoE4 World link. It adds custom games th
 - **Stopping:** `/share` again offers **Stop sharing**, which deletes the link. Games already read stay.
 - **Which games count:** each game once, however many people share it. Games where fewer than half the players have ever been in one of your customs are ignored.
 - **Only for profiles.** Team balancing keeps using only your games. In a test on 2026-12-27, friends' games barely made teams fairer.
-- **The link holds a private key.** Scout never shows or logs it, and keeps it in the same storage on Railway as its other data.
+- **The link holds a private key.** Scout never shows or logs it. It is in its own file, `data/shares.json`, so copying Scout's other data never copies a key.
+- **If a link stops working,** Scout keeps trying every hour, and `/share` tells its owner to paste a new one.
+- **Blocking someone or setting "Don't rate"** deletes their link, because they can't or shouldn't be sharing anymore.
+- **Accounts:** a key only works for its own account, so a working link proves whose it is. AoE4 World answers 403 to a wrong key and 404 to an unknown account.
 
 ## When there is no profile
 
 Only the person who asked sees these.
 
-- **Not linked, or "Don't rate":** "I don't know which AoE4 account is @Ben's yet. A Scout mod can link it with /skill." The text is the same for both, so it doesn't reveal who chose "Don't rate".
+- **Not linked, or "Don't rate":** "I don't know which AoE4 account is @Ben's yet. @Ben can link it with /share, or a Scout mod can do it with /skill." The text is the same for both, so it doesn't reveal who chose "Don't rate".
 - **Fewer than 10 team games:** "Profiles start at 10 team games. @Ben has 6, so 4 more to go."
 - **No custom games saved at all:** "I haven't seen any custom games yet, so there are no profiles."
 
@@ -272,7 +275,7 @@ Only the person who asked sees these.
 
 ## For the builder
 
-- Build it in this order: profiles and banners (done), then `/share`.
+- Build it in this order: profiles, banners, `/share`. All three are done.
 - `readGames` in `ratings.js` drops civ and length. Save both with each game: `seconds`, and `civs` in the same order as `teams`. Ratings and map history must not change.
 - Games saved before this have neither. Read all the owner's games again once, not only the last 600, and don't repeat it every hour. There were 690 on 2026-12-29. The rest add 42 team games, and 6 more people reach 10 games. Fill in the ones Scout already has. Skip any game without civ or length for facts about those.
 - Added older games and friends' games are for profiles only. `currentRatings`, `whoIsWho`, `withoutLevel`, the map history and the resting maps must keep using exactly the games they use today.
@@ -282,7 +285,6 @@ Only the person who asked sees these.
 - `accountsNow()` gives the accounts per player. Use it for one profile and for everyone who competes for a title.
 - Civ names, titles and banner descriptions go in one new file, `civs.json`, like `maps.json`. AoE4 World sends ids such as `sengoku_daimyo`. Turn an unknown id into a readable name.
 - `node art/banners.js` draws every banner again from `art/drawings/`, which has one file per civ. Files that start with `_` are shared tools. The bot needs neither Chrome nor ffmpeg.
-- Check first what AoE4 World answers to a wrong key, because `/share` has to tell a working link from a broken one.
 - In-game names can contain Discord formatting, so escape them.
 - Register `/profile` for everyone, unlike `/skill`.
 - Update `README.md`, `PRODUCT.md` and `DESIGN.md`. The rule that Scout never shows or hints at ratings stays.

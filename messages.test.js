@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ComponentType } from 'discord.js';
 import {
-  callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, hostControls, howPicked, icons, lobby, profileCard, ratingList, readResult, result,
+  callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, hostControls, howPicked, icons, lobby, profileCard, ratingList, readResult, result, shareForm, shareStatus,
   swapDone, swapNote, swapRequest, whoGoes, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft,
 } from './messages.js';
 import { EXTRA } from './game.js';
@@ -55,6 +55,12 @@ test('a profile fits in a message, with and without a Discord picture', () => {
   checkLimits(profileCard({ ...full, avatar: undefined }));
   assert.deepEqual(profileCard(full).allowedMentions, { parse: [] });
   assert.match(JSON.stringify(profileCard(full)), /\*\*1\*\* game · \*\*1234\*\* hours · \*\*25\*\* civs · \*\*99\*\* maps/);
+});
+
+test('the form of /share fits in Discord\'s private box, and its status never shows a link', () => {
+  const { title, components: [explanation, field] } = shareForm();
+  assert.ok(title.length <= 45 && explanation.content.length <= 4000 && field.label.length <= 45 && field.component.placeholder.length <= 100);
+  for (const refused of [true, false]) assert.match(shareStatus('*Ana*', refused).content, /\\\*Ana\\\*/);
 });
 
 test('the longest messages stay within the limits of Discord', () => {

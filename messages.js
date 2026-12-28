@@ -1,5 +1,5 @@
 // Everything Scout says in Discord. These functions only describe messages, bot.js sends them.
-import { ButtonStyle, ComponentType, escapeMarkdown, MessageFlags } from 'discord.js';
+import { ButtonStyle, ComponentType, escapeMarkdown, MessageFlags, TextInputStyle } from 'discord.js';
 import { confirmsNeeded, countVotes, EXTRA, isFull, SEATS, sizeFor, votesNeeded, wonMap } from './game.js';
 import { resultPicture, voteCards } from './pictures.js';
 
@@ -244,6 +244,26 @@ export function profileCard({ name, avatar, banner, title, reason, numbers, show
     small(`Next up: ${next}`),
   ]);
 }
+
+// The private box that /share opens.
+export const shareForm = () => ({
+  customId: 'share',
+  title: 'Share your AoE4 games',
+  components: [
+    text(`This adds the custom games you played with this group to everyone's profiles, and links your AoE4 account to you. It only works if you play through Steam.
+1. Sign in with Steam on [aoe4world.com](https://aoe4world.com)
+2. Open [overlay.aoe4world.com](https://overlay.aoe4world.com) and pick your account
+3. Leave **Include custom games** on and copy the link
+-# The link holds a private key. Only Scout sees it, and only uses it to read your games. You can stop at any time.`),
+    { type: ComponentType.Label, label: 'Your link', component: { type: ComponentType.TextInput, customId: 'link', style: TextInputStyle.Short, placeholder: 'https://overlay.aoe4world.com/profile/…', maxLength: 500, required: true } },
+  ],
+});
+
+export const shareStatus = (name, refused) => ({
+  ...quiet(refused ? `AoE4 World doesn't accept your link anymore, so Scout can't read new games of **${escapeMarkdown(name)}**. Stop sharing, then use /share again with a new link.`
+    : `You're sharing the games of **${escapeMarkdown(name)}**. Scout adds new ones every hour. If you stop, it deletes your link and keeps the games it has.`),
+  components: [row([{ type: ComponentType.Button, customId: 'share:stop', label: 'Stop sharing', style: ButtonStyle.Secondary }])],
+});
 
 const SHOWN = 10;
 
