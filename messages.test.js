@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ComponentType } from 'discord.js';
 import {
-  callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, hostControls, howPicked, icons, lobby, ratingList, readResult, result,
+  callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, hostControls, howPicked, icons, lobby, profileCard, ratingList, readResult, result,
   swapDone, swapNote, swapRequest, whoGoes, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft,
 } from './messages.js';
 import { EXTRA } from './game.js';
-import { iconFile, resultPicture, voteCards } from './pictures.js';
+import { bannerPicture, iconFile, resultPicture, voteCards } from './pictures.js';
 
 const maps = JSON.parse(readFileSync(new URL('./maps.json', import.meta.url), 'utf8'));
 const id = n => `1234567890123456${String(n).padStart(3, '0')}`;
@@ -38,6 +38,23 @@ function checkLimits(message) {
   assert.ok(ids.every(i => i.length <= 100));
   assert.equal(new Set(ids).size, ids.length);
 }
+
+test('every civ with a described banner has the picture, and other civs get the plain one', () => {
+  const civs = JSON.parse(readFileSync(new URL('./civs.json', import.meta.url), 'utf8'));
+  for (const [id, { name, title, banner }] of Object.entries(civs)) {
+    assert.ok(name && title, id);
+    assert.ok(bannerPicture(id).endsWith(banner ? `${id}.webp` : 'blank.webp'), id);
+  }
+  assert.ok(existsSync(bannerPicture('a_new_civ')) && existsSync(bannerPicture(undefined)));
+});
+
+test('a profile fits in a message, with and without a Discord picture', () => {
+  const three = Array.from({ length: 3 }, () => ({ label: 'x'.repeat(30), say: 'x'.repeat(200) }));
+  const full = { name: `<@${id(0)}>`, avatar: 'https://example.com/a.png', banner: 'x'.repeat(200), title: 'x'.repeat(60), reason: 'x'.repeat(200), three, next: 'x'.repeat(200) };
+  checkLimits(profileCard(full));
+  checkLimits(profileCard({ ...full, avatar: undefined }));
+  assert.deepEqual(profileCard(full).allowedMentions, { parse: [] });
+});
 
 test('the longest messages stay within the limits of Discord', () => {
   for (const name in icons) icons[name] = id(0);

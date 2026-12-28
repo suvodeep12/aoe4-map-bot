@@ -232,6 +232,18 @@ export function readResult({ customId, message }, maps) {
   };
 }
 
+// Someone's profile. name is a mention or an in-game name, avatar is missing when Scout doesn't know who it is in Discord.
+export function profileCard({ name, avatar, banner, title, reason, three, next }) {
+  const head = `${name}\n## ${title}\n${reason}`;
+  return card([
+    picture('banner.webp', banner),
+    avatar ? beside(head, { type: ComponentType.Thumbnail, media: { url: avatar } }) : text(head),
+    line,
+    text(three.map(({ label, say }) => `**${label}**\n${say}`).join('\n')),
+    small(`Next up: ${next}`),
+  ]);
+}
+
 const SHOWN = 10;
 
 // noLevel: regulars without a level, as { player, name }. Without a player, Scout only knows their name in the game.

@@ -1,0 +1,269 @@
+# Player profiles: design
+
+2026-12-29. Status: profiles and banners are built, so the group can try them. `/share` and the avatar come later. Checked by a separate reviewer, whose findings are worked in.
+
+"Decided" marks what you chose. "Proposed" marks a call I made that you can change. All names and numbers in the examples are made up.
+
+## Why
+
+You want people to see their AoE4 stats and cool facts about themselves. It has to be as fun and interesting as possible, and never give anyone an excuse to be rude to someone.
+
+## Goals
+
+- Every profile feels different and says something surprising.
+- Someone who loses a lot gets a profile as good as everyone else's.
+- It keeps working when new players join.
+
+## What would make it a failure
+
+- Someone gets mocked because of their profile.
+- You can tell from a profile that a player is weak.
+- The profiles are bland, or all look the same.
+- A fact is wrong, or claims more than Scout can know.
+
+## What you see
+
+`/profile` posts this in the channel. `/profile player:@Ben` shows Ben's. `/profile name:Cam` finds someone by their name in AoE4, so people whose account isn't linked have a profile too.
+
+```
+[ banner: SENGOKU DAIMYO, a samurai in giant waves ]
+@Ana · The Comeback                          [Ana's Discord photo]
+Won 20 of 28 games right after a loss
+
+• Neck and neck: 30 games against @Ben, and it's 15-15
+• Dream team: with @Ben and @Cam, 5 wins in 5 games
+• Signature civ: 24 of the group's 30 Sengoku Daimyo games
+Next up: the next game against @Ben breaks the tie
+```
+
+## What was decided
+
+| Topic | Decision | |
+|---|---|---|
+| Who sees it | Everyone in the channel. Anyone can look up anyone | Decided |
+| What's in it | A title with its reason, three facts and a "Next up" line | Decided |
+| How facts are picked | The most surprising ones for that person | Decided |
+| Titles | No two people have the same one, and titles can change hands | Decided |
+| Rivals | Only when the score is within one game, also for the player who is one behind | Decided |
+| Never shown | Losing records (except a rival one game ahead), overall win rates, rankings, "worst" anything, levels and ratings | Decided |
+| The look | One banner per civ: a scene that screams that civ | Decided |
+| How banners are made | A scene per civ, in that people's own art form | Rule decided, 5 of 25 made |
+| Scout's avatar | The steel helmet in moonlight, no blue or red | Decided |
+| Launch | When the 11 civs your group shows have a banner and you have seen them: 8 more to draw. Was: all 25 | Proposed |
+| Friends' games | Friends can add theirs with a private link | Proposed |
+| Same size for everyone | Always exactly three facts. A shorter profile would give away who loses a lot | Decided |
+| Who gets one | People with 10 or more team games | Decided |
+| "Don't rate" players | No profile under their Discord name, because Scout doesn't keep which account is theirs. Someone who knows their name in AoE4 can still look that up | Changed: nobody is on "Don't rate" today |
+
+## Growing with the group
+
+You asked for this to keep working when new players come. I tested the rules on your real games, then on made-up groups with 1,000 games.
+
+| Group | People with a profile | Same title twice | Highest number after a title | Fewer than 3 facts | Most common fact is on | Time |
+|---|---|---|---|---|---|---|
+| Yours today | 20 | None | None needed | Nobody | 35% of profiles | not measured |
+| 50 players | 50 | None | II | Nobody | 40% | 0.1 s |
+| 100 players | 100 | None | IV | Nobody | 41% | 0.1 s |
+| 200 players | 188 | None | VII | Nobody | 43% | 0.1 s |
+
+"Yours today" counts accounts with 10 or more team games. Reading all old games raises it to about 26.
+
+- **Titles never run out (proposed).** When all of someone's titles are taken, they get one with a number, like a king: "The Khan II". The strongest claim keeps the plain title.
+- **A new player needs two things:** 10 team games and a linked account. They can link it themselves with `/share`, or you or a mod do it with `/skill`. Scout sometimes works it out itself, but misses about half.
+- **New civs work straight away.** They get a plain banner until theirs is drawn.
+- **Games without you** only count if someone in them used `/share`.
+
+## Approaches considered
+
+| Approach | Good | Bad |
+|---|---|---|
+| **A banner per civ, drawn in advance (picked)** | Feels personal, matches Scout's map pictures, nothing extra runs on Railway | People with the same top civ share a banner. New civs need a drawing |
+| A text card without a banner | Quickest, no art to keep up to date | Looks plain |
+| One full picture per person, drawn on request | Most impressive, easy to share outside Discord | Needs a second library and extra fonts for names with symbols. Screen readers can't read it |
+
+For the banner itself you picked **the helmet**, over only a pattern, or the helmet next to the person's favourite map. Then you asked to go all out, which led to a different art form per civ. The samurai in the waves worked best, so a scene like that replaced the helmet as the rule.
+
+## The facts
+
+Wins count only in team games, as in ratings: custom games with two teams, 5 minutes or longer, a clear winner and more than 2 players. A "night" is a run of games with no break longer than 4 hours, so no time zone is needed.
+
+"Luck" is how unlikely the record would be with coin flips: minus log10 of the chance of winning at least that often. The highest score wins.
+
+| Fact | Example | Needs | Score | Title |
+|---|---|---|---|---|
+| Bounces back | Won 20 of 28 games right after a loss, same night | 5 games, 60% | luck + 0.3 | The Comeback |
+| Last laugh | Ended 11 of 13 nights on a win | 4 nights of 2 or more games, 60% | luck + 0.4 | The Closer |
+| Fast start | Won the first game of the night 12 of 17 times | 5 nights, 65% | luck + 0.3 | The Fast Starter |
+| On a roll | 7 wins in a row | 4 wins | wins / 4 | The Unstoppable |
+| Perfect night | Won all 5 games in one night | 3 games | games / 2.6 | The Flawless |
+| Quick work | Won 7 of 7 games under 20 minutes | 4 games, 65% | luck + 0.2 | The Lightning |
+| Long haul | Won 5 of 6 games over 40 minutes | 5 games, 60% | luck + 0.2 | The Last One Standing |
+| Secret weapon | French: 5 wins in 5 games | 3 games, all won | luck + 0.6 | The Perfectionist |
+| Home turf | Won all 3 games on Altai | 3 games, all won | luck + 0.5 | The Landlord |
+| Perfect match | Rus on Lipany: 3 wins in 3 games | 3 games, all won | luck + 0.7 | The Specialist |
+| Best duo | With @Ben: won 14 of 17 | 5 games, 60% | luck | The Wingman |
+| Dream team | With @Ben and @Cam: won 5 of 5 | 4 games, 75% | luck + 0.2 | The Musketeer |
+| Neck and neck | 30 games against @Ben, and it's 15-15 | 8 games, within one | 0.4 + games / 12 | none |
+| Great minds | Same civ as @Ben in 12 games | 3 games | games / 5 | none |
+| Signature civ | 24 of the group's 30 Rus games | 5 games, 40% of the group's | 1 + 1.5 x share | the civ's title |
+| True to one | English in 36 of 47 games | 60% of their games | 1 + share | the civ's title |
+| One of a kind | The only one Scout has seen play Jin Dynasty | nobody else has | 1.6 | The Explorer |
+| Shapeshifter | 22 civs in 52 games | 10 civs | civs / 10 + civs / games | The Shapeshifter |
+| Night shift | 10 games in one night | 6 games | games / 7 | The Night Shift |
+| Epic games only | Their games last 40 minutes, the average is 33 | 3 minutes over | minutes over / 4 | The Epic |
+| In and out | Their games last 27 minutes, the average is 33 | 3 minutes under | minutes under / 4 | The Sprinter |
+| Regular teammate | Most often on a team with @Ben | always there | 0.3 | The Team Player |
+| Longest game | 55 minutes on Gorge | always there | 0.2, or 0.5 from 60 minutes | The Marathoner |
+| Well travelled | Has played on 38 different maps | always there | 0.15 | The Traveller |
+| Favourite map | Plays most on Lipany | always there | 0.1 | The Local |
+
+The last four need no wins, so everybody has enough facts.
+
+**Left out: wins with fewer players ("The Giant Slayer").** Scout only makes uneven teams when one side is stronger, and the smaller side is usually the stronger one. So the title would point at your strongest players, which breaks your rule about ratings.
+
+**Picking three facts.** Titles go first. Then the facts of everyone with a profile are handed out, highest score first, until each person has three:
+
+- Only one from each of these groups, counting the one behind the title: Best duo, Dream team and Regular teammate; Signature civ and True to one; Home turf and Perfect match.
+- One kind of fact goes to at most a third of the people. Whoever still has fewer than three then gets their best ones without that limit. Without this rule, "Neck and neck" ended up on 9 of 10 profiles in the reviewer's test.
+
+**Handing out titles.** Everyone with a profile takes part, and the highest scores choose first. Each person gets one title and each title goes out once. Whoever is left takes the title of theirs with the lowest number so far (highest score if equal), and gets the next number. Titles are worked out fresh each time, so nothing is saved.
+
+**Next up.** The first of these that fits:
+
+1. Neck and neck is on the profile: the next game "breaks the tie", "levels the score" or "could make it two ahead".
+2. They won their last 2 games or more: "Win the next one and that's 4 in a row".
+3. A perfect record is on the profile: "One more win makes it 6 of 6".
+4. Otherwise: "3 more team games makes 50", counting to the next multiple of 25.
+
+**Civ titles (proposed).** Mostly names from the game or its history.
+
+| Civ | Title | Civ | Title |
+|---|---|---|---|
+| Abbasid Dynasty | The Caliph | Knights Templar | The Grand Master |
+| Ayyubids | The Desert Raider | Macedonian Dynasty | The Varangian |
+| Byzantines | The Cataphract | Malians | The Mansa |
+| Chinese | The Emperor | Mongols | The Khagan |
+| Delhi Sultanate | The Sultan | Order of the Dragon | The Dragon Knight |
+| English | The Longbowman | Ottomans | The Vizier |
+| French | The Chevalier | Rus | The Boyar |
+| Golden Horde | The Khan | Scots | The Highlander |
+| Holy Roman Empire | The Prelate | Sengoku Daimyo | The Daimyo |
+| House of Lancaster | The Earl | Tughlaq Dynasty | The Governor |
+| Japanese | The Samurai | Vikings | The Jarl |
+| Jeanne d'Arc | The Champion | Zhu Xi's Legacy | The Philosopher |
+| Jin Dynasty | The Iron Pagoda | | |
+
+A new civ without a title uses its own name: "The Lombard Loyalist" for a civ called Lombard.
+
+## The banners
+
+15 are drawn. They are in `art/banners/`.
+
+**The rule:** every banner is one bold scene that could belong to no other civ. The samurai in the giant waves is the example to match.
+
+Three tests before a banner is done:
+
+1. **Cover the name.** You still know which civ it is.
+2. **Swap test.** If the scene would also fit another civ, it is too generic. Civs that are close, such as Delhi and Tughlaq, must look nothing alike.
+3. **One scene, edge to edge.** Something of it runs under the name too, like the small waves. Never a text panel next to a picture.
+
+How they are made:
+
+- **Drawing:** flat shapes, ink outlines, few colours, then the texture of the civ's own art form on top. Shiny 3D figures and patterns on their own did not work.
+- **Start from what the civ is known for in the game.** Delhi is scholars and Ghazi Raiders, Tughlaq is elephants. Check this for each scene below before drawing it.
+- **Study real pictures first** for every animal, building and piece of armour.
+- **Size:** 1200 x 480, name on the left in white Marcellus capitals, readable at Discord's size of about 550 pixels wide.
+- **Colours:** start from the civ's flag in the game. Blue and red are fine here. No gold.
+- **Not allowed:** symbols tied to hate or holy war. No swastika-like frets, Rising Sun rays, iron crosses or crusader crosses.
+- **Which civ (proposed):** their Signature civ if they have one, otherwise the civ they play most.
+- **A civ without a banner,** such as a new one, gets a plain one: Scout's own helmet on near-black, without a name.
+
+**Which ones first.** Everyone who has a profile today shows one of the 15 drawn civs. The other 10 civs show the plain banner until theirs is drawn.
+
+**The scenes.** Still to draw: Vikings, Byzantines, Abbasid Dynasty, Ayyubids, Holy Roman Empire, Jeanne d'Arc, Jin Dynasty, Macedonian Dynasty, Mongols and Zhu Xi's Legacy.
+
+| Civ | The scene | Made like |
+|---|---|---|
+| Sengoku Daimyo | A samurai rises from giant waves in front of a red sun | Woodblock print |
+| Golden Horde | A warrior's face stares out of a red and white tiled wall | Glazed tile |
+| Delhi Sultanate | A scholar opens a giant book and Ghazi Raiders gallop out of it, with the Qutb Minar behind him | Carved stone screen |
+| Tughlaq Dynasty | The sultan who moved a whole capital: by night, an elephant carries the fortress on its back, and the herd lights the way with lanterns | Block-printed cotton |
+| French | A knight in front of his castles, the whole world made of coloured glass | Stained glass |
+| Ottomans | The giant cannon fires, and its smoke blooms into tulips and carnations | Iznik pottery |
+| Chinese | The Great Wall wakes up: it is a dragon, and it breathes rocket arrows | Ink on silk |
+| Vikings | A longship races down a wave that is really the world serpent, under northern lights | Painted rune stone |
+| Byzantines | A bronze lion on a warship spits Greek fire, and the sea itself burns below the great dome | Stone mosaic |
+| Abbasid Dynasty | The round city of Baghdad is the dial of a giant star clock, with a caravan walking its rim | Silver-inlaid metal |
+| Ayyubids | A sandstorm rises as an enormous eagle, and camel riders charge out of its wings | Enamelled lamp glass |
+| English | So many arrows that they form a leaping lion and black out the sun | Embroidery |
+| House of Lancaster | A red rose made of armour plates opens over a foggy field, with swords for thorns | Illuminated manuscript |
+| Holy Roman Empire | A mercenary with an absurdly large feathered hat, the feathers sweeping over the Rhine and its castles | Woodcut |
+| Order of the Dragon | A helmet that is a dragon's head, glowing inside, its tail wrapped around its own neck | Etched plate armour |
+| Japanese | A giant nine-tailed fox curls around a pagoda in the snow, with a ninja on the roof | Black lacquer with shell |
+| Jeanne d'Arc | Her white banner is so large it becomes the dawn sky, as she leads the way over the bridge at Orléans | Woven tapestry |
+| Jin Dynasty | A wall of iron riders, only their eyes showing, breaks out of a snowstorm under exploding bombs | Black and white stoneware |
+| Knights Templar | Two knights on one horse, as on their real seal, in a world split into black and white like their banner | Crypt carving by torchlight |
+| Macedonian Dynasty | A Viking guard's axe fills the picture, and Constantinople is mirrored in the blade | Cloisonné enamel |
+| Malians | A king as tall as the mud towers of Djenné holds the setting sun like a coin | Mud-dyed cloth |
+| Mongols | The storm over the steppe is a galloping horse, with a thousand riders and tents on wheels below | Felt appliqué |
+| Rus | A bear as big as a mountain towers over snowy onion domes, and horse archers ride at it through the birches | Carved and painted wood |
+| Scots | A piper on hills of tartan blows the fog in, spears bristle like a thistle, and something looks up from the loch | Woven tartan |
+| Zhu Xi's Legacy | A calm scholar plays a board game against the mountains, and the stones on the board are his army | Cracked-glaze porcelain |
+
+**Scout's avatar** becomes the steel helmet in moonlight ([picture](player-profiles/avatar.webp)), without blue and red. The seat pictures in the lobby use the old helmet shape, so they are redrawn with it. The bot uploads those by name, so the new ones need new names.
+
+## Friends' games: `/share` (proposed)
+
+Your friends are willing to share their AoE4 World link. It adds custom games they played without you, and shows which account is theirs.
+
+- **Where they get it:** log in with Steam on aoe4world.com, open overlay.aoe4world.com, pick their account, leave "Include custom games" ticked, and copy the link. It only works for people who play through Steam.
+- **What they do:** type `/share`. A private box opens and they paste the link. Nobody else sees it.
+- **What Scout does:** checks that the link works, links the account to them, and reads their custom games every hour, like yours.
+- **If the account is already linked to someone else,** Scout changes nothing and tells them to ask a mod.
+- **Stopping:** `/share` again offers **Stop sharing**, which deletes the link. Games already read stay.
+- **Which games count:** each game once, however many people share it. Games where fewer than half the players have ever been in one of your customs are ignored.
+- **Only for profiles.** Team balancing keeps using only your games. In a test on 2026-12-27, friends' games barely made teams fairer.
+- **The link holds a private key.** Scout never shows or logs it, and keeps it in the same storage on Railway as its other data.
+
+## When there is no profile
+
+Only the person who asked sees these.
+
+- **Not linked, or "Don't rate":** "I don't know which AoE4 account is @Ben's yet. A Scout mod can link it with /skill." The text is the same for both, so it doesn't reveal who chose "Don't rate".
+- **Fewer than 10 team games:** "Profiles start at 10 team games. @Ben has 6, so 4 more to go."
+- **No custom games saved at all:** "I haven't seen any custom games yet, so there are no profiles."
+
+## Other calls I made
+
+- **People in facts** appear as a Discord mention if Scout knows their account, and by in-game name otherwise. Nobody gets a ping. Someone on "Don't rate" can appear by in-game name, because Scout can't tell it's them.
+- **Everyone with 10 team games competes for titles,** linked or not, because everyone can be looked up by name.
+- **No buttons** on a profile.
+- **Blocked people** can't use `/profile`, as with everything else.
+- **Someone with two accounts** gets one profile with both added up.
+
+## For the builder
+
+- Build it in this order: profiles and banners (done), then `/share`.
+- `readGames` in `ratings.js` drops civ and length. Save both with each game: `seconds`, and `civs` in the same order as `teams`. Ratings and map history must not change.
+- Games saved before this have neither. Read all the owner's games again once, not only the last 600, and don't repeat it every hour. There were 690 on 2026-12-29. The rest add 42 team games, and 6 more people reach 10 games. Fill in the ones Scout already has. Skip any game without civ or length for facts about those.
+- Added older games and friends' games are for profiles only. `currentRatings`, `whoIsWho`, `withoutLevel`, the map history and the resting maps must keep using exactly the games they use today.
+- Today Scout keeps the last 1,000 games. Keep that limit for ratings, but keep every game for profiles, or totals would start to fall.
+- `accountsNow()` always includes the owner's account, even on "Don't rate". Check for "Don't rate" itself before showing a profile or handing out a title.
+- Put facts and titles in a new file, `profiles.js`, as functions without Discord or files, like `ratings.js`. The message goes in `messages.js` and the banner's path in `pictures.js`.
+- `accountsNow()` gives the accounts per player. Use it for one profile and for everyone who competes for a title.
+- Civ names, titles and banner descriptions go in one new file, `civs.json`, like `maps.json`. AoE4 World sends ids such as `sengoku_daimyo`. Turn an unknown id into a readable name.
+- `node art/banners.js` draws every banner again from `art/drawings/`, which has one file per civ. Files that start with `_` are shared tools. The bot needs neither Chrome nor ffmpeg.
+- Check first what AoE4 World answers to a wrong key, because `/share` has to tell a working link from a broken one.
+- In-game names can contain Discord formatting, so escape them.
+- Register `/profile` for everyone, unlike `/skill`.
+- Update `README.md`, `PRODUCT.md` and `DESIGN.md`. The rule that Scout never shows or hints at ratings stays.
+- Checks to add: each fact at and just below its limit; no profile shows a losing record, except a rival one game ahead; always three facts; no title twice, also with 100 players; old games without civ and length; the message limits in `messages.test.js`; every civ in `civs.json` has a title, and either its own banner or the plain one.
+- Left to you: function names, exact wording of facts within the examples above, and how each banner is composed.
+
+## Not in this version
+
+- Ranked and Quick Match stats. They are public, so they can be added later.
+- Kills, resources or build orders. I found no way for Scout to read them.
+- A private page with your own wins and losses.
+- Friends' games for balancing teams.
+- Facts that Scout posts by itself.

@@ -82,7 +82,7 @@ Near-black and white, plus one blue and one red that mean something. These colou
 - **Empty seat grey** (`empty-seat-line`, `empty-seat-fill`): the helmet outline for a free seat, with a very light fill (14%).
 
 ### Named Rules
-**The Team Colour Rule.** Blue means Team 1 and red means Team 2. Apart from the avatar, Scout's own art uses them for nothing else.
+**The Team Colour Rule.** Blue means Team 1 and red means Team 2. Apart from the avatar and the profile banners, Scout's own art uses them for nothing else.
 
 **The No Gold Rule.** Gold may appear only inside the original map pictures.
 
@@ -153,6 +153,12 @@ The signature picture (1200 x 640). The chosen map is in the middle at 520 x 520
 ### Maps without a picture
 The picture shows white crossed swords and no name. The message still says the name.
 
+### Profile
+A banner on top, then the player's name, their title as the heading and the reason for it, with their Discord picture beside it. Below a line come three facts, each with a bold label, and "Next up" in small text. No buttons and no ratings.
+
+### Profile banner
+One bold scene per civ (1200 x 480) that could belong to no other civ, with the civ's name on the left. The samurai in the giant waves is the example to match. Flat shapes, ink outlines and few colours, finished with the texture of an art form that civ's people are known for. Start from what the civ is known for in the game and from its flag's colours. The scene runs under the name too. Banners may use blue and red, but no gold, crosses or symbols tied to hate or holy war. A civ without one gets Scout's helmet on near-black.
+
 ### Icons
 `host`, `next_game`, `seat_open`, `seat_taken`, `team_1`, `team_2` and `vote`. Every message still works if they do not load.
 
@@ -180,6 +186,7 @@ Errors and hints are short plain text that only one person sees. `/skill` shows 
 ### Where the pictures come from
 - **`maps/*.png`:** the original map drawings from Age of Empires IV (Microsoft), 720 x 720. Scout is not affiliated with Microsoft.
 - **`art/cards/*.png`, `art/results/*.webp`, `art/icons/*.png`:** drawn by `art/bake.js` from those maps, `maps.json` and the icon SVGs.
+- **`art/banners/*.webp`:** drawn by `art/banners.js` from the code in `art/drawings/`. No image generation was used.
 - **`art/icons/*.svg`, `docs/avatar.svg`:** drawn for this project as SVG code. No image generation was used.
 - **`docs/avatar.png`:** a render of `docs/avatar.svg`. `art/bake.js` does not make it.
 
@@ -198,7 +205,7 @@ To redraw the cards, results and icons, run `node art/bake.js`. It needs Chrome 
 ### Don't:
 - **Don't** use gold outside the original map pictures.
 - **Don't** recolour, cover or redraw a map.
-- **Don't** use team blue or team red for anything else in Scout's art, except the avatar.
+- **Don't** use team blue or team red for anything else in Scout's art, except the avatar and the profile banners.
 - **Don't** add Discord's coloured side bar.
 - **Don't** add a button when fewer will do.
 - **Don't** show or hint at ratings in the channel. Say "Balanced teams".

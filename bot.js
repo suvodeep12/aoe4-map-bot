@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import {
-  ActivityType, Client, Events, GatewayIntentBits, MessageFlags, OAuth2Scopes, PermissionFlagsBits, SlashCommandBuilder,
+  ActivityType, Client, escapeMarkdown, Events, GatewayIntentBits, MessageFlags, OAuth2Scopes, PermissionFlagsBits, SlashCommandBuilder,
 } from 'discord.js';
 import {
   act, agree, changesOver, checkCall, confirmSwap, drawMaps, EXTRA, forget, isFull, joinAll, newPost, onlyHost, pickWinner, removePlayer, restMap, splitTeams,
@@ -10,14 +10,16 @@ import {
 } from './game.js';
 import {
   callDone, callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, facts, hostControls, icons, listReply, lobby,
-  lobbyCancelled, lobbyClosed, lobbyFiles, MOD_HELP, plural, quiet, ratingList, readResult, result, resultFiles, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone,
+  lobbyCancelled, lobbyClosed, lobbyFiles, MOD_HELP, plural, profileCard, quiet, ratingList, readResult, result, resultFiles, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone,
   swapNote, swapRequest, whoGoes, whoGoesOut, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft, why,
 } from './messages.js';
-import { iconFile } from './pictures.js';
+import { bannerPicture, iconFile } from './pictures.js';
+import { countGames, makeProfiles, PROFILE_GAMES, readHistory } from './profiles.js';
 import { currentRatings, isRated, readGames, whoIsWho, withoutLevel } from './ratings.js';
 
 const file = name => fileURLToPath(new URL(name, import.meta.url));
 const maps = JSON.parse(readFileSync(file('maps.json'), 'utf8'));
+const civs = JSON.parse(readFileSync(file('civs.json'), 'utf8'));
 
 // shortcut: one shared history, split it per server if the bot ever joins a second one
 const state = {
@@ -28,6 +30,7 @@ const state = {
   names: {}, // in-game name of every account seen in a custom game
   made: [], // teams Scout posted, to work out who owns which account
   played: [], // my custom games, oldest first
+  // history: all of those games ever, with civs and lengths. Only for profiles, and missing until Scout has read them.
   calledAt: 0, // when Scout last called for players
   mods: [], // people the owner chose with /mods
   blocked: [], // people who can't use Scout
@@ -55,6 +58,12 @@ const NEEDS = [
 const command = new SlashCommandBuilder()
   .setName('aoe4')
   .setDescription('Start an AoE4 game for up to 8 players: join, vote for a map, get teams');
+
+const profileCommand = new SlashCommandBuilder()
+  .setName('profile')
+  .setDescription('A title, three fun facts and the civ banner of someone in your group')
+  .addUserOption(o => o.setName('player').setDescription('Whose profile. Leave it out for your own'))
+  .addStringOption(o => o.setName('name').setDescription('Or pick their name in AoE4').setAutocomplete(true));
 
 const LEVELS = {
   'Far stronger, like 3 average players': 15, 'Much stronger, like 2 average players': 10, Stronger: 7, Average: 5, Weaker: 3, "Don't rate": 0,
@@ -99,7 +108,7 @@ async function readNewGames() {
   if (!player || !key) return;
   try {
     await findOwner();
-    const signal = AbortSignal.timeout(60_000);
+    const signal = AbortSignal.timeout(180_000); // the first run reads every game there is
     const ask = async path => {
       const response = await fetch(`https://aoe4world.com/api/v0/${path}`, { headers: { 'User-Agent': 'aoe4-map-bot' }, signal });
       if (!response.ok) throw new Error(`AoE4 World answered ${response.status}`);
@@ -107,13 +116,17 @@ async function readNewGames() {
     };
     // Look back 3 hours further than the last game, because results can arrive late.
     const since = state.since && new Date(state.since - 3 * 3_600_000).toISOString();
-    const games = [];
-    for (let page = 1; page <= 12; page++) { // 50 games a page, so the first run reads the last 600
-      const query = new URLSearchParams({ api_key: key, limit: 50, page, ...(since && { since }) });
-      const found = (await ask(`players/${player}/games?${query}`)).games;
-      games.push(...found);
-      if (found.length < 50) break;
-    }
+    const read = async (pages, since) => { // 50 games a page
+      const games = [];
+      for (let page = 1; page <= pages; page++) {
+        const query = new URLSearchParams({ api_key: key, limit: 50, page, ...(since && { since }) });
+        const found = (await ask(`players/${player}/games?${query}`)).games;
+        games.push(...found);
+        if (found.length < 50) break;
+      }
+      return games;
+    };
+    const games = await read(12, since); // so the first run reads the last 600
     const known = new Set(state.played.map(g => g.id));
     const fresh = readGames(games).filter(g => !known.has(g.id)).sort((a, b) => a.at - b.at);
     const regulars = new Set(fresh.flatMap(g => g.teams.flat()));
@@ -123,6 +136,7 @@ async function readNewGames() {
     state.since = Math.max(state.since ?? 0, ...games.filter(g => g.duration).map(g => Date.parse(g.started_at)));
     save();
     console.log(`Read ${fresh.length} new custom games, ${state.played.length} in total`);
+    readForProfiles(state.history ? games : await read(100));
     // People rename themselves between games too, so look up everyone's name, 50 at a time.
     // shortcut: finds only people who have played ranked team games, the rest update after their next custom game
     const accounts = Object.keys(state.names);
@@ -134,6 +148,15 @@ async function readNewGames() {
   } catch (error) {
     console.error(`Couldn't read new games: ${error.message}`);
   }
+}
+
+function readForProfiles(games) {
+  const history = new Map((state.history ?? []).map(g => [g.id, g]));
+  for (const g of readHistory(games)) history.set(g.id, g);
+  state.history = [...history.values()];
+  const seen = new Set(state.history.flatMap(g => g.teams.flat()));
+  for (const { player: p } of games.flatMap(g => g.teams.flat())) if (seen.has(p.profile_id)) state.names[p.profile_id] ??= p.name;
+  save();
 }
 
 const accountsNow = () => whoIsWho(state.made, state.played, { ...(owner && player && { [player]: owner }), ...state.accounts });
@@ -414,6 +437,56 @@ async function confirmPlace(interaction) {
   });
 }
 
+// Someone on "Don't rate" isn't linked to their account, so Scout only knows them by their in-game name.
+const accountsForProfiles = () => Object.fromEntries(Object.entries(accountsNow()).filter(([, p]) => state.ratings[p] !== null));
+const civName = id => civs[id]?.name ?? id.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+const profileNames = {
+  who: person => (person.startsWith('account ') ? escapeMarkdown(state.names[person.slice('account '.length)] ?? 'someone') : `<@${person}>`),
+  civ: civName,
+  civTitle: id => civs[id]?.title ?? `The ${civName(id)} Loyalist`,
+};
+const profilesNow = accounts => makeProfiles(state.history, accounts, profileNames);
+
+async function showProfile(interaction) {
+  const { options } = interaction;
+  if (!state.history?.length) return interaction.reply(quiet("I haven't read any custom games yet, so there are no profiles. If Scout just started, try again in a minute."));
+  const accounts = accountsForProfiles();
+  const account = options.getString('name');
+  if (account && !Object.hasOwn(state.names, account)) return interaction.reply(quiet('Pick the in-game name from the list that appears while you type.'));
+  const person = account ? accounts[account] ?? `account ${account}` : (options.getUser('player') ?? interaction.user).id;
+  const found = profilesNow(accounts)[person];
+  const who = profileNames.who(person);
+  if (!found) {
+    if (!account && !Object.values(accounts).includes(person)) {
+      return interaction.reply(quiet(`I don't know which AoE4 account is ${who}'s yet. A Scout mod can link it with /skill. Until then, use /profile with the name option and pick their name in AoE4.`));
+    }
+    const games = countGames(state.history, accounts)[person] ?? 0;
+    return interaction.reply(quiet(`Profiles start at ${PROFILE_GAMES} team games. ${who} has ${games}, so ${PROFILE_GAMES - games} more to go.`));
+  }
+  await interaction.deferReply();
+  const user = person.startsWith('account ') ? null : await client.users.fetch(person).catch(() => null);
+  return interaction.editReply({
+    ...profileCard({
+      name: who, avatar: user?.displayAvatarURL({ size: 256 }), banner: civs[found.civ]?.banner ?? "Scout's helmet",
+      title: found.title, reason: found.reason, three: found.facts, next: found.next,
+    }),
+    files: [{ attachment: bannerPicture(found.civ), name: 'banner.webp' }],
+  });
+}
+
+async function suggestPlayers(interaction) {
+  if (!state.history?.length || state.blocked.includes(interaction.user.id)) return interaction.respond([]);
+  const typed = interaction.options.getFocused().toLowerCase();
+  const accounts = accountsForProfiles();
+  const games = countGames(state.history, accounts);
+  const person = a => accounts[a] ?? `account ${a}`;
+  return interaction.respond([...new Set(state.history.flatMap(g => g.teams.flat()))]
+    .filter(a => games[person(a)] >= PROFILE_GAMES && state.names[a]?.toLowerCase().includes(typed))
+    .sort((a, b) => games[person(b)] - games[person(a)])
+    .slice(0, 25)
+    .map(a => ({ name: state.names[a].slice(0, 100), value: String(a) })));
+}
+
 async function setSkill(interaction) {
   if (!await isMod(interaction.user.id)) return interaction.reply(quiet("Only Scout's owner and mods can use /skill."));
   const id = interaction.options.getUser('player', true).id;
@@ -677,13 +750,13 @@ async function sayItFailed(interaction) {
 
 const sayBlocked = interaction => interaction.reply(quiet("A Scout mod blocked you from using Scout. Ask them if you think that's a mistake."));
 
-const register = guild => guild.commands.set([command, skillCommand, modsCommand, blockCommand]).catch(console.error);
+const register = guild => guild.commands.set([command, profileCommand, skillCommand, modsCommand, blockCommand]).catch(console.error);
 
 client.on(Events.GuildCreate, register);
 client.on(Events.Error, console.error);
 client.on(Events.InteractionCreate, interaction => {
-  const commands = { aoe4: startPost, skill: setSkill, mods: setMods, block: setBlocked };
-  const handler = interaction.isAutocomplete() ? suggestAccounts
+  const commands = { aoe4: startPost, profile: showProfile, skill: setSkill, mods: setMods, block: setBlocked };
+  const handler = interaction.isAutocomplete() ? (interaction.commandName === 'profile' ? suggestPlayers : suggestAccounts)
     : state.blocked.includes(interaction.user.id) ? sayBlocked
     : interaction.isChatInputCommand() ? commands[interaction.commandName]
     : interaction.isButton() ? press : null;

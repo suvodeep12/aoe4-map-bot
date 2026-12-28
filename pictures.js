@@ -12,6 +12,7 @@ function drawing(map, folder, type) {
 }
 
 export const resultPicture = map => drawing(map, 'results', '.webp');
+export const bannerPicture = civ => [art(`banners/${civ}.webp`), art('banners/blank.webp')].find(existsSync);
 
 function readPng(png) {
   const parts = {};

@@ -17,6 +17,13 @@ Type `/aoe4` to open a lobby for up to 8 players. Players join and vote on 3 lan
 - Teams are random until the bot knows how strong people are (see below). After that they're close in strength, and people get new teammates each game.
 - Teams have equal numbers when they can. If one player is so strong that equal teams would leave a clear favourite, the bot can make 1v3, 2v4 or 3v5 instead.
 
+Type `/profile` to see someone's title, three fun facts about their games and a banner for their civ. Without a name you get your own.
+
+- Everyone with 10 or more team games has one. No two people have the same title, and titles can change hands after a game.
+- **player** is for someone in your Discord server. This works once their AoE4 account is linked (see `/skill` below). **name** works for everyone else: start typing and pick their name in AoE4.
+- Facts are the most surprising things about that person. A profile never shows losing records, win rates or ratings. The one exception is a rival who is a single game ahead.
+- It needs your AoE4 World link (see "Make the teams fair"). The first start reads all your old custom games, which takes a few seconds.
+
 ## Set it up (about 10 minutes, once)
 
 You need [Node.js](https://nodejs.org) 22 or newer, and the "Manage Server" permission on your Discord server.
@@ -75,7 +82,7 @@ Then tell it who is who with `/skill`. Only the person who created the Discord b
 Good to know:
 
 - It only sees games you played in. Games under 5 minutes count as restarts and are ignored. 1v1s don't change anyone's rating.
-- It saves your custom games, with everyone's in-game names, next to the map history.
+- It saves your custom games, with everyone's in-game names, next to the map history. For profiles it also keeps the civs and game lengths.
 - If someone changes their Steam name, they keep their rating and past games. The new name shows up in `/skill` within about an hour of AoE4 World having it.
 - Without the link, teams are balanced using only the levels you set.
 
@@ -84,6 +91,8 @@ Good to know:
 Edit `maps.json`, then restart the bot. Delete a line to remove a map. To add one, only the name is needed: `{"name": "West Lake"}`. Game lengths and a picture are optional. Keep at least 13 maps, or the 10-game rest gets shorter.
 
 To add a picture, save it in `maps/`, add its file name as `image`, and run `node art/bake.js`. That needs Chrome and [ffmpeg](https://ffmpeg.org) on your PC, takes about 10 seconds, and draws the pictures the bot posts into `art/`. The computer that runs the bot needs neither.
+
+The banners on profiles are drawn by `node art/banners.js`, from one file per civ in `art/drawings/`. Add the civ's name as well to draw just that one. Civ names, titles and banner descriptions are in `civs.json`. A civ without a drawing gets a plain banner.
 
 The small icons in the messages are in `art/icons/`. The bot uploads them to its own Discord app the first time it starts.
 

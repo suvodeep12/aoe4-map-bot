@@ -29,12 +29,15 @@ Scout learns how strong everyone is from the group's own past custom games, so t
 
 `/aoe4` posts a lobby for up to 8. People join and vote while it fills, and voting also joins. With fewer than 8 players, the host starts the game, because only the group knows if someone is still coming. With 8, the vote closes after 30 seconds, or sooner: once everyone has voted, or once more than half have picked the same map. A second message then pings all players with the map and two teams. "Next game" starts the next round with whoever is still in voice. If someone drops out after the teams are posted, a new player can take their place once the group confirms, and the map stays. While there is room, a late friend can also join as an extra player. If the group doesn't like the teams, more than half the players can swap two players, ask for new teams once, remove someone who won't play, or discard the game. The host and mods can discard it alone. Mods can also remove a player alone, and so can that player. All of this works for 20 minutes after the teams are posted. Scout never adds people from voice by itself, because some only chat there (owner, 2026-12-27).
 
+`/profile` posts someone's profile in the channel: a title nobody else has, the reason for it, their three most surprising facts, something to play for next, and a banner of their civ. Everyone always gets exactly three facts, so a profile never gives away who loses a lot.
+
 ## Capabilities and Constraints
 
 - Discord message rules: at most 40 parts and 4,000 characters per message, 5 buttons in a row, 80 characters per button.
 - Everyone sees the same message, so a button can't look different for each player.
 - 36 land maps. People can add their own maps by name, with or without a picture.
 - One library, discord.js. It runs on Railway, so the result can't depend on fonts or programs on the host.
+- 25 civs in `civs.json`. A civ Scout doesn't know yet still gets a profile, with a plain banner.
 - Terms: lobby, host, Scout mod, vote, call for players, Team 1, Team 2, balanced teams.
 
 ## Brand Commitments
@@ -57,6 +60,7 @@ Scout learns how strong everyone is from the group's own past custom games, so t
 3. The three maps get equal space, so the picture doesn't decide the vote.
 4. Never show or hint at ratings in the channel. Say "balanced teams", nothing more.
 5. If a picture or icon can't load, the words still say everything.
+6. A profile must never give anyone an excuse to be rude. No losing records (except a rival one game ahead), win rates or rankings.
 
 ## Accessibility & Inclusion
 
