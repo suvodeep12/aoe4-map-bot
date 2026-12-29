@@ -33,7 +33,7 @@ Scout learns how strong everyone is from the group's own past custom games, so t
 
 `/share` adds the custom games someone played with the group while the owner wasn't there. They paste their AoE4 World link in a private box, which also links their account. Only profiles use those games, never team balancing.
 
-`/details` takes links to custom games on AoE4 World, so Scout can see the soldiers, landmarks, villagers and resources in them. It gets kills, units and APM of every custom game without that, and the full details of the owner's ranked team games.
+Scout gets kills, units and APM of every custom game by itself. `/details` is hidden for now: it takes links to custom games on AoE4 World, so Scout can see the soldiers, villagers and resources in them, but the site doesn't let bots read those pages until its developers allow it.
 
 ## Capabilities and Constraints
 

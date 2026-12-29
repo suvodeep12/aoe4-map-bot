@@ -223,7 +223,8 @@ async function readBattles() {
 }
 
 // A summary is heavy work for AoE4 World, so Scout reads a few an hour, one at a time, and never the same one twice.
-const SUMMARIES = 5;
+// Off for now: AoE4 World answers that this page "is not suitable for bots, contact devs". Set it to 5 when its developers allow it. That also brings back /details.
+const SUMMARIES = 0;
 let looking;
 const lookInside = () => looking ??= readSummaries().finally(() => { looking = undefined; });
 async function readSummaries() {
@@ -940,7 +941,7 @@ async function sayItFailed(interaction) {
 
 const sayBlocked = interaction => interaction.reply(quiet("A Scout mod blocked you from using Scout. Ask them if you think that's a mistake."));
 
-const register = guild => guild.commands.set([command, profileCommand, shareCommand, detailsCommand, skillCommand, modsCommand, blockCommand]).catch(console.error);
+const register = guild => guild.commands.set([command, profileCommand, shareCommand, ...(SUMMARIES ? [detailsCommand] : []), skillCommand, modsCommand, blockCommand]).catch(console.error);
 
 client.on(Events.GuildCreate, register);
 client.on(Events.Error, console.error);

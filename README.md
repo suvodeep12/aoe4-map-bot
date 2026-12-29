@@ -26,13 +26,15 @@ Type `/profile` to see someone's title, their numbers, eight fun facts about the
 - Your own profile also gets you a **confession**: a bad stat with a joke, which only you see. **Confess to everyone** posts it in the channel. Nobody gets one by looking you up. It changes after every game.
 - It needs your AoE4 World link (see "Make the teams fair"). The first start reads all your old custom games, which takes a few seconds.
 
-Facts also come from inside the games: APM, kills, soldiers, landmarks, resources. Where Scout gets them:
+Facts also come from inside the games. Where Scout gets them:
 
 | Games | What it sees | How |
 |---|---|---|
 | Custom games | Kills, losses, units, buildings, APM, upgrades, sacred sites | By itself, every hour. The game's server only keeps everyone's last 10 custom games, so older ones are missing |
-| Ranked and Quick Match team games of the bot's owner with someone from the group | All of that, plus soldiers, landmarks, age-ups, villagers, relics, walls and resources | By itself, at most 5 games an hour. The first time it also reads up to 60 older ones |
-| Custom games you link | The same full details | Type `/details` and paste links from [aoe4world.com](https://aoe4world.com). Sign in there with Steam first, or the address misses the code that opens the game |
+| Ranked and Quick Match team games of the bot's owner with someone from the group | All of that, plus soldiers, age-ups, villagers, relics, walls and resources | Off for now, see below |
+| Custom games you link | The same full details | Off for now, see below |
+
+AoE4 World doesn't let bots read a game's full details. Its developers have to allow Scout first. Then set `SUMMARIES` in `bot.js` to 5: Scout reads that many games an hour, and `/details` appears, where people paste links to their custom games.
 
 Type `/share` to add the custom games you played with the group while the bot's owner wasn't there. A private box opens with the steps, and nobody else sees what you paste.
 

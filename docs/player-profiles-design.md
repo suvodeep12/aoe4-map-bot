@@ -162,7 +162,7 @@ Added on 2026-12-29, after you called "First game on 1 October 2025" bland. The 
 | AoE4 World's match summary of a ranked game | Everything: soldiers, age-ups, landmarks, villagers, relics, walls, resources | Public |
 | The same for a custom game | Everything | Needs the `sig` code in the game's address. Only people who were in the game get it, after signing in. Scout can't make one, so people paste links with `/details` |
 
-AoE4 World asks not to bulk read summaries, because each one is heavy work. It also answered "too many requests" after about 15 of them in a test. So Scout reads at most 5 an hour, 30 seconds apart, never the same one twice, and stops for the hour when the site gives an error.
+AoE4 World asks not to bulk read summaries, because each one is heavy work. **Off since 2026-12-29:** it refuses Scout with "not suitable for bots, contact devs if you believe this was erroneous". Hiding that Scout is a bot would break the site's rules, so `SUMMARIES` in `bot.js` is 0 and `/details` is hidden until its developers allow it. After that Scout reads at most 5 an hour, 30 seconds apart, never the same one twice, and stops for the hour when the site gives an error.
 
 **Checked against real games.** Orders per minute equal AoE4 World's APM. One side's kills match the other side's losses (64,264 and 65,761 in 62 games). Buildings destroyed, buildings lost and villager kills did not match, so Scout doesn't use them.
 
