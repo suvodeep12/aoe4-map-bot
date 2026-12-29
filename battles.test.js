@@ -6,7 +6,7 @@ import { makeProfiles } from './profiles.js';
 
 const HOUR = 3_600_000;
 const names = { who: p => p, civ: c => c, civTitle: c => `The ${c}` };
-const plain = { kills: 50, lost: 50, made: 120, built: 40, orders: 3000, techs: 20, sites: 0 };
+const plain = { kills: 50, lost: 55, made: 120, built: 40, orders: 3000, techs: 20, sites: 0 };
 // Twelve 3v3 games of half an hour. Player 1 wins every second one, and does what mine says.
 const played = (mine, others = () => ({})) => Array.from({ length: 12 }, (_, i) => ({
   id: i + 1, at: i * 24 * HOUR, map: `Map ${i}`, seconds: 1800, won: i % 2, teams: [[1, 2, 3], [4, 5, 6]], civs: [['rus', 'rus', 'rus'], ['rus', 'rus', 'rus']],
@@ -78,6 +78,21 @@ test('nothing inside a game is held against someone on their profile', () => {
   const p = profile(played(() => ({ kills: 0, lost: 400, orders: 300, made: 20, built: 5, techs: 1 }), a => (a === 4 ? { kills: 700 } : {})));
   assert.equal(p.facts.length, 8);
   assert.doesNotMatch(told(p), /\b0 kills|400|lost/i);
+});
+
+test('the odd ones: out-killing a whole team, dear wins, few clicks and the very same number', () => {
+  const ordinary = told(profile(played(() => ({}))));
+  for (const [mine, others, say] of [
+    [i => (i === 3 ? { kills: 140 } : {}), () => ({ kills: 40 }), /Made 140 kills in one game on Map 3\. All 3 enemies together made 120/],
+    [i => (i === 2 ? { kills: 300, lost: 500 } : {}), undefined, /Lost 500 units and killed 300 on Map 2, and won the game anyway/],
+    [() => ({ kills: 100, orders: 3000 }), undefined, /Needs 30 orders to make one kill\. The group needs 51/],
+    [i => (i === 3 ? { kills: 77, lost: 77 } : {}), undefined, /Killed exactly 77 units and lost exactly 77 in one game on Map 3/],
+    [i => (i === 3 ? { kills: 93 } : {}), (a, i) => ({ kills: a === 5 && i === 3 ? 93 : 40 + a }), /Made exactly 93 kills in one game on Map 3\. So did account 5, on the other team/],
+  ]) {
+    assert.match(told(profile(played(mine, others))), say);
+    assert.doesNotMatch(ordinary, say);
+  }
+  assert.doesNotMatch(told(profile(played(i => (i === 3 ? { kills: 300, lost: 500 } : {})))), /Lost 500/); // they lost that game
 });
 
 test('one missing player hides that game, and games without counts still give a profile', () => {

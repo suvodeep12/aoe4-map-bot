@@ -109,16 +109,16 @@ Which of these someone gets is under "How facts are ranked" below.
 | Best duo | With @Ben: won 14 of 17 | 5 games, 60% | The Wingman |
 | Dream team | With @Ben and @Cam: won 5 of 5 | 4 games, 75% | The Musketeer |
 | Neck and neck | 30 games against @Ben, and it's 15-15 | 8 games, within one | none |
-| Great minds | Same civ as @Ben in 12 games | 5 games, and more than their taste explains | none |
+| Great minds | Same civ as @Ben in 16 of the 17 games they shared. Going by taste, Scout expected 10 | 5 games, and more than their taste explains | none |
 | Signature civ | Rus in 16 of the last 50 games, 21 times the group average | see below | the civ's title |
 | Favourite civ | Japanese in 8 of the last 50 games | no signature civ | the civ's title |
 | One of a kind | The only one Scout has seen play Jin Dynasty | nobody else has | The Explorer |
 | Shapeshifter | 22 civs in 52 games | 10 civs | The Shapeshifter |
-| Night shift | 10 games in one night | 6 games | The Night Shift |
+| Lost track of time | Started at 11:54 and stopped 14 hours later, 11 games deep | 6 games and 7 hours | The Night Shift |
 | Epic games only | Their games last 40 minutes, the average is 33 | 5 minutes over | The Epic |
 | In and out | Their games last 27 minutes, the average is 33 | 5 minutes under | The Sprinter |
 | Regular teammate | Most often on a team with @Ben | always there | The Team Player |
-| Longest game | 55 minutes on Gorge | always there | The Marathoner |
+| Longest game | 106 minutes on Cliffside. Scout has never seen a longer one | always there, last resort unless it's the record | The Marathoner |
 | Favourite map | Plays most on Lipany | always there | The Local |
 | Knows their weakness | Won 6 of 6 games against Holy Roman Empire | 6 games, 65% | The Hunter |
 | Lucky charm | Won 8 of 9 games with English on the team | 6 games, 65% | The Strategist |
@@ -130,14 +130,22 @@ Which of these someone gets is under "How facts are ranked" below.
 | Wins with anything | Won with 21 different civs | 5 civs | The Polymath |
 | Wins anywhere | Won on 30 different maps | 8 maps | The Conqueror |
 | Fresh every game | Played 5 different civs in one night | 4 civs | The Chameleon |
-| Fastest win | 11 minutes on Cliffside as French | a win | The Rusher |
+| Fastest win | 8 minutes on Gorge as English. Nobody here has ever won faster | under 15 minutes, last resort unless it's the record | The Rusher |
 | Night owl | Started 29 of 63 games after 23:28 | 5 games, 35% later than three quarters of the group's | The Night Owl |
 | Early bird | Started 15 of 32 games before 17:26 | the same, earlier | The Early Bird |
 | Never misses a day | Played 11 days in a row | 3 days | The Regular |
 | Trendsetter | The first person Scout saw play Vikings | not in the group's first 20 games | The Pioneer |
-| Knows everyone | Teamed up with 26 different players | always there | The Diplomat |
+| The full set | Has been on a team with every other regular here, all 25 of them | 8 other people with a profile, 3 missing at most | The Diplomat |
+| Unfinished business | 12 games in, and still never on a team with @Ben | more than 3 missing. Names the one who plays most | The Mysterious Stranger |
+| Party pooper | Stopped @Ben after 8 wins in a row, on Dry Arabia | 5 wins in a row | The Party Pooper |
+| Not even once | 118 games and never once Japanese. The rest of the group plays it 1 game in 10 | 20 games since the civ came out, and 3 expected | The Abstainer |
+| It's not you, it's me | 23 games in a row as English, then left them for Mongols | 7 in a row. "Happily married" while it lasts | The Faithful |
+| Quit while ahead | Played Rus once, won, and never touched it again. That was 83 games ago | 10 games ago. "One date was enough" after a loss, without saying so | The Heartbreaker |
+| Long lost friend | 12 games with @Ben, and then never again. The last one was a year ago | 10 games together, then 20 games and a month without | The One Who Stayed |
+| Being followed | Sengoku Daimyo on the other side in 13 of 40 games, 4 times as often as usual | a quarter of their games, twice as often as usual, and not luck | The Hunted |
 | Familiar foe | Up against @Ben in 7 games | always there | The Challenger |
-| Old friend | First game on 1 October 2025 | always there | The Founder |
+| Where it all began | Met @Ben in their very first game here, on Lipany. They have shared 28 more since | always there | The Founder |
+| Busiest night | 5 games on 12 December 2026 | always there | none |
 | Game nights | Showed up on 17 different nights | always there | The Pillar |
 
 The ones that are always there need no wins, so everybody has enough facts. Above the facts is a row with games, hours, civs and maps.
@@ -171,15 +179,18 @@ AoE4 World asks not to bulk read summaries, because each one is heavy work. **Of
 | Facts | From |
 |---|---|
 | One-person army, Main character, Body count, Bloodbath, Clean hands, Was there, Wars are not won by killing | Kills and losses |
-| Fast hands, Busy mouse, Work smarter | Orders |
+| One against all (more kills than all 3 or 4 enemies together), Pyrrhic victory (won with 1.4 to 2.5 times more losses than kills), Perfectly balanced, Synchronised swords (exactly as many kills as someone else in that game) | Kills and losses |
+| Fast hands, Busy mouse, Work smarter, Every click counts (orders for each kill, next to the group) | Orders |
 | City planner, War machine, Bookworm, Holy ground | Buildings, units, upgrades, sacred sites |
 | Fights harder together, Deadliest civ | Kills a minute with and without a teammate or civ, 5 games each |
 | Separated at birth, Never sits still, Born architect, Always recruiting, Straight-A student | How someone plays, compared with the group, from 5 games |
 | Favourite soldier, Horse person, Keeps a safe distance, Boots on the ground, Knocks with a ram | Soldiers in match summaries |
 | Ahead of their time (Castle Age within 12 minutes), Treasury, It takes a village, Relic hunter, Good fences | The rest of the match summaries |
-| Written in the stars, Joined at the hip, The big return, The long march | Old data: who never shared a team, games missed, hours |
+| Written in the stars, Joined at the hip, The big return | Old data: who never shared a team, games missed |
 
-**Last resort.** Old friend, Favourite map, Game nights, Regular teammate and Familiar foe only fill a profile that would otherwise be too short.
+**Boring ones replaced (2026-12-29).** You called Great minds, The long march, Knows everyone, Night shift and Fastest win boring. They only showed up because Scout ran out of surprising facts after three or four. So The long march is gone, the other four say something new, and there are twelve new kinds, mostly naming a friend. Tried on your real games and left out because they were probably luck: favourite weekdays, copying someone's last civ, changing civ after a loss, maps that follow someone, and bloodier games when someone is there.
+
+**Last resort.** Busiest night, Favourite map, Game nights, Regular teammate and Familiar foe only fill a profile that would otherwise be too short.
 
 **Bad numbers go into confessions:** Free Experience, Emotional Support, Won the Fight, Lost the War, The Dragon on the Gold, Worst Boss of the Middle Ages, and False Advertising for a name that promises an APM nobody has seen yet.
 
@@ -206,7 +217,7 @@ AoE4 World asks not to bulk read summaries, because each one is heavy work. **Of
 
 **Next up.** The first of these that fits:
 
-1. Neck and neck is on the profile: the next game "breaks the tie", "levels the score" or "could make it two ahead".
+1. Neck and neck is on the profile: the next game "breaks the tie", "levels the score" or "could make it two ahead". Or Unfinished business is: "a first game on a team with @Ben".
 2. They won their last 2 games or more: "Win the next one and that's 4 in a row".
 3. A perfect record is on the profile: "One more win makes it 6 of 6".
 4. Otherwise: "3 more team games makes 50", counting to the next multiple of 25.

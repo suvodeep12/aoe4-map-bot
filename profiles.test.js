@@ -36,17 +36,17 @@ test('with coin flips for winners, hardly anyone brags about winning', () => {
   assert.ok(people.flatMap(p => p.facts.slice(0, 3)).filter(f => lucky.test(f.say)).length <= people.length / 2);
 });
 
-test('a real record still comes first', () => {
+test('a real record is on the profile, before any that could be luck', () => {
   // Player 1 wins every game right after a loss, and otherwise loses. The rest is coin flips.
   const night = (i, hour, won) => { const [a, b, c] = strangers(i * 2 + hour); return game([1, a], [b, c], won ? 0 : 1, { at: (5000 + i) * 24 * HOUR + hour * HOUR }); };
   const p = make([...randomGames(30, 300), ...Array.from({ length: 14 }, (_, i) => [night(i, 0, false), night(i, 1, true)]).flat()])['account 1'];
-  assert.match(told(p).split('\n').slice(0, 3).join('\n'), /Won \d+ of \d+ games right after a loss/);
+  assert.match([p.reason, ...p.facts.map(f => f.say)].find(say => /^Won \d|^Ended|wins in \d+ games/.test(say)), /Won \d+ of \d+ games right after a loss/);
 });
 
 test('picking the same civ is only special when their taste does not explain it', () => {
   const together = civs => Array.from({ length: 24 }, (_, i) => { const [a, b] = strangers(i); return game([1, 2], [a, b], i % 2, { civs: [civs(i), [null, null]] }); });
-  assert.doesNotMatch(told(make(together(() => ['english', 'english']))['account 1']), /same civ as/);
-  assert.match(told(make(together(i => [`civ ${i % 6}`, `civ ${i % 6}`]))['account 1']), /Picked the same civ as account 2 in 24 games/);
+  assert.doesNotMatch(told(make(together(() => ['english', 'english']))['account 1']), /Same civ as/);
+  assert.match(told(make(together(i => [`civ ${i % 6}`, `civ ${i % 6}`]))['account 1']), /Same civ as account 2 in 24 of the 24 games they shared\. Going by taste, Scout expected 4/);
 });
 
 test('civ and length are kept with each game', () => {
@@ -170,6 +170,61 @@ test('a game without civs still counts', () => {
   const { 'account 1': p } = make(alone(Array(10).fill(1), () => ({ civs: [[null, null], [null, null]] })));
   assert.equal(p.civ, undefined);
   assert.equal(p.facts.length, 8);
+  assert.equal(make(alone(Array(12).fill(0), () => ({ civs: [[null, null], [null, null]] })))['account 1'].facts.length, 8); // also for someone who never won
+});
+
+const has = (games, kind) => { const p = make(games)['account 1'], f = p.facts.find(f => f.kind === kind); return f ? `${f.label}: ${f.say}` : p.reason; };
+
+test('ending a win streak names whose it was, and needs a win', () => {
+  const streak = [...Array.from({ length: 6 }, (_, i) => game([2, 400 + i], [500 + i, 600 + i], 0))];
+  const end = won => [...alone(Array(10).fill(0)), ...streak, game([1, 700], [2, 701], won, { map: 'Altai' })];
+  assert.match(told(make(end(0))['account 1']), /Stopped account 2 after 6 wins in a row, on Altai/);
+  assert.doesNotMatch(told(make(end(1))['account 1']), /Stopped/);
+});
+
+test('a civ someone never plays has to be popular, and to have been around long enough', () => {
+  const mine = Array.from({ length: 30 }, (_, i) => `mine ${i % 4}`);
+  assert.match(has(playing(mine, () => 'english'), 'never'), /30 games and never once english\. The rest of the group plays it 1 game in 2/);
+  assert.doesNotMatch(told(civOf(playing(mine, i => (i < 25 ? `other ${i}` : 'brand new')))), /never once/); // it came out five games ago
+});
+
+test('a long run with one civ says what came after it', () => {
+  const run = (...after) => has(playing([...Array.from({ length: 40 }, (_, i) => `civ ${i % 10}`), ...Array(8).fill('rus'), ...after], i => (i ? `civ ${i % 10}` : 'rus')), 'locked');
+  assert.match(run('jin'), /8 games in a row as rus, then left them for jin/);
+  assert.match(run(), /8 games in a row as rus, and still together/);
+});
+
+test('a civ tried once never says that it was a loss', () => {
+  const once = won => told(civOf(alone([won, ...Array(20).fill(0)], i => ({ civs: [[i ? 'rus' : 'jin', 'rus'], ['rus', 'rus']] }))));
+  assert.match(once(1), /Played jin once, won, and never touched it again\. That was 20 games ago/);
+  assert.match(once(0), /Tried jin once, on Map \d+\. 20 games later, still no second date/);
+  assert.doesNotMatch(once(0), /\blost\b|loss/i);
+});
+
+test('whoever is missing from someone\'s set has really never been on their team', () => {
+  const seen = {};
+  for (const [players, count] of [[12, 100], [20, 30], [20, 35], [40, 70]]) {
+    const games = randomGames(players, count), people = make(games);
+    for (const [me, p] of Object.entries(people)) {
+      const mates = new Set(games.flatMap(g => g.teams).map(t => t.map(a => `account ${a}`)).filter(t => t.includes(me)).flat());
+      const missing = Object.keys(people).filter(o => !mates.has(o));
+      for (const say of told(p).split('\n')) {
+        const [kind, named] = say.includes('every other regular here, all') ? ['full', []] : say.includes('every other regular here except') ? ['nearly', say.match(/account \d+/g)] : say.includes('still never on a team') ? ['unmet', say.match(/account \d+/g)] : [];
+        if (!kind) continue;
+        seen[kind] = true;
+        if (kind === 'unmet') assert.ok(missing.includes(named[0]) && missing.length > 3, say);
+        else assert.deepEqual(named.sort(), missing.sort(), say);
+      }
+    }
+  }
+  assert.deepEqual(Object.keys(seen).sort(), ['full', 'nearly', 'unmet']);
+});
+
+test('a long lost friend has been gone for a month, not just for many games', () => {
+  const friends = Array.from({ length: 10 }, (_, i) => game([1, 2], [800 + i, 900 + i], i % 2, { at: i * HOUR }));
+  const since = days => friends.concat(alone(Array.from({ length: 24 }, (_, i) => i % 2), i => ({ at: (i + 1) * days * 24 * HOUR })));
+  assert.match(told(make(since(3))['account 1']), /10 games with account 2, and then never again\. The last one was <t:\d+:R>/);
+  assert.doesNotMatch(told(make(since(1))['account 1']), /never again/);
 });
 
 function randomGames(players, games) {

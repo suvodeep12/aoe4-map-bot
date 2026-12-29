@@ -56,7 +56,9 @@ const TITLES = {
   longest: 'The Marathoner', local: 'The Local', hunter: 'The Hunter', charm: 'The Strategist', couple: 'The Better Half', mirror: 'The Original',
   size: 'The Squad Leader', natural: 'The Natural', learner: 'The Quick Learner', wardrobe: 'The Polymath', conqueror: 'The Conqueror', mix: 'The Chameleon',
   fastest: 'The Rusher', owl: 'The Night Owl', early: 'The Early Bird', daily: 'The Regular', pioneer: 'The Pioneer', crew: 'The Diplomat',
-  since: 'The Founder', nights: 'The Pillar', foe: 'The Challenger', strangers: 'The Nemesis', glued: 'The Shadow', back: 'The Returning King', march: 'The Wanderer',
+  since: 'The Founder', nights: 'The Pillar', foe: 'The Challenger', strangers: 'The Nemesis', glued: 'The Shadow', back: 'The Returning King',
+  breaker: 'The Party Pooper', never: 'The Abstainer', locked: 'The Faithful', once: 'The Heartbreaker', touch: 'The One Who Stayed', unmet: 'The Mysterious Stranger', follows: 'The Hunted',
+  alone: 'The Raid Boss', pyrrhic: 'The New Pyrrhus', thrift: 'The Surgeon', sync: 'The Echo', equal: 'The Equaliser',
   hero: 'The One-Person Army', star: 'The Main Character', slaughter: 'The Warlord', carnage: 'The Berserker', clean: 'The Untouchable', hands: 'The Hurricane',
   calm: 'The Zen Master', words: 'The Novelist', city: 'The City Planner', factory: 'The War Machine', scholar: 'The Scholar', sites: 'The Pilgrim', upset: 'The Mastermind',
   veteran: 'The Veteran', buddy: 'The Brother in Arms', reaper: 'The Reaper', double: 'The Doppelganger', style: 'The Overachiever', soldier: 'The Drill Sergeant',
@@ -64,22 +66,23 @@ const TITLES = {
   rich: 'The Treasurer', village: 'The Mayor', relics: 'The Relic Hunter', walls: 'The Wall',
 };
 // How much each kind of fact makes someone say "I never knew that". The kinds that aren't here are in between.
-const SURPRISING = ['calm', 'upset', 'clean', 'hero', 'buddy', 'reaper', 'double', 'strangers', 'glued', 'carnage', 'only', 'rival'];
-const EXPECTED = ['streak', 'daily', 'longest', 'fastest', 'crew', 'epic', 'sprint', 'conqueror', 'wardrobe', 'size', 'turf', 'pioneer', 'march', 'mix', 'marathon', 'sweep', 'owl', 'early',
+const SURPRISING = ['calm', 'upset', 'clean', 'hero', 'buddy', 'reaper', 'double', 'strangers', 'glued', 'carnage', 'only', 'rival',
+  'breaker', 'never', 'once', 'touch', 'twin', 'alone', 'pyrrhic', 'thrift', 'sync', 'equal'];
+const EXPECTED = ['since', 'unmet', 'streak', 'daily', 'longest', 'epic', 'sprint', 'conqueror', 'wardrobe', 'size', 'turf', 'pioneer', 'mix', 'sweep', 'owl', 'early',
   'duo', 'trio', 'charm', 'hunter', 'opener', 'closer', 'late', 'blitz', 'scholar', 'village', 'age'];
 // Being far ahead in these isn't special. Most only grow with every game someone plays, and the clock depends on where someone lives.
-const NEVER_AHEAD = ['slaughter', 'words', 'march', 'crew', 'pioneer', 'conqueror', 'wardrobe', 'owl', 'early'];
+const NEVER_AHEAD = ['slaughter', 'words', 'crew', 'pioneer', 'conqueror', 'wardrobe', 'owl', 'early', 'once', 'touch', 'since', 'unmet'];
 // True for everybody, so these only fill up a profile that would be too short, just like dull numbers and records that are probably luck.
 // With coin flips for winners, everyone still has a dozen win records to pick from, so 1 in 10 is nothing special.
-const PLAIN = ['since', 'local', 'nights', 'ally', 'foe', 'favourite'];
+const PLAIN = ['local', 'nights', 'busiest', 'ally', 'foe', 'favourite'];
 const LUCKY = 1.5, AMAZING = 3; // 1 in 30 and 1 in 1,000
 const plain = fact => fact.dull || fact.odds < LUCKY || PLAIN.includes(fact.kind);
 // Facts that say nearly the same, so a profile shows only one of them.
 const ALIKE = {
-  duo: 'mate', trio: 'mate', ally: 'mate', couple: 'mate', signature: 'civ', favourite: 'civ', turf: 'map', match: 'map', rival: 'foe',
-  shape: 'variety', wardrobe: 'variety', mix: 'variety', blitz: 'quick', fastest: 'quick', sprint: 'quick', owl: 'clock', early: 'clock', marathon: 'night', sweep: 'night',
+  duo: 'mate', trio: 'mate', ally: 'mate', couple: 'mate', signature: 'civ', favourite: 'civ', locked: 'civ', turf: 'map', match: 'map', rival: 'foe',
+  shape: 'variety', wardrobe: 'variety', mix: 'variety', blitz: 'quick', fastest: 'quick', sprint: 'quick', owl: 'clock', early: 'clock', marathon: 'night', sweep: 'night', busiest: 'night',
   natural: 'first', learner: 'first', charm: 'civs', hunter: 'civs',
-  glued: 'mate', slaughter: 'kills', carnage: 'kills', hero: 'kills', hands: 'mouse', words: 'mouse', city: 'made', factory: 'made',
+  glued: 'mate', slaughter: 'kills', carnage: 'kills', hero: 'kills', alone: 'kills', hands: 'mouse', words: 'mouse', thrift: 'mouse', sync: 'exact', equal: 'exact', strangers: 'apart', unmet: 'apart', city: 'made', factory: 'made',
   soldier: 'army', cavalry: 'army', archers: 'army', infantry: 'army', siege: 'army', rich: 'economy', village: 'economy', double: 'style',
 };
 const alike = (a, b) => (ALIKE[a.kind] ?? a.kind) === (ALIKE[b.kind] ?? b.kind);
@@ -102,14 +105,17 @@ const most = (rows, keysOf) => tally(rows, keysOf)[0];
 
 // Every team game, once per person who played it, oldest first. inside has what Scout knows from match summaries, by game and account.
 export function rowsPerPerson(history, accounts, inside = {}) {
-  const people = {}, played = {}, dayOf = clock(history), person = a => accounts[a] ?? `account ${a}`;
+  const people = {}, played = {}, runs = {}, facing = {}, dayOf = clock(history), person = a => accounts[a] ?? `account ${a}`;
   const games = history.filter(g => g.teams.flat().length > 2).sort((a, b) => a.at - b.at);
+  let picks = 0;
   games.forEach((game, i) => {
     const teams = game.teams.map((team, t) => team.map((a, n) => ({ who: person(a), civ: game.civs[t][n], did: game.counts?.[a] })));
     const all = teams.flat();
     const counted = game.map && all.every(p => p.did); // a game without a map name is a mod, where thousands of kills are normal
     const fallen = counted && all.reduce((sum, p) => sum + p.did.lost, 0);
     teams.forEach((team, t) => {
+      const foeCivs = [...new Set(teams[1 - t].map(p => p.civ).filter(Boolean))];
+      const hot = teams[1 - t].map(p => ({ who: p.who, run: runs[p.who] ?? 0 })).sort((a, b) => b.run - a.run)[0];
       for (const { who, civ, did } of team) {
         const others = all.filter(p => p.who !== who);
         const last = (people[who] ??= []).at(-1);
@@ -117,24 +123,30 @@ export function rowsPerPerson(history, accounts, inside = {}) {
           missed: last ? i - last.nr - 1 : 0, nr: i,
           night: last ? last.night + (game.at - last.at > NIGHT) : 0, ...dayOf(game.at), at: game.at, civ, map: game.map || 'a modded map', minutes: game.seconds / 60, won: Number(t === game.won),
           size: teams[0].length === teams[1].length && `${team.length}v${team.length}`,
-          mateCivs: team.filter(p => p.who !== who && p.civ), foeCivs: [...new Set(teams[1 - t].map(p => p.civ).filter(Boolean))],
+          mateCivs: team.filter(p => p.who !== who && p.civ), foeCivs, ended: t === game.won ? hot : undefined,
           mates: team.filter(p => p.who !== who).map(p => p.who),
           foes: teams[1 - t].map(p => p.who),
           fight: counted && { ...did, fallen, mates: team.filter(p => p.who !== who).map(p => p.did), foes: teams[1 - t].map(p => p.did) },
           twins: civ ? others.filter(p => p.civ === civ).map(p => p.who) : [],
         });
+        for (const c of foeCivs) facing[c] = (facing[c] ?? 0) + 1;
         if (!civ) continue;
-        played[civ] ??= { by: new Set(), first: i >= 20 && who }; // in the first games everyone is the first with everything
+        played[civ] ??= { by: new Set(), first: i >= 20 && who, since: game.at, before: picks, picks: 0 }; // in the first games everyone is the first with everything
         played[civ].by.add(who);
+        played[civ].picks++;
+        picks++;
       }
     });
+    teams.forEach((team, t) => team.forEach(p => { runs[p.who] = t === game.won ? (runs[p.who] ?? 0) + 1 : 0; }));
   });
+  const every = Object.values(people).flat(), lengths = every.map(r => r.minutes);
   const recent = Object.values(people).flatMap(rows => rows.slice(-RECENT)).filter(r => r.civ);
   const looked = {};
   for (const [a, seen] of Object.values(inside).flatMap(Object.entries)) (looked[person(a)] ??= []).push(seen);
   const byHour = games.map(g => ({ at: g.at, ...dayOf(g.at) })).sort((a, b) => a.hour - b.hour);
   return {
-    people, played, inside: looked, battles: groupBattles(people), always: Object.keys(people).filter(p => people[p].length > games.length * 0.75), minutes: games.reduce((sum, g) => sum + g.seconds / 60, 0) / games.length,
+    people, played, picks, facing, rows: every.length, regulars: Object.keys(people).filter(p => people[p].length >= PROFILE_GAMES),
+    shortest: lengths.reduce((a, b) => Math.min(a, b), Infinity), longest: lengths.reduce((a, b) => Math.max(a, b), 0), inside: looked, battles: groupBattles(people), always: Object.keys(people).filter(p => people[p].length > games.length * 0.75), minutes: games.reduce((sum, g) => sum + g.seconds / 60, 0) / games.length,
     recent: recent.length, recentCivs: Object.fromEntries(tally(recent, r => [r.civ]).map(c => [c.key, c.games])),
     morning: byHour[Math.floor(games.length / 4)], evening: byHour[Math.floor(games.length * 3 / 4)],
   };
@@ -161,13 +173,9 @@ function signatureCiv(rows, { recent, recentCivs }) {
   return own ? { ...own, own } : civs[0];
 }
 
-const WALK = 5; // km an hour, in a straight line
-const MARCHES = [[0, 'only just gets past the berries'], [42, 'walks a marathon'], [117, "walks the length of Hadrian's Wall"], [344, 'gets from London to Paris'], [878, 'gets from Paris to Berlin'], [1434, 'gets from London to Rome'],
-  [2500, 'gets from London to Istanbul'], [6400, 'walks the whole Silk Road']];
-
 // Everything worth telling about one person. A score only says how strong a fact is next to others of its kind. who and civ turn ids into names.
 function factsFor(person, rows, group, who, civ) {
-  const { played, always, minutes, morning, evening, battles } = group;
+  const { played, always, minutes, morning, evening, battles, regulars } = group;
   const facts = [];
   const add = (kind, score, label, say, more) => facts.push({ kind, score, label, say, ...more });
   // Whether a record means something. Someone who wins a lot also wins a lot on Lipany, and with 20 maps to pick from, one always looks special.
@@ -199,7 +207,9 @@ function factsFor(person, rows, group, who, civ) {
   const nights = tally(rows, r => [r.night]);
   const sweep = nights.find(n => n.games >= 3 && n.wins === n.games);
   if (sweep) chance('sweep', -Math.log10(nights.filter(n => n.games >= sweep.games).length * form ** sweep.games), 'Perfect night', `Won all ${sweep.games} games in one night`);
-  if (nights[0].games >= 6) add('marathon', nights[0].games, 'Night shift', `Played ${nights[0].games} games in one night`);
+  const sittings = Object.values(Object.groupBy(rows, r => r.night)).filter(some => some.length >= 6).map(some => ({ games: some.length, from: some[0].at, hours: (some.at(-1).at - some[0].at) / HOUR + some.at(-1).minutes / 60 }));
+  const sitting = sittings.sort((a, b) => b.hours - a.hours)[0];
+  if (sitting?.hours >= 7) add('marathon', sitting.hours, 'Lost track of time', `Started at <t:${Math.floor(sitting.from / 1000)}:t> and stopped ${Math.round(sitting.hours)} hours later, ${sitting.games} games deep`);
 
   const perfect = t => `${t.wins} wins in ${t.games} games`;
   record('secret', 'Secret weapon', best(civs, 3, 1), key => `as ${civ(key)}`, t => `${civ(t.key)}: ${perfect(t)}`);
@@ -224,9 +234,9 @@ function factsFor(person, rows, group, who, civ) {
   const twins = Object.fromEntries(tally(rows, r => r.twins).map(t => [t.key, t.games]));
   const [twin] = met.filter(t => twins[t.key] >= 5).map(t => {
     const theirs = taste(t.key), same = Object.keys(mine).reduce((sum, c) => sum + mine[c] * (theirs[c] ?? 0), 0);
-    return { key: t.key, games: twins[t.key], odds: luck(t.games, twins[t.key], same) - Math.log10(met.length) };
+    return { key: t.key, games: twins[t.key], of: t.games, usual: Math.round(same * t.games), odds: luck(t.games, twins[t.key], same) - Math.log10(met.length) };
   }).sort((a, b) => b.odds - a.odds);
-  if (twin?.odds >= LUCKY) chance('twin', twin.odds, 'Great minds', `Picked the same civ as ${who(twin.key)} in ${twin.games} games`);
+  if (twin?.odds >= LUCKY) chance('twin', twin.odds, 'Great minds', `Same civ as ${who(twin.key)} in ${twin.games} of the ${twin.of} games they shared. Going by taste, Scout expected ${twin.usual}`);
 
   const top = signatureCiv(rows, group);
   if (top) {
@@ -240,6 +250,31 @@ function factsFor(person, rows, group, who, civ) {
   const firsts = civs.filter(t => played[t.key].first === person).map(t => civ(t.key));
   if (firsts.length) add('pioneer', firsts.length, 'Trendsetter', `The first person Scout saw play ${firsts.length > 2 ? `${firsts.length} civs, such as ${firsts[0]}` : firsts.join(' and ')}`);
   if (civs.length >= 10) add('shape', civs.length / 10 + civs.length / rows.length, 'Shapeshifter', `Played ${civs.length} civs in ${rows.length} games`, { dull: civs.length < 0.3 * rows.length });
+
+  // A civ the others love and this person never touches. Only counts from its first game, because new civs come out all the time.
+  const [avoided] = Object.keys(played).filter(c => !mine[c]).map(c => {
+    const n = rows.filter(r => r.civ && r.at >= played[c].since).length, share = played[c].picks / (group.picks - played[c].before - n);
+    return { c, n, share, expected: n * share };
+  }).filter(a => a.n >= 20).sort((a, b) => b.expected - a.expected);
+  if (avoided?.expected >= 3) add('never', avoided.expected, 'Not even once', `${avoided.n} games and never once ${civ(avoided.c)}. The rest of the group plays it 1 game in ${Math.max(2, Math.round(1 / avoided.share))}`);
+  const picked = rows.filter(r => r.civ), love = [];
+  picked.forEach((r, i) => love.push(r.civ === picked[i - 1]?.civ ? love[i - 1] + 1 : 1)); // how many games in a row with that civ so far
+  const loyal = Math.max(0, ...love), until = love.lastIndexOf(loyal);
+  if (loyal >= 7) {
+    const together = `${loyal} games in a row as ${civ(picked[until].civ)}`;
+    if (picked[until + 1]) add('locked', loyal, "It's not you, it's me", `${together}, then left them for ${civ(picked[until + 1].civ)}`);
+    else add('locked', loyal, 'Happily married', `${together}, and still together`);
+  }
+  const [date] = civs.filter(t => t.games === 1).map(t => { const i = picked.findIndex(r => r.civ === t.key); return { ...picked[i], ago: picked.length - 1 - i }; }).sort((a, b) => b.ago - a.ago);
+  if (date?.ago >= 10) {
+    if (date.won) add('once', date.ago, 'Quit while ahead', `Played ${civ(date.civ)} once, won, and never touched it again. That was ${date.ago} games ago`);
+    else add('once', date.ago, 'One date was enough', `Tried ${civ(date.civ)} once, on ${date.map}. ${date.ago} games later, still no second date`);
+  }
+  const [hunter] = Object.keys(group.facing).map(c => {
+    const games = rows.filter(r => r.foeCivs.includes(c)).length, usual = (group.facing[c] - games) / Math.max(group.rows - rows.length, 1);
+    return { c, games, times: games / rows.length / usual, odds: luck(rows.length, games, usual) - Math.log10(Object.keys(group.facing).length) };
+  }).filter(h => h.games >= rows.length / 4 && h.times >= 2 && Number.isFinite(h.times)).sort((a, b) => b.odds - a.odds);
+  if (hunter?.odds >= LUCKY) chance('follows', hunter.odds, 'Being followed', `${civ(hunter.c)} on the other side in ${hunter.games} of ${rows.length} games, ${Math.round(hunter.times)} times as often as usual`);
 
   const average = rows.reduce((sum, r) => sum + r.minutes, 0) / rows.length, off = average - minutes;
   const lasts = `Games last ${Math.round(average)} minutes on average, and the group's last ${Math.round(minutes)}`;
@@ -261,7 +296,10 @@ function factsFor(person, rows, group, who, civ) {
   const mix = Math.max(...nights.map(n => new Set(rows.filter(r => r.night === Number(n.key) && r.civ).map(r => r.civ)).size));
   if (mix >= 4) add('mix', mix / 4, 'Fresh every game', `Played ${mix} different civs in one night`);
   const fastest = rows.filter(r => r.won).sort((a, b) => a.minutes - b.minutes)[0];
-  if (fastest) add('fastest', 9 / fastest.minutes, 'Fastest win', `${Math.floor(fastest.minutes)} minutes on ${fastest.map}${fastest.civ ? ` as ${civ(fastest.civ)}` : ''}`, { dull: fastest.minutes >= 15 });
+  if (fastest?.minutes < 15) {
+    const quickest = fastest.minutes === group.shortest, how = `${Math.floor(fastest.minutes)} minutes on ${fastest.map}${fastest.civ ? ` as ${civ(fastest.civ)}` : ''}`;
+    add('fastest', 9 / fastest.minutes, 'Fastest win', `${how}. ${quickest ? 'Nobody here has ever won faster' : `A normal game here takes ${Math.round(minutes)}`}`, { dull: !quickest, best: quickest });
+  }
 
   // Discord shows these times in the time zone of whoever reads them.
   const time = game => `<t:${Math.floor(game.at / 1000)}:t>`;
@@ -279,23 +317,38 @@ function factsFor(person, rows, group, who, civ) {
   const stranger = only(faced, sided), shadow = only(sided, faced);
   if (stranger && stranger !== rival?.key) add('strangers', faced[stranger] / 6, 'Written in the stars', `Faced ${who(stranger)} in ${faced[stranger]} games, and never once shared a team`);
   if (shadow) add('glued', sided[shadow] / 6, 'Joined at the hip', `Shared a team with ${who(shadow)} in ${sided[shadow]} games, and never once faced them`);
+  const party = rows.reduce((a, b) => ((b.ended?.run ?? 0) >= (a.ended?.run ?? 0) ? b : a));
+  if (party.ended?.run >= 5) add('breaker', party.ended.run, 'Party pooper', `Stopped ${who(party.ended.who)} after ${party.ended.run} wins in a row, on ${party.map}`);
+  const knows = tally(rows, r => [...r.mates, ...r.foes]), wasIn = (r, { key }) => r.mates.includes(key) || r.foes.includes(key);
+  const [gone] = knows.filter(t => t.games >= 10).map(t => {
+    const last = rows.findLastIndex(r => wasIn(r, t));
+    return { ...t, at: rows[last].at, ago: rows.length - 1 - last };
+  }).filter(t => t.ago >= 20 && rows.at(-1).at - t.at >= 30 * 24 * HOUR).sort((a, b) => b.ago - a.ago);
+  if (gone) add('touch', gone.ago, 'Long lost friend', `${gone.games} games with ${who(gone.key)}, and then never again. The last one was <t:${Math.floor(gone.at / 1000)}:R>`);
   const back = rows.reduce((a, b) => (b.missed > a.missed ? b : a));
   if (back.missed >= 25) add('back', back.missed * (back.won ? 1.5 : 1), 'The big return', `Sat out ${back.missed} of the group's games in a row, then came back${back.won ? ' and won the first one' : ''}`);
   battleFacts({ person, rows, inside: group.inside[person], battles, always, add, chance, form, who, civ });
 
   // These need no wins, so nobody runs out of facts.
-  const hours = rows.reduce((sum, r) => sum + r.minutes, 0) / 60, march = MARCHES.findLast(([km]) => km <= hours * WALK);
-  add('march', hours, 'The long march', `${Math.round(hours)} hours of battle. An army on foot ${march[1]} in that time`, { dull: !march[0] });
+  const hours = rows.reduce((sum, r) => sum + r.minutes, 0) / 60;
   const regular = side => most(rows, r => r[side].filter(p => !always.includes(p))) ?? most(rows, r => r[side]); // whoever is in nearly every game is everyone's regular
   const ally = regular('mates'), foe = regular('foes');
   if (ally) add('ally', 0.3, 'Regular teammate', `Most often on a team with ${who(ally.key)}`);
-  const longest = rows.reduce((a, b) => (b.minutes > a.minutes ? b : a));
-  add('longest', longest.minutes, 'Longest game', `${Math.floor(longest.minutes)} minutes on ${longest.map}`, { dull: longest.minutes < 60 });
+  const epic = rows.reduce((a, b) => (b.minutes > a.minutes ? b : a)), endless = epic.minutes === group.longest && epic.minutes >= 60, times = (epic.minutes / minutes).toFixed(1);
+  add('longest', epic.minutes, 'Longest game', `${Math.floor(epic.minutes)} minutes on ${epic.map}${endless ? '. Scout has never seen a longer one' : times >= 1.5 ? `, as long as ${times} normal games` : ''}`, { dull: !endless, best: endless });
   add('local', 0.1, 'Favourite map', `Plays most on ${places[0].key}`);
-  const mates = new Set(rows.flatMap(r => r.mates)).size;
+  const mates = new Set(rows.flatMap(r => r.mates)), others = regulars.filter(p => p !== person), missing = others.filter(p => !mates.has(p));
   if (foe) add('foe', 0.25, 'Familiar foe', `Up against ${who(foe.key)} in ${foe.games} ${foe.games === 1 ? 'game' : 'games'}`);
-  if (mates) add('crew', mates, 'Knows everyone', `Teamed up with ${mates} different ${mates === 1 ? 'player' : 'players'}`);
-  add('since', 0.2, 'Old friend', `First game on <t:${Math.floor(rows[0].at / 1000)}:D>`);
+  if (others.length >= 8 && !missing.length) add('crew', others.length, 'The full set', `Has been on a team with every other regular here, all ${others.length} of them`);
+  else if (others.length >= 8 && missing.length <= 3) {
+    add('crew', others.length - missing.length, 'Nearly the full set', `Has been on a team with every other regular here except ${missing.map(who).join(missing.length > 2 ? ', ' : ' and ')}`, missing.length === 1 ? { next: `one game on a team with ${who(missing[0])} completes the set` } : {});
+  } else if (others.length >= 8) {
+    const stranger = missing.reduce((a, b) => (group.people[b].length > group.people[a].length ? b : a));
+    add('unmet', group.people[stranger].length, 'Unfinished business', `${rows.length} games in, and still never on a team with ${who(stranger)}`, { next: `a first game on a team with ${who(stranger)}` });
+  } else if (mates.size) add('crew', others.length - missing.length, 'Knows everyone', `Teamed up with ${mates.size} different ${mates.size === 1 ? 'player' : 'players'}`, { dull: true });
+  const first = knows.filter(t => wasIn(rows[0], t)), old = first.find(t => !always.includes(t.key)) ?? first[0];
+  add('since', old.games, 'Where it all began', `Met ${who(old.key)} in their very first game here, on ${rows[0].map}.${old.games > 1 ? ` They have shared ${old.games - 1} more since` : ''}`);
+  add('busiest', 0.11, 'Busiest night', `${nights[0].games} ${nights[0].games === 1 ? 'game' : 'games'} on <t:${Math.floor(rows.find(r => r.night === Number(nights[0].key)).at / 1000)}:D>`);
   add('nights', 0.12, 'Game nights', `Showed up on ${nights.length} ${nights.length === 1 ? 'night' : 'different nights'}`);
 
   const fought = rows.filter(r => r.fight), all = what => fought.reduce((sum, r) => sum + r.fight[what], 0);

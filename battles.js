@@ -91,7 +91,7 @@ export function groupBattles(people) {
   return {
     upsets: all.filter(upset).length / all.length, sites: sum(all, r => r.fight.sites) / all.length,
     best: Object.fromEntries(['kills', 'built', 'made', 'techs'].map(what => [what, Math.max(...all.map(r => r.fight[what]))])), quickest: Math.max(...all.map(speed)),
-    usual, pace: middle(r => r.fight.orders / r.minutes), techs: middle(r => r.fight.techs), bloodiest: top(all, r => r.fight.fallen),
+    usual, click: sum(all, r => r.fight.orders) / Math.max(sum(all, r => r.fight.kills), 1), pace: middle(r => r.fight.orders / r.minutes), techs: middle(r => r.fight.techs), bloodiest: top(all, r => r.fight.fallen),
     styles: fought.filter(([, rows]) => rows.length >= ENOUGH).map(([who, rows]) => ({ who, how: Object.keys(STYLES).map(what => Math.log((rate(rows, what) || 1e-3) / (usual[what] || 1e-3))) })),
   };
 }
@@ -113,8 +113,19 @@ export function battleFacts({ person, rows, inside = [], battles, always, add: t
     if (leads >= 3 && leads / n >= 0.25) chance('star', luck(n, leads, players), 'Main character', `Made the most kills of everyone in ${leads} of ${games}`);
     if (n >= 3 && total('kills') >= 300) add('slaughter', total('kills'), 'Body count', `${big(total('kills'))} kills in ${games}. That's ${compare(total('kills'), CROWDS)}`);
     if (bloody.fight.kills >= 400 && !told) record('carnage', bloody.fight.kills, battles.best.kills, bloody.fight.kills, 'Bloodbath', `Made ${big(bloody.fight.kills)} kills in one game on ${bloody.map}, ${pace(bloody.minutes, bloody.fight.kills)}`);
-    const trade = r => r.fight.kills / Math.max(r.fight.lost, 1), clean = top(fought.filter(r => r.won && r.fight.kills >= 60), trade);
-    if (clean && trade(clean) >= 3.5) add('clean', trade(clean), 'Clean hands', `Killed ${big(clean.fight.kills)} and lost only ${clean.fight.lost} in one game ${where(clean)}`);
+    const trade = r => r.fight.kills / Math.max(r.fight.lost, 1), clean = top(fought.filter(r => r.won && r.fight.kills >= 60 && trade(r) >= 3.5), trade);
+    if (clean) add('clean', trade(clean), 'Clean hands', `Killed ${big(clean.fight.kills)} and lost only ${clean.fight.lost} in one game ${where(clean)}`);
+    const theirs = r => sum(r.fight.foes, f => f.kills);
+    const alone = top(fought.filter(r => r !== clean && r.fight.foes.length >= 3 && r.fight.kills >= 100 && r.fight.kills > theirs(r)), r => r.fight.kills);
+    if (alone) add('alone', alone.fight.kills, 'One against all', `Made ${big(alone.fight.kills)} kills in one game on ${alone.map}. All ${alone.fight.foes.length} enemies together made ${big(theirs(alone))}`);
+    const costly = top(fought.filter(r => r.won && r.fight.lost >= 300 && r.fight.lost >= 1.4 * r.fight.kills && r.fight.lost < 2.5 * r.fight.kills), r => r.fight.lost); // any worse is a confession
+    if (costly) add('pyrrhic', costly.fight.lost, 'Pyrrhic victory', `Lost ${big(costly.fight.lost)} units and killed ${big(costly.fight.kills)} on ${costly.map}, and won the game anyway`);
+    const click = total('orders') / Math.max(total('kills'), 1);
+    if (n >= ENOUGH && click <= 0.7 * battles.click) add('thrift', battles.click / click, 'Every click counts', `Needs ${Math.round(click)} orders to make one kill. The group needs ${Math.round(battles.click)}`);
+    const even = top(fought.filter(r => r.fight.kills >= 20 && r.fight.kills === r.fight.lost), r => r.fight.kills);
+    if (even) add('equal', even.fight.kills, 'Perfectly balanced', `Killed exactly ${even.fight.kills} units and lost exactly ${even.fight.kills} in one game on ${even.map}`);
+    const echo = top(fought.flatMap(r => ['mates', 'foes'].flatMap(side => r.fight[side].map((f, i) => ({ r, side, them: r[side][i], same: f.kills === r.fight.kills })))).filter(e => e.same && e.r.fight.kills >= 50), e => e.r.fight.kills);
+    if (echo) add('sync', echo.r.fight.kills, 'Synchronised swords', `Made exactly ${echo.r.fight.kills} kills in one game on ${echo.r.map}. So did ${who(echo.them)}, on ${echo.side === 'mates' ? 'the same' : 'the other'} team`);
     const quick = top(fought, speed);
     if (speed(quick) >= 150 && speed(quick) >= 1.25 * battles.pace) record('hands', speed(quick), battles.quickest, speed(quick), 'Fast hands', `Hit ${Math.round(speed(quick))} APM in one game, ${speed(quick) >= 240 ? `over ${Math.floor(speed(quick) / 60)} orders every second` : `and ${Math.round(battles.pace)} is normal here`}`);
     const calm = fought.filter(r => r.won && [...r.fight.mates, ...r.fight.foes].every(o => o.orders > r.fight.orders)).length;
