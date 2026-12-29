@@ -64,12 +64,19 @@ export function whoIsWho(made, played, known) {
   return accounts;
 }
 
+// Who sat on each account in one game. When both accounts of one person are in it, someone else was on one of them.
+// Nobody can tell which, so that game counts for neither and both keep their account's name.
+export function whoPlayed(seats, accounts) {
+  const people = seats.map(a => accounts[a]);
+  return a => (accounts[a] && people.indexOf(accounts[a]) === people.lastIndexOf(accounts[a]) ? accounts[a] : `account ${a}`);
+}
+
 // Replays every game from the levels set with /skill. Winners go up and losers go down, more after a surprise.
 export function currentRatings(levels, accounts, played) {
   const now = { ...levels };
   for (const game of played) {
     if (is1v1(game)) continue; // being good alone isn't the same as being good in a team
-    const [one, two] = game.teams.map(team => team.map(a => accounts[a] ?? `account ${a}`));
+    const [one, two] = game.teams.map(team => team.map(whoPlayed(game.teams.flat(), accounts)));
     const step = STEP * (Number(game.won === 0) - winChance(total(one, now) - total(two, now)));
     for (const [team, by] of [[one, step], [two, -step]]) {
       for (const p of team) if (levels[p] !== null) now[p] = strength(p, now) + by;

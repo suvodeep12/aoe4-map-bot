@@ -79,6 +79,13 @@ test('Scout works out who owns which account from who plays, even if they made t
   assert.deepEqual(whoIsWho(posted, played, { 1: 'p1' }), everyone);
 });
 
+test('a game with two accounts of one person says nothing about their level', () => {
+  const both = { map: 'Altai', at: 0, teams: [[1, 5, 3], [2, 4, 6]], won: 0 };
+  const now = currentRatings({ ana: 8, ben: 5 }, { 1: 'ana', 5: 'ana', 2: 'ben' }, [both]);
+  assert.equal(now.ana, 8);
+  assert.ok(now.ben < 5);
+});
+
 test("it notices when someone plays on an account it doesn't know yet", () => {
   const other = played.map(g => ({ ...g, teams: g.teams.map(t => t.map(a => (a === 5 ? 50 : a))) }));
   assert.deepEqual(whoIsWho(posted, other, everyone), { ...everyone, 50: 'p5' });

@@ -89,6 +89,15 @@ test('profiles start at 10 team games, 1v1s do not count, and two accounts of on
   assert.equal(make([...nine, other], { 1: 'ana', 5: 'ana' }).ana.numbers.games, 10);
 });
 
+test('nobody meets themselves: a game with both accounts of one person counts for neither', () => {
+  const accounts = { 1: 'ana', 5: 'ana' };
+  const both = Array.from({ length: 12 }, (_, i) => game([1, 40 + i], i % 2 ? [5, 60 + i] : [70 + i, 80 + i], i % 2)).concat(Array.from({ length: 12 }, () => game([1, 5], [41, 42], 0)));
+  const people = make([...alone(Array(12).fill(1)), ...both], accounts);
+  assert.equal(people.ana.numbers.games, 18); // 12 alone and 6 without the other account
+  assert.doesNotMatch(told(people.ana), /\bana\b|account 5\b/);
+  assert.deepEqual(Object.keys(people).filter(p => /^account [15]$/.test(p)), []); // and the accounts don't get a profile of their own
+});
+
 test('someone who loses every game gets a full profile that does not say so', () => {
   const { 'account 1': p } = make(alone(Array(12).fill(0)));
   assert.equal(p.facts.length, 8);
@@ -171,6 +180,13 @@ test('a game without civs still counts', () => {
   assert.equal(p.civ, undefined);
   assert.equal(p.facts.length, 8);
   assert.equal(make(alone(Array(12).fill(0), () => ({ civs: [[null, null], [null, null]] })))['account 1'].facts.length, 8); // also for someone who never won
+});
+
+test('someone who is the only one with a civ hears which, and that nobody else plays it', () => {
+  const p = mine => told(civOf(playing(Array.from({ length: 24 }, (_, i) => mine[i] ?? 'rus'), () => 'rus')));
+  assert.match(p(['jin']), /Keeps jin from going extinct here\. None of the other 72 players ever picked it/); // three new people a game
+  assert.match(p(['jin', 'jin', 'tughlaq']), /Keeps jin and tughlaq from going extinct here\. None of the other 72 players ever picked them/);
+  assert.doesNotMatch(p([]), /extinct/);
 });
 
 const has = (games, kind) => { const p = make(games)['account 1'], f = p.facts.find(f => f.kind === kind); return f ? `${f.label}: ${f.say}` : p.reason; };

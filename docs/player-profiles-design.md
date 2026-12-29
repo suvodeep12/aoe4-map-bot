@@ -112,7 +112,7 @@ Which of these someone gets is under "How facts are ranked" below.
 | Great minds | Same civ as @Ben in 16 of the 17 games they shared. Going by taste, Scout expected 10 | 5 games, and more than their taste explains | none |
 | Signature civ | Rus in 16 of the last 50 games, 21 times the group average | see below | the civ's title |
 | Favourite civ | Japanese in 8 of the last 50 games | no signature civ | the civ's title |
-| One of a kind | The only one Scout has seen play Jin Dynasty | nobody else has | The Explorer |
+| Endangered species | Keeps Jin Dynasty and Tughlaq Dynasty from going extinct here. None of the other 76 players ever picked them | nobody else has | The Endangered Species |
 | Shapeshifter | 22 civs in 52 games | 10 civs | The Shapeshifter |
 | Lost track of time | Started at 11:54 and stopped 14 hours later, 11 games deep | 6 games and 7 hours | The Night Shift |
 | Epic games only | Their games last 40 minutes, the average is 33 | 5 minutes over | The Epic |
@@ -131,7 +131,7 @@ Which of these someone gets is under "How facts are ranked" below.
 | Wins anywhere | Won on 30 different maps | 8 maps | The Conqueror |
 | Fresh every game | Played 5 different civs in one night | 4 civs | The Chameleon |
 | Fastest win | 8 minutes on Gorge as English. Nobody here has ever won faster | under 15 minutes, last resort unless it's the record | The Rusher |
-| Night owl | Started 29 of 63 games after 23:28 | 5 games, 35% later than three quarters of the group's | The Night Owl |
+| Night owl | Started 29 of 63 games after 23:28. Only a quarter of the group's games start that late | 5 games, 35% later than three quarters of the group's | The Night Owl |
 | Early bird | Started 15 of 32 games before 17:26 | the same, earlier | The Early Bird |
 | Never misses a day | Played 11 days in a row | 3 days | The Regular |
 | Trendsetter | The first person Scout saw play Vikings | not in the group's first 20 games | The Pioneer |
@@ -151,6 +151,8 @@ Which of these someone gets is under "How facts are ranked" below.
 The ones that are always there need no wins, so everybody has enough facts. Above the facts is a row with games, hours, civs and maps.
 
 **Signature civ.** Share of the group's games, the first version, favoured rare civs: 9 games of one could beat 34 of another. Now Scout takes someone's last 50 team games and picks the civ with the highest **share x log(share / how much of the others' last 50 games it takes)**. So it has to be both a big part of what they play and unusual in the group. It needs 5 games and a fifth of theirs. Someone who plays everything has none, and gets their most played civ as "Favourite civ".
+
+**Two accounts.** Someone can have more than one account, and their games add up. When both are in the same game, someone else was on one of them and Scout can't tell which. So that game counts for neither, in profiles and in ratings, and the others see the account's name. Before 2026-12-29 such a person could be their own rival.
 
 **Times.** Scout doesn't know anyone's time zone. A day starts in the middle of the 6 hours when the group plays least, and Discord shows each time in the reader's own time zone.
 

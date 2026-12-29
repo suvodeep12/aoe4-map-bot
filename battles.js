@@ -70,10 +70,10 @@ const ENOUGH = 5; // games before Scout says how someone usually plays
 const SURE = 3; // standard errors
 
 const STYLES = {
-  orders: ['Never sits still', more => `Gives ${more} more orders a minute than the group does on average`],
-  built: ['Born architect', more => `Puts up ${more} more buildings a minute than the group does on average`],
-  made: ['Always recruiting', more => `Trains ${more} more units a minute than the group does on average`],
-  techs: ['Straight-A student', more => `Researches ${more} more upgrades a minute than the group does on average`],
+  orders: ['Never sits still', long => `Gives as many orders in 30 minutes as the group does in ${long}`],
+  built: ['Born architect', long => `Puts up as many buildings in 30 minutes as the group does in ${long}`],
+  made: ['Always recruiting', long => `Trains as many units in 30 minutes as the group does in ${long}`],
+  techs: ['Straight-A student', long => `Finishes as many upgrades in 30 minutes as the group does in ${long}`],
 };
 const KIND_FACTS = {
   rider: ['cavalry', 'Horse person', 'ride into battle'], ranged: ['archers', 'Keeps a safe distance', 'shoot from a distance'],
@@ -160,7 +160,7 @@ export function battleFacts({ person, rows, inside = [], battles, always, add: t
       const far = s => Math.hypot(...s.how.map((x, i) => x - me.how[i])), twin = top(battles.styles.filter(s => s !== me), s => -far(s));
       if (twin && far(twin) <= 0.3 && Math.hypot(...me.how) >= 1.5 * far(twin)) add('double', Math.hypot(...me.how) / (far(twin) + 0.05), 'Separated at birth', `Plays most like ${who(twin.who)}: nearly the same orders, buildings, units and upgrades a minute`);
       const [what, more] = Object.keys(STYLES).map((key, i) => [key, Math.exp(me.how[i]) - 1]).sort((a, b) => b[1] - a[1])[0];
-      if (more >= 0.2) add('style', more, STYLES[what][0], STYLES[what][1](`${Math.round(100 * more)}%`));
+      if (more >= 0.2) add('style', more, STYLES[what][0], STYLES[what][1](Math.round(30 * (1 + more))));
     }
   }
 
