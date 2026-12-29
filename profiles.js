@@ -1,11 +1,12 @@
-// Turns the group's past games into a title, six facts and a "Next up" line per person. Nothing here is saved.
+// Turns the group's past games into a title, eight facts and a "Next up" line per person. Nothing here is saved.
 // It never tells a losing record, except against a rival who is one game ahead. The private bad stat is in confessions.js.
+import { battleFacts, groupBattles } from './battles.js';
 import { readGames } from './ratings.js';
 
 export const PROFILE_GAMES = 10;
 const HOUR = 3_600_000;
 const NIGHT = 4 * HOUR; // a longer break than this ends the night
-const FACTS = 6;
+const FACTS = 8;
 const RECENT = 50; // the signature civ comes from someone's last 50 games, so it follows what they play now
 
 // The games in the form profiles need: everything ratings use, plus how long it took and who played what.
@@ -32,12 +33,13 @@ export function groupGames(games, history, owner) {
   });
 }
 
-// How unlikely it is to win this often with coin flips: 1 is 1 in 10, 2 is 1 in 100.
-export function luck(games, wins) {
-  let first = -games * Math.LN2; // in logarithms, because the numbers get too big after 170 games
+// How unlikely it is to win this often by chance: 1 is 1 in 10, 2 is 1 in 100. Without a chance it's a coin flip.
+export function luck(games, wins, chance = 0.5) {
+  const p = Math.min(Math.max(chance, 0.01), 0.99);
+  let first = wins * Math.log(p) + (games - wins) * Math.log(1 - p); // in logarithms, because the numbers get too big after 170 games
   for (let i = 1; i <= wins; i++) first += Math.log((games - wins + i) / i);
   let sum = 1;
-  for (let k = wins + 1, term = 1; k <= games; k++) sum += term *= (games - k + 1) / k;
+  for (let k = wins + 1, term = 1; k <= games; k++) sum += term *= (games - k + 1) / k * p / (1 - p);
   return -(first + Math.log(sum)) / Math.LN10;
 }
 
@@ -54,16 +56,33 @@ const TITLES = {
   longest: 'The Marathoner', local: 'The Local', hunter: 'The Hunter', charm: 'The Strategist', couple: 'The Better Half', mirror: 'The Original',
   size: 'The Squad Leader', natural: 'The Natural', learner: 'The Quick Learner', wardrobe: 'The Polymath', conqueror: 'The Conqueror', mix: 'The Chameleon',
   fastest: 'The Rusher', owl: 'The Night Owl', early: 'The Early Bird', daily: 'The Regular', pioneer: 'The Pioneer', crew: 'The Diplomat',
-  since: 'The Founder', nights: 'The Pillar', foe: 'The Challenger',
+  since: 'The Founder', nights: 'The Pillar', foe: 'The Challenger', strangers: 'The Nemesis', glued: 'The Shadow', back: 'The Returning King', march: 'The Wanderer',
+  hero: 'The One-Person Army', star: 'The Main Character', slaughter: 'The Warlord', carnage: 'The Berserker', clean: 'The Untouchable', hands: 'The Hurricane',
+  calm: 'The Zen Master', words: 'The Novelist', city: 'The City Planner', factory: 'The War Machine', scholar: 'The Scholar', sites: 'The Pilgrim', upset: 'The Mastermind',
+  veteran: 'The Veteran', buddy: 'The Brother in Arms', reaper: 'The Reaper', double: 'The Doppelganger', style: 'The Overachiever', soldier: 'The Drill Sergeant',
+  cavalry: 'The Horse Lord', archers: 'The Sharpshooter', infantry: 'The Foot Soldier', siege: 'The Demolition Expert', age: 'The Time Traveller',
+  rich: 'The Treasurer', village: 'The Mayor', relics: 'The Relic Hunter', walls: 'The Wall',
 };
+// How much each kind of fact makes someone say "I never knew that". The kinds that aren't here are in between.
+const SURPRISING = ['calm', 'upset', 'clean', 'hero', 'buddy', 'reaper', 'double', 'strangers', 'glued', 'carnage', 'only', 'rival'];
+const EXPECTED = ['streak', 'daily', 'longest', 'fastest', 'crew', 'epic', 'sprint', 'conqueror', 'wardrobe', 'size', 'turf', 'pioneer', 'march', 'mix', 'marathon', 'sweep', 'owl', 'early',
+  'duo', 'trio', 'charm', 'hunter', 'opener', 'closer', 'late', 'blitz', 'scholar', 'village', 'age'];
+// Being far ahead in these isn't special. Most only grow with every game someone plays, and the clock depends on where someone lives.
+const NEVER_AHEAD = ['slaughter', 'words', 'march', 'crew', 'pioneer', 'conqueror', 'wardrobe', 'owl', 'early'];
+// True for everybody, so these only fill up a profile that would be too short, just like dull numbers and records that are probably luck.
+// With coin flips for winners, everyone still has a dozen win records to pick from, so 1 in 10 is nothing special.
+const PLAIN = ['since', 'local', 'nights', 'ally', 'foe', 'favourite'];
+const LUCKY = 1.5, AMAZING = 3; // 1 in 30 and 1 in 1,000
+const plain = fact => fact.dull || fact.odds < LUCKY || PLAIN.includes(fact.kind);
 // Facts that say nearly the same, so a profile shows only one of them.
 const ALIKE = {
   duo: 'mate', trio: 'mate', ally: 'mate', couple: 'mate', signature: 'civ', favourite: 'civ', turf: 'map', match: 'map', rival: 'foe',
   shape: 'variety', wardrobe: 'variety', mix: 'variety', blitz: 'quick', fastest: 'quick', sprint: 'quick', owl: 'clock', early: 'clock', marathon: 'night', sweep: 'night',
   natural: 'first', learner: 'first', charm: 'civs', hunter: 'civs',
+  glued: 'mate', slaughter: 'kills', carnage: 'kills', hero: 'kills', hands: 'mouse', words: 'mouse', city: 'made', factory: 'made',
+  soldier: 'army', cavalry: 'army', archers: 'army', infantry: 'army', siege: 'army', rich: 'economy', village: 'economy', double: 'style',
 };
 const alike = (a, b) => (ALIKE[a.kind] ?? a.kind) === (ALIKE[b.kind] ?? b.kind);
-const aboutCiv = fact => ALIKE[fact.kind] === 'civ';
 const byScore = (a, b) => b.score - a.score;
 
 export function tally(rows, keysOf) {
@@ -78,25 +97,30 @@ export function tally(rows, keysOf) {
   return Object.values(all).sort((a, b) => b.games - a.games);
 }
 const wins = rows => rows.reduce((sum, r) => sum + r.won, 0);
+export const usually = (rows, times) => (times + 5) / (rows.length + 10); // how often something happens to someone. 10 made-up games keep a short history from saying too much
 const most = (rows, keysOf) => tally(rows, keysOf)[0];
 
-// Every team game, once per person who played it, oldest first.
-export function rowsPerPerson(history, accounts) {
-  const people = {}, played = {}, dayOf = clock(history);
+// Every team game, once per person who played it, oldest first. inside has what Scout knows from match summaries, by game and account.
+export function rowsPerPerson(history, accounts, inside = {}) {
+  const people = {}, played = {}, dayOf = clock(history), person = a => accounts[a] ?? `account ${a}`;
   const games = history.filter(g => g.teams.flat().length > 2).sort((a, b) => a.at - b.at);
   games.forEach((game, i) => {
-    const teams = game.teams.map((team, t) => team.map((a, n) => ({ who: accounts[a] ?? `account ${a}`, civ: game.civs[t][n] })));
+    const teams = game.teams.map((team, t) => team.map((a, n) => ({ who: person(a), civ: game.civs[t][n], did: game.counts?.[a] })));
     const all = teams.flat();
+    const counted = game.map && all.every(p => p.did); // a game without a map name is a mod, where thousands of kills are normal
+    const fallen = counted && all.reduce((sum, p) => sum + p.did.lost, 0);
     teams.forEach((team, t) => {
-      for (const { who, civ } of team) {
+      for (const { who, civ, did } of team) {
         const others = all.filter(p => p.who !== who);
         const last = (people[who] ??= []).at(-1);
         people[who].push({
-          night: last ? last.night + (game.at - last.at > NIGHT) : 0, ...dayOf(game.at), at: game.at, civ, map: game.map, minutes: game.seconds / 60, won: Number(t === game.won),
+          missed: last ? i - last.nr - 1 : 0, nr: i,
+          night: last ? last.night + (game.at - last.at > NIGHT) : 0, ...dayOf(game.at), at: game.at, civ, map: game.map || 'a modded map', minutes: game.seconds / 60, won: Number(t === game.won),
           size: teams[0].length === teams[1].length && `${team.length}v${team.length}`,
           mateCivs: team.filter(p => p.who !== who && p.civ), foeCivs: [...new Set(teams[1 - t].map(p => p.civ).filter(Boolean))],
           mates: team.filter(p => p.who !== who).map(p => p.who),
           foes: teams[1 - t].map(p => p.who),
+          fight: counted && { ...did, fallen, mates: team.filter(p => p.who !== who).map(p => p.did), foes: teams[1 - t].map(p => p.did) },
           twins: civ ? others.filter(p => p.civ === civ).map(p => p.who) : [],
         });
         if (!civ) continue;
@@ -106,9 +130,11 @@ export function rowsPerPerson(history, accounts) {
     });
   });
   const recent = Object.values(people).flatMap(rows => rows.slice(-RECENT)).filter(r => r.civ);
+  const looked = {};
+  for (const [a, seen] of Object.values(inside).flatMap(Object.entries)) (looked[person(a)] ??= []).push(seen);
   const byHour = games.map(g => ({ at: g.at, ...dayOf(g.at) })).sort((a, b) => a.hour - b.hour);
   return {
-    people, played, always: Object.keys(people).filter(p => people[p].length > games.length * 0.75), minutes: games.reduce((sum, g) => sum + g.seconds / 60, 0) / games.length,
+    people, played, inside: looked, battles: groupBattles(people), always: Object.keys(people).filter(p => people[p].length > games.length * 0.75), minutes: games.reduce((sum, g) => sum + g.seconds / 60, 0) / games.length,
     recent: recent.length, recentCivs: Object.fromEntries(tally(recent, r => [r.civ]).map(c => [c.key, c.games])),
     morning: byHour[Math.floor(games.length / 4)], evening: byHour[Math.floor(games.length * 3 / 4)],
   };
@@ -135,117 +161,164 @@ function signatureCiv(rows, { recent, recentCivs }) {
   return own ? { ...own, own } : civs[0];
 }
 
-// Everything worth telling about one person, the most surprising first. who and civ turn ids into names.
+const WALK = 5; // km an hour, in a straight line
+const MARCHES = [[0, 'only just gets past the berries'], [42, 'walks a marathon'], [117, "walks the length of Hadrian's Wall"], [344, 'gets from London to Paris'], [878, 'gets from Paris to Berlin'], [1434, 'gets from London to Rome'],
+  [2500, 'gets from London to Istanbul'], [6400, 'walks the whole Silk Road']];
+
+// Everything worth telling about one person. A score only says how strong a fact is next to others of its kind. who and civ turn ids into names.
 function factsFor(person, rows, group, who, civ) {
-  const { played, always, minutes, morning, evening } = group;
+  const { played, always, minutes, morning, evening, battles } = group;
   const facts = [];
   const add = (kind, score, label, say, more) => facts.push({ kind, score, label, say, ...more });
-  const best = (list, games, rate) => list.filter(t => t.games >= games && t.wins / t.games >= rate).sort((a, b) => luck(b.games, b.wins) - luck(a.games, a.wins))[0];
-  const share = (kind, label, some, games, rate, bonus, say) => {
-    if (some.length >= games && wins(some) / some.length >= rate) add(kind, luck(some.length, wins(some)) + bonus, label, say(wins(some), some.length));
+  // Whether a record means something. Someone who wins a lot also wins a lot on Lipany, and with 20 maps to pick from, one always looks special.
+  const form = Math.max(0.5, usually(rows, wins(rows)));
+  const best = (list, games, rate) => {
+    const enough = list.filter(t => t.games >= games).map(t => ({ ...t, odds: luck(t.games, t.wins, form) }));
+    const found = enough.filter(t => t.wins / t.games >= rate).sort((a, b) => b.odds - a.odds)[0];
+    return found && { ...found, odds: found.odds - Math.log10(enough.length) };
   };
-  const record = (kind, label, found, bonus, name, say) => {
-    if (found) add(kind, luck(found.games, found.wins) + bonus, label, say(found), found.wins === found.games && { perfect: { name: name(found.key), games: found.games } });
+  const chance = (kind, odds, label, say, more) => add(kind, odds, label, say, { odds, ...more });
+  const share = (kind, label, some, games, rate, say) => {
+    if (some.length >= games && wins(some) / some.length >= rate) chance(kind, luck(some.length, wins(some), form), label, say(wins(some), some.length));
+  };
+  const record = (kind, label, found, name, say) => {
+    if (found) chance(kind, found.odds, label, say(found), found.wins === found.games && { perfect: { name: name(found.key), games: found.games } });
   };
   const civs = tally(rows, r => (r.civ ? [r.civ] : [])), places = tally(rows, r => [r.map]);
   const sameNight = i => rows[i]?.night;
 
-  share('bounce', 'Bounces back', rows.filter((r, i) => i && !rows[i - 1].won && sameNight(i - 1) === r.night), 5, 0.6, 0.3, (w, n) => `Won ${w} of ${n} games right after a loss`);
-  share('closer', 'Last laugh', rows.filter((r, i) => sameNight(i + 1) !== r.night && sameNight(i - 1) === r.night), 4, 0.6, 0.4, (w, n) => `Ended ${w} of ${n} nights on a win`);
-  share('opener', 'Fast start', rows.filter((r, i) => sameNight(i - 1) !== r.night), 5, 0.65, 0.3, (w, n) => `Won the first game of the night ${w} of ${n} times`);
-  share('blitz', 'Quick work', rows.filter(r => r.minutes < 20), 4, 0.65, 0.2, (w, n) => `Won ${w} of ${n} games under 20 minutes`);
-  share('late', 'Long haul', rows.filter(r => r.minutes >= 40), 5, 0.6, 0.2, (w, n) => `Won ${w} of ${n} games over 40 minutes`);
+  share('bounce', 'Bounces back', rows.filter((r, i) => i && !rows[i - 1].won && sameNight(i - 1) === r.night), 5, 0.6, (w, n) => `Won ${w} of ${n} games right after a loss`);
+  share('closer', 'Last laugh', rows.filter((r, i) => sameNight(i + 1) !== r.night && sameNight(i - 1) === r.night), 4, 0.6, (w, n) => `Ended ${w} of ${n} nights on a win`);
+  share('opener', 'Fast start', rows.filter((r, i) => sameNight(i - 1) !== r.night), 5, 0.65, (w, n) => `Won the first game of the night ${w} of ${n} times`);
+  share('blitz', 'Quick work', rows.filter(r => r.minutes < 20), 4, 0.65, (w, n) => `Won ${w} of ${n} games under 20 minutes`);
+  share('late', 'Long haul', rows.filter(r => r.minutes >= 40), 5, 0.6, (w, n) => `Won ${w} of ${n} games over 40 minutes`);
 
   let run = 0, streak = 0;
   for (const r of rows) streak = Math.max(streak, run = r.won ? run + 1 : 0);
-  if (streak >= 4) add('streak', streak / 4, 'On a roll', `Won ${streak} games in a row`);
+  if (streak >= 4) chance('streak', -Math.log10(rows.length * (1 - form) * form ** streak), 'On a roll', `Won ${streak} games in a row`);
   const nights = tally(rows, r => [r.night]);
   const sweep = nights.find(n => n.games >= 3 && n.wins === n.games);
-  if (sweep) add('sweep', sweep.games / 2.6, 'Perfect night', `Won all ${sweep.games} games in one night`);
-  if (nights[0].games >= 6) add('marathon', nights[0].games / 7, 'Night shift', `Played ${nights[0].games} games in one night`);
+  if (sweep) chance('sweep', -Math.log10(nights.filter(n => n.games >= sweep.games).length * form ** sweep.games), 'Perfect night', `Won all ${sweep.games} games in one night`);
+  if (nights[0].games >= 6) add('marathon', nights[0].games, 'Night shift', `Played ${nights[0].games} games in one night`);
 
   const perfect = t => `${t.wins} wins in ${t.games} games`;
-  record('secret', 'Secret weapon', best(civs, 3, 1), 0.6, key => `as ${civ(key)}`, t => `${civ(t.key)}: ${perfect(t)}`);
-  record('turf', 'Home turf', best(places, 3, 1), 0.5, map => `on ${map}`, t => `Won all ${t.games} games on ${t.key}`);
+  record('secret', 'Secret weapon', best(civs, 3, 1), key => `as ${civ(key)}`, t => `${civ(t.key)}: ${perfect(t)}`);
+  record('turf', 'Home turf', best(places, 3, 1), map => `on ${map}`, t => `Won all ${t.games} games on ${t.key}`);
   const place = key => key.split('\n').map((part, i) => (i ? part : civ(part))).join(' on ');
-  record('match', 'Perfect match', best(tally(rows, r => (r.civ ? [`${r.civ}\n${r.map}`] : [])), 3, 1), 0.7, key => `as ${place(key)}`, t => `${place(t.key)}: ${perfect(t)}`);
+  record('match', 'Perfect match', best(tally(rows, r => (r.civ ? [`${r.civ}\n${r.map}`] : [])), 3, 1), key => `as ${place(key)}`, t => `${place(t.key)}: ${perfect(t)}`);
   const team = key => `with ${key.split('\n').map(who).join(' and ')}`;
-  record('duo', 'Best duo', best(tally(rows, r => r.mates), 5, 0.6), 0, team, t => `Won ${t.wins} of ${t.games} games ${team(t.key)}`);
+  record('duo', 'Best duo', best(tally(rows, r => r.mates), 5, 0.6), team, t => `Won ${t.wins} of ${t.games} games ${team(t.key)}`);
   const pairs = r => r.mates.flatMap((a, i) => r.mates.slice(i + 1).map(b => [a, b].sort().join('\n')));
-  record('trio', 'Dream team', best(tally(rows, pairs), 4, 0.75), 0.2, team, t => `Won ${t.wins} of ${t.games} games ${team(t.key)}`);
+  record('trio', 'Dream team', best(tally(rows, pairs), 4, 0.75), team, t => `Won ${t.wins} of ${t.games} games ${team(t.key)}`);
 
   const rival = tally(rows, r => r.foes).find(t => t.games >= 8 && Math.abs(2 * t.wins - t.games) <= 1);
   if (rival) {
     const lead = 2 * rival.wins - rival.games;
-    add('rival', 0.4 + rival.games / 12, 'Neck and neck', `${rival.games} games against ${who(rival.key)}, and it's ${rival.wins}-${rival.games - rival.wins}`, {
+    add('rival', rival.games, 'Neck and neck', `${rival.games} games against ${who(rival.key)}, and it's ${rival.wins}-${rival.games - rival.wins}`, {
       next: `the next game against ${who(rival.key)} ${lead ? (lead < 0 ? 'can level the score' : 'could make it two ahead') : 'breaks the tie'}`,
     });
   }
-  const twin = most(rows, r => r.twins);
-  if (twin?.games >= 3) add('twin', twin.games / 5, 'Great minds', `Picked the same civ as ${who(twin.key)} in ${twin.games} games`);
+  // Two people who both love the English pick the same civ all the time, so this is about picking it more often than their taste explains.
+  const taste = who => { const known = group.people[who].filter(r => r.civ); return Object.fromEntries(tally(known, r => [r.civ]).map(c => [c.key, c.games / known.length])); };
+  const mine = taste(person), met = tally(rows.filter(r => r.civ), r => [...r.mates, ...r.foes]).filter(t => t.games >= 5);
+  const twins = Object.fromEntries(tally(rows, r => r.twins).map(t => [t.key, t.games]));
+  const [twin] = met.filter(t => twins[t.key] >= 5).map(t => {
+    const theirs = taste(t.key), same = Object.keys(mine).reduce((sum, c) => sum + mine[c] * (theirs[c] ?? 0), 0);
+    return { key: t.key, games: twins[t.key], odds: luck(t.games, twins[t.key], same) - Math.log10(met.length) };
+  }).sort((a, b) => b.odds - a.odds);
+  if (twin?.odds >= LUCKY) chance('twin', twin.odds, 'Great minds', `Picked the same civ as ${who(twin.key)} in ${twin.games} games`);
 
   const top = signatureCiv(rows, group);
   if (top) {
     const some = `${civ(top.key)} in ${top.games} of ${top.of < rows.length ? 'the last ' : ''}${top.of} games`;
     const more = top.others && top.times >= 2 ? `, ${Math.round(top.times)} times the group average` : top.others ? '' : ', and nobody else does lately';
-    if (top.own) add('signature', 1 + Math.min(top.says, 2) / 1.5, 'Signature civ', some + more, { civ: top.key });
+    if (top.own) add('signature', top.says, 'Signature civ', some + more, { civ: top.key });
     else add('favourite', 0.35, 'Favourite civ', some, { civ: top.key });
   }
   const rare = civs.find(t => played[t.key].by.size === 1);
   if (rare) add('only', 1.6, 'One of a kind', `The only one Scout has seen play ${civ(rare.key)}`);
   const firsts = civs.filter(t => played[t.key].first === person).map(t => civ(t.key));
-  if (firsts.length) add('pioneer', 0.5 + firsts.length / 5, 'Trendsetter', `The first person Scout saw play ${firsts.length > 2 ? `${firsts.length} civs, such as ${firsts[0]}` : firsts.join(' and ')}`);
-  if (civs.length >= 10) add('shape', civs.length / 10 + civs.length / rows.length, 'Shapeshifter', `Played ${civs.length} civs in ${rows.length} games`);
+  if (firsts.length) add('pioneer', firsts.length, 'Trendsetter', `The first person Scout saw play ${firsts.length > 2 ? `${firsts.length} civs, such as ${firsts[0]}` : firsts.join(' and ')}`);
+  if (civs.length >= 10) add('shape', civs.length / 10 + civs.length / rows.length, 'Shapeshifter', `Played ${civs.length} civs in ${rows.length} games`, { dull: civs.length < 0.3 * rows.length });
 
   const average = rows.reduce((sum, r) => sum + r.minutes, 0) / rows.length, off = average - minutes;
-  const [mine, theirs] = [average, minutes].map(Math.round);
-  if (off >= 3) add('epic', off / 4, 'Epic games only', `Games last ${mine} minutes on average, and the group's last ${theirs}`);
-  if (off <= -3) add('sprint', -off / 4, 'In and out', `Games last ${mine} minutes on average, and the group's last ${theirs}`);
+  const lasts = `Games last ${Math.round(average)} minutes on average, and the group's last ${Math.round(minutes)}`;
+  const steady = Math.abs(off) >= 5 && Math.abs(off) >= 2 * Math.sqrt(rows.reduce((sum, r) => sum + (r.minutes - average) ** 2, 0) / rows.length / rows.length); // more than one odd game
+  if (steady) add(off > 0 ? 'epic' : 'sprint', Math.abs(off), off > 0 ? 'Epic games only' : 'In and out', lasts);
 
-  record('hunter', 'Knows their weakness', best(tally(rows, r => r.foeCivs), 6, 0.65), -0.2, key => `against ${civ(key)}`, t => `Won ${t.wins} of ${t.games} games against ${civ(t.key)}`);
-  record('charm', 'Lucky charm', best(tally(rows, r => [...new Set(r.mateCivs.map(m => m.civ))]), 6, 0.65), -0.2, key => `with ${civ(key)} on the team`, t => `Won ${t.wins} of ${t.games} games with ${civ(t.key)} on the team`);
+  record('hunter', 'Knows their weakness', best(tally(rows, r => r.foeCivs), 6, 0.65), key => `against ${civ(key)}`, t => `Won ${t.wins} of ${t.games} games against ${civ(t.key)}`);
+  record('charm', 'Lucky charm', best(tally(rows, r => [...new Set(r.mateCivs.map(m => m.civ))]), 6, 0.65), key => `with ${civ(key)} on the team`, t => `Won ${t.wins} of ${t.games} games with ${civ(t.key)} on the team`);
   const couple = key => { const [mine, mate, theirs] = key.split('\n'); return `${civ(mine)} next to ${who(mate)}'s ${civ(theirs)}`; };
-  record('couple', 'Power couple', best(tally(rows, r => (r.civ ? r.mateCivs.map(m => `${r.civ}\n${m.who}\n${m.civ}`) : [])), 3, 1), 0.5, key => `as ${couple(key)}`, t => `${couple(t.key)}: ${perfect(t)}`);
-  share('mirror', 'Mirror match', rows.filter(r => r.foeCivs.includes(r.civ)), 4, 0.6, 0.4, (w, n) => `Won ${w} of ${n} games with the same civ on the other side`);
-  record('size', 'Perfect size', best(tally(rows, r => (r.size ? [r.size] : [])), 6, 0.6), 0.1, size => `in ${size}`, t => `Won ${t.wins} of ${t.games} games in ${t.key}`);
+  record('couple', 'Power couple', best(tally(rows, r => (r.civ ? r.mateCivs.map(m => `${r.civ}\n${m.who}\n${m.civ}`) : [])), 3, 1), key => `as ${couple(key)}`, t => `${couple(t.key)}: ${perfect(t)}`);
+  share('mirror', 'Mirror match', rows.filter(r => r.foeCivs.includes(r.civ)), 4, 0.6, (w, n) => `Won ${w} of ${n} games with the same civ on the other side`);
+  record('size', 'Perfect size', best(tally(rows, r => (r.size ? [r.size] : [])), 6, 0.6), size => `in ${size}`, t => `Won ${t.wins} of ${t.games} games in ${t.key}`);
   const firstOf = key => rows.filter((r, i) => r[key] && rows.findIndex(o => o[key] === r[key]) === i);
-  share('natural', 'Love at first sight', firstOf('map'), 6, 0.6, 0.5, (w, n) => `Won the first game on ${w} of ${n} maps`);
-  share('learner', "Beginner's luck", firstOf('civ'), 5, 0.6, 0.5, (w, n) => `Won the first game with ${w} of ${n} civs`);
+  share('natural', 'Love at first sight', firstOf('map'), 6, 0.6, (w, n) => `Won the first game on ${w} of ${n} maps`);
+  share('learner', "Beginner's luck", firstOf('civ'), 5, 0.6, (w, n) => `Won the first game with ${w} of ${n} civs`);
   const wonWith = civs.filter(t => t.wins).length, wonOn = places.filter(t => t.wins).length;
   if (wonWith >= 5) add('wardrobe', wonWith / 7, 'Wins with anything', `Won with ${wonWith} different civs`);
   if (wonOn >= 8) add('conqueror', wonOn / 16, 'Wins anywhere', `Won on ${wonOn} different maps`);
   const mix = Math.max(...nights.map(n => new Set(rows.filter(r => r.night === Number(n.key) && r.civ).map(r => r.civ)).size));
   if (mix >= 4) add('mix', mix / 4, 'Fresh every game', `Played ${mix} different civs in one night`);
   const fastest = rows.filter(r => r.won).sort((a, b) => a.minutes - b.minutes)[0];
-  if (fastest) add('fastest', 9 / fastest.minutes, 'Fastest win', `${Math.floor(fastest.minutes)} minutes on ${fastest.map}${fastest.civ ? ` as ${civ(fastest.civ)}` : ''}`);
+  if (fastest) add('fastest', 9 / fastest.minutes, 'Fastest win', `${Math.floor(fastest.minutes)} minutes on ${fastest.map}${fastest.civ ? ` as ${civ(fastest.civ)}` : ''}`, { dull: fastest.minutes >= 15 });
 
   // Discord shows these times in the time zone of whoever reads them.
   const time = game => `<t:${Math.floor(game.at / 1000)}:t>`;
   const lateGames = rows.filter(r => r.hour > evening.hour).length, earlyGames = rows.filter(r => r.hour < morning.hour).length;
-  if (lateGames >= 5 && lateGames / rows.length >= 0.35) add('owl', 3 * lateGames / rows.length, 'Night owl', `Started ${lateGames} of ${rows.length} games after ${time(evening)}`);
-  if (earlyGames >= 5 && earlyGames / rows.length >= 0.35) add('early', 3 * earlyGames / rows.length, 'Early bird', `Started ${earlyGames} of ${rows.length} games before ${time(morning)}`);
+  if (lateGames >= 5 && lateGames / rows.length >= 0.35) chance('owl', luck(rows.length, lateGames, 0.25), 'Night owl', `Started ${lateGames} of ${rows.length} games after ${time(evening)}`);
+  if (earlyGames >= 5 && earlyGames / rows.length >= 0.35) chance('early', luck(rows.length, earlyGames, 0.25), 'Early bird', `Started ${earlyGames} of ${rows.length} games before ${time(morning)}`);
   const days = [...new Set(rows.map(r => r.day))];
   let inRow = 0, daily = 0;
   days.forEach((day, i) => { daily = Math.max(daily, inRow = days[i - 1] === day - 1 ? inRow + 1 : 1); });
-  if (daily >= 3) add('daily', daily / 4, 'Never misses a day', `Played ${daily} days in a row`);
+  if (daily >= 3) add('daily', daily, 'Never misses a day', `Played ${daily} days in a row`, { dull: daily < 5 });
+
+  // People who keep ending up on the same side, or never do.
+  const sided = Object.fromEntries(tally(rows, r => r.mates).map(t => [t.key, t.games])), faced = Object.fromEntries(tally(rows, r => r.foes).map(t => [t.key, t.games]));
+  const only = (some, others) => Object.keys(some).filter(p => some[p] >= 6 && !others[p]).sort((a, b) => some[b] - some[a])[0];
+  const stranger = only(faced, sided), shadow = only(sided, faced);
+  if (stranger && stranger !== rival?.key) add('strangers', faced[stranger] / 6, 'Written in the stars', `Faced ${who(stranger)} in ${faced[stranger]} games, and never once shared a team`);
+  if (shadow) add('glued', sided[shadow] / 6, 'Joined at the hip', `Shared a team with ${who(shadow)} in ${sided[shadow]} games, and never once faced them`);
+  const back = rows.reduce((a, b) => (b.missed > a.missed ? b : a));
+  if (back.missed >= 25) add('back', back.missed * (back.won ? 1.5 : 1), 'The big return', `Sat out ${back.missed} of the group's games in a row, then came back${back.won ? ' and won the first one' : ''}`);
+  battleFacts({ person, rows, inside: group.inside[person], battles, always, add, chance, form, who, civ });
 
   // These need no wins, so nobody runs out of facts.
+  const hours = rows.reduce((sum, r) => sum + r.minutes, 0) / 60, march = MARCHES.findLast(([km]) => km <= hours * WALK);
+  add('march', hours, 'The long march', `${Math.round(hours)} hours of battle. An army on foot ${march[1]} in that time`, { dull: !march[0] });
   const regular = side => most(rows, r => r[side].filter(p => !always.includes(p))) ?? most(rows, r => r[side]); // whoever is in nearly every game is everyone's regular
   const ally = regular('mates'), foe = regular('foes');
   if (ally) add('ally', 0.3, 'Regular teammate', `Most often on a team with ${who(ally.key)}`);
   const longest = rows.reduce((a, b) => (b.minutes > a.minutes ? b : a));
-  add('longest', longest.minutes >= 60 ? 0.5 : 0.2, 'Longest game', `${Math.floor(longest.minutes)} minutes on ${longest.map}`);
+  add('longest', longest.minutes, 'Longest game', `${Math.floor(longest.minutes)} minutes on ${longest.map}`, { dull: longest.minutes < 60 });
   add('local', 0.1, 'Favourite map', `Plays most on ${places[0].key}`);
   const mates = new Set(rows.flatMap(r => r.mates)).size;
   if (foe) add('foe', 0.25, 'Familiar foe', `Up against ${who(foe.key)} in ${foe.games} ${foe.games === 1 ? 'game' : 'games'}`);
-  if (mates) add('crew', 0.15 + mates / 40, 'Knows everyone', `Teamed up with ${mates} different ${mates === 1 ? 'player' : 'players'}`);
+  if (mates) add('crew', mates, 'Knows everyone', `Teamed up with ${mates} different ${mates === 1 ? 'player' : 'players'}`);
   add('since', 0.2, 'Old friend', `First game on <t:${Math.floor(rows[0].at / 1000)}:D>`);
   add('nights', 0.12, 'Game nights', `Showed up on ${nights.length} ${nights.length === 1 ? 'night' : 'different nights'}`);
 
+  const fought = rows.filter(r => r.fight), all = what => fought.reduce((sum, r) => sum + r.fight[what], 0);
   return {
-    facts: facts.sort(byScore), civ: top?.key, run,
-    numbers: { games: rows.length, hours: Math.round(rows.reduce((sum, r) => sum + r.minutes, 0) / 60), civs: civs.length, maps: places.length },
+    facts, deep: Boolean(group.inside[person]?.length), civ: top?.key, run, numbers: { games: rows.length, hours: Math.round(hours), civs: civs.length, maps: places.length },
+    battles: fought.length ? { games: fought.length, units: all('made'), buildings: all('built'), orders: all('orders') } : undefined,
   };
+}
+
+// Turns the scores into how surprising a fact is: what kind it is, plus how few people here can match it.
+function rankFacts(people) {
+  const all = people.flatMap(p => p.facts), scores = Object.groupBy(all, f => f.kind);
+  for (const kind of Object.keys(scores)) scores[kind] = scores[kind].map(f => f.score);
+  const deep = people.filter(p => p.deep).length;
+  for (const f of all) {
+    const matched = scores[f.kind].filter(s => s >= f.score).length, next = Math.max(0, ...scores[f.kind].filter(s => s < f.score));
+    const kind = plain(f) ? -1 : SURPRISING.includes(f.kind) ? 1 : EXPECTED.includes(f.kind) ? 0.2 : 0.6;
+    const far = f.odds === undefined ? matched <= 2 && next > 0 && f.score >= 1.5 * next : f.odds >= AMAZING;
+    const ahead = far && !NEVER_AHEAD.includes(f.kind) ? 0.8 : f.best ? 0.4 : 0; // far ahead of everyone else makes any kind a surprise. 2, because a rival is on two profiles
+    // Rare is what few others can match. For records it's the odds. Few people have summaries, and that alone doesn't make a fact rare.
+    const rare = f.odds === undefined ? 1 - matched / (f.deep ? deep : people.length) : Math.min(Math.max(f.odds, 0) / AMAZING, 1);
+    f.score = kind + ahead + rare;
+  }
 }
 
 // No two people get the same title. The strongest claims choose first, and whoever is left gets a number behind theirs, like a king.
@@ -262,17 +335,19 @@ function handOutTitles(people, civTitle) {
   for (const p of people) if (!p.title) give(claims.filter(c => c.p === p).sort((a, b) => given[a.title] - given[b.title])[0]);
 }
 
-// One kind of fact goes to a third of the people at most, so profiles don't all say the same.
+// One kind of fact goes to a fifth of the people at most, so profiles don't all say the same and only the best examples are told.
 function handOutFacts(people) {
-  const limit = Math.ceil(people.length / 3), given = {};
-  for (const p of people) p.shown = p.facts.filter(f => aboutCiv(f) && f !== p.reason); // it explains the banner
+  const limit = Math.ceil(people.length / 5), given = {};
+  for (const p of people) p.shown = [];
   const all = people.flatMap(p => p.facts.map(fact => ({ p, fact }))).sort((a, b) => byScore(a.fact, b.fact));
-  for (const strict of [true, false]) {
+  const under = most => f => !(given[f.kind] >= most), special = f => !plain(f) && !(given[f.say] >= 2); // two people at most get the very same sentence
+  const allowed = [...[limit, 2 * limit].map(most => f => special(f) && under(most)(f)), under(people.length / 2), () => true];
+  for (const fits of allowed) {
     for (const { p, fact } of all) {
       if (p.shown.length === FACTS || [p.reason, ...p.shown].some(f => alike(f, fact))) continue;
-      if (strict && given[fact.kind] >= limit) continue;
+      if (!fits(fact)) continue;
       p.shown.push(fact);
-      given[fact.kind] = (given[fact.kind] ?? 0) + 1;
+      for (const key of [fact.kind, fact.say]) given[key] = (given[key] ?? 0) + 1;
     }
   }
 }
@@ -292,15 +367,17 @@ export function countGames(history, accounts) {
 }
 
 // Everyone with enough games, by person: a Discord id, or "account 123" when Scout only knows the in-game name.
-// who and civ turn ids into names, civTitle gives a civ's title.
-export function makeProfiles(history, accounts, { who, civ, civTitle }) {
-  const group = rowsPerPerson(history, accounts);
+// who and civ turn ids into names, civTitle gives a civ's title. A game can have counts, and inside has what Scout knows from match summaries.
+export function makeProfiles(history, accounts, { who, civ, civTitle }, inside) {
+  const group = rowsPerPerson(history, accounts, inside);
   const people = Object.entries(group.people).filter(([, rows]) => rows.length >= PROFILE_GAMES)
     .map(([person, rows]) => ({ person, ...factsFor(person, rows, group, who, civ) }));
+  rankFacts(people);
   handOutTitles(people, civTitle);
   handOutFacts(people);
   return Object.fromEntries(people.map(p => [p.person, {
-    title: p.title, reason: p.reason.say, civ: p.civ, numbers: p.numbers, next: nextUp(p),
-    facts: p.shown.sort((a, b) => aboutCiv(b) - aboutCiv(a) || byScore(a, b)).map(({ kind, label, say }) => ({ kind, label, say })),
+    title: p.title, reason: p.reason.say, civ: p.civ, battles: p.battles, next: nextUp(p),
+    numbers: { ...p.numbers, often: p.civ && ![p.reason, ...p.shown].some(f => f.civ) ? civ(p.civ) : undefined }, // so nobody wonders where the banner comes from
+    facts: p.shown.sort(byScore).map(({ kind, label, say }) => ({ kind, label, say })),
   }]));
 }

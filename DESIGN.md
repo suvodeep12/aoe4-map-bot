@@ -11,10 +11,10 @@ colors:
   team-1-shield: "#2F66F5"
   team-2-light: "#D0131F"
   team-2-shield: "#DE2530"
-  avatar-blue: "#1F55FF"
-  avatar-red: "#E5141F"
-  avatar-helmet-blue: "#8FB0FF"
-  avatar-helmet-red: "#FF9BA0"
+  icon-shade: "#B9BFCE"
+  avatar-night: "#12141F"
+  avatar-steel: "#B9C0D2"
+  avatar-moon: "#EEF2FB"
 typography:
   map-name-card:
     fontFamily: "Marcellus"
@@ -73,16 +73,16 @@ Near-black and white, plus one blue and one red that mean something. These colou
 - **Team 2 red** (`team-2-light`): the light from the right in the result picture. The small shield beside "Team 2" uses the brighter `team-2-shield`.
 
 ### Secondary
-- **Avatar blue and red** (`avatar-blue`, `avatar-red`): the two lights behind the helmet. The helmet is white in the middle, with a pale tint of each light at its edges.
+- **Moonlit steel** (`avatar-night`, `avatar-steel`, `avatar-moon`): the avatar, a steel helmet at night. The moon shows only as a reflection in the steel, with a rider bringing home five sheep. The lines in the steel are the contour lines of a map.
 
 ### Neutral
-- **Ink** (`ink`): the frame around every map, the avatar's background and the outline of the white icons.
+- **Ink** (`ink`): the frame around every map and the outline of the white icons.
 - **Picture white** (`picture-white`): map names, the large shields and the lines on the small shields.
-- **Icon white** (`icon-white`): the filled icons.
+- **Icon white** (`icon-white`): the filled icons. The helmet of a taken seat has its right half in `icon-shade`.
 - **Empty seat grey** (`empty-seat-line`, `empty-seat-fill`): the helmet outline for a free seat, with a very light fill (14%).
 
 ### Named Rules
-**The Team Colour Rule.** Blue means Team 1 and red means Team 2. Apart from the avatar and the profile banners, Scout's own art uses them for nothing else.
+**The Team Colour Rule.** Blue means Team 1 and red means Team 2. Apart from the profile banners, Scout's own art uses them for nothing else.
 
 **The No Gold Rule.** Gold may appear only inside the original map pictures.
 
@@ -123,13 +123,14 @@ Discord allows 40 parts and 4,000 characters per message, and 5 buttons in a row
 
 ## Elevation & Depth
 
-Scout draws no shadows. Depth comes only from the blue and red light fading into ink, in the result picture and the avatar.
+Scout draws no shadows. Depth comes only from light fading into the dark: blue and red in the result picture, moonlight in the avatar.
 
 ## Shapes
 
 - Maps are square with straight edges. Discord rounds the corners of the whole picture.
 - Icons are simple solid shapes on a 128 x 128 canvas: helmet, crown, flag, crossed swords and shield.
 - The helmet, crown, flag and swords have an ink outline, so they show on a light theme too.
+- The helmet has the avatar's shape.
 - Shields carry one line for Team 1 and two lines for Team 2. You can tell them apart without colour.
 
 ## Components
@@ -154,16 +155,16 @@ The signature picture (1200 x 640). The chosen map is in the middle at 520 x 520
 The picture shows white crossed swords and no name. The message still says the name.
 
 ### Profile
-A banner on top, then the player's name, their title as the heading and the reason for it, with their Discord picture beside it. Below a line come their games, hours, civs and maps in one row, then six facts with bold labels and a small gap between them, and "Next up" in small text. The first fact is about the civ on the banner, unless the title already is. No buttons and no ratings.
+A banner on top, then the player's name, their title as the heading and the reason for it, with their Discord picture beside it. Below a line come their games, hours, civs and maps in one row, and under it the units, buildings and orders from the games Scout has seen up close. That second row is missing for someone without such games. Then come eight facts with bold labels and a small gap between them, and "Next up" in small text. The most surprising fact comes first. When none of them is about the civ on the banner, the row with numbers names it: "15 civs, often French". No buttons and no ratings.
 
 ### Confession
 A private card below your own profile: a small line that it's just between you and Scout, a nickname as the heading, the bad stat, a joke, and one button, Confess to everyone. The public card says who confessed and repeats the same words. Afterwards the private card says that everyone can see it, and loses its button.
 
 ### Profile banner
-One bold scene per civ (1200 x 480) that could belong to no other civ, with the civ's name on the left. The samurai in the giant waves is the example to match. Flat shapes, ink outlines and few colours, finished with the texture of an art form that civ's people are known for. Start from what the civ is known for in the game and from its flag's colours. The scene runs under the name too. Banners may use blue and red, but no gold, crosses or symbols tied to hate or holy war. A civ without one gets Scout's helmet on near-black.
+One bold scene per civ (1200 x 480) that could belong to no other civ, with the civ's name on the left. The samurai in the giant waves is the example to match. Flat shapes, ink outlines and few colours, finished with the texture of an art form that civ's people are known for. Start from what the civ is known for in the game and from its flag's colours. The scene runs under the name too. Banners may use blue and red, but no gold, crosses or symbols tied to hate or holy war. A civ can have a second banner, as the Japanese do. Then each profile shows either one. A civ without a banner gets Scout's helmet on near-black.
 
 ### Icons
-`host`, `next_game`, `seat_open`, `seat_taken`, `team_1`, `team_2` and `vote`. Every message still works if they do not load.
+`host`, `next_game`, `free_seat`, `taken_seat`, `team_1`, `team_2` and `vote`. Every message still works if they do not load.
 
 ### Finished messages
 A closed or cancelled lobby shrinks to one small line, without its picture. So does a result whose teams were changed or that was discarded, a request that has passed or closed, and a call for players when the game is full or closed.
@@ -193,8 +194,8 @@ Errors and hints are short plain text that only one person sees. `/skill` shows 
 - **`maps/*.png`:** the original map drawings from Age of Empires IV (Microsoft), 720 x 720. Scout is not affiliated with Microsoft.
 - **`art/cards/*.png`, `art/results/*.webp`, `art/icons/*.png`:** drawn by `art/bake.js` from those maps, `maps.json` and the icon SVGs.
 - **`art/banners/*.webp`:** drawn by `art/banners.js` from the code in `art/drawings/`. No image generation was used.
-- **`art/icons/*.svg`, `docs/avatar.svg`:** drawn for this project as SVG code. No image generation was used.
-- **`docs/avatar.png`:** a render of `docs/avatar.svg`. `art/bake.js` does not make it.
+- **`art/icons/*.svg`:** drawn for this project as SVG code. No image generation was used.
+- **`docs/avatar.png`:** drawn by `node art/banners.js avatar` from `art/drawings/avatar.js`. No image generation was used. Discord does not pick it up by itself: upload it in the Discord Developer Portal.
 
 To redraw the cards, results and icons, run `node art/bake.js`. It needs Chrome and ffmpeg. An icon that Discord already has is not replaced. Give a redrawn icon a new name.
 
@@ -211,7 +212,7 @@ To redraw the cards, results and icons, run `node art/bake.js`. It needs Chrome 
 ### Don't:
 - **Don't** use gold outside the original map pictures.
 - **Don't** recolour, cover or redraw a map.
-- **Don't** use team blue or team red for anything else in Scout's art, except the avatar and the profile banners.
+- **Don't** use team blue or team red for anything else in Scout's art, except the profile banners.
 - **Don't** add Discord's coloured side bar.
 - **Don't** add a button when fewer will do.
 - **Don't** show or hint at ratings in the channel. Say "Balanced teams".

@@ -92,7 +92,7 @@ Times are median Quick Match game lengths.
 
 ## Limits
 
-- The documented game filters cover ranked and Quick Match only, not custom games. The FAQ says your own custom games are visible after signing in with Steam. So assume the bot cannot read custom game results.
+- The documented game filters cover ranked and Quick Match only, not custom games. The FAQ says your own custom games are visible after signing in with Steam. So assume the bot cannot read custom game results. (Outdated: see "Inside the games" in [the profiles design](../player-profiles-design.md).)
 - API rules: cache locally, no bulk crawling, use a User-Agent that names the app.
 
 ## Sources

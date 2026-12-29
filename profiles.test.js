@@ -25,6 +25,28 @@ test('luck says how unlikely a record is, also after hundreds of games', () => {
   assert.ok(Math.abs(luck(10, 10) - Math.log10(1024)) < 1e-9);
   assert.ok(Math.abs(luck(3, 0)) < 1e-9);
   assert.ok(luck(2000, 1100) > 4 && luck(2000, 1100) < 7);
+  assert.ok(Math.abs(luck(3, 3, 0.1) - 3) < 1e-9); // three times in a row what happens 1 in 10 times
+  assert.ok(luck(20, 15, 0.7) < 1); // winning 15 of 20 is nothing special for someone who always does
+});
+
+test('with coin flips for winners, hardly anyone brags about winning', () => {
+  const lucky = /^Won (?!with|on )|^Ended|wins in \d+ games$/;
+  const people = Object.values(make(randomGames(30, 500)));
+  assert.ok(people.filter(p => lucky.test(p.reason)).length <= people.length / 6, people.map(p => p.reason).join('\n'));
+  assert.ok(people.flatMap(p => p.facts.slice(0, 3)).filter(f => lucky.test(f.say)).length <= people.length / 2);
+});
+
+test('a real record still comes first', () => {
+  // Player 1 wins every game right after a loss, and otherwise loses. The rest is coin flips.
+  const night = (i, hour, won) => { const [a, b, c] = strangers(i * 2 + hour); return game([1, a], [b, c], won ? 0 : 1, { at: (5000 + i) * 24 * HOUR + hour * HOUR }); };
+  const p = make([...randomGames(30, 300), ...Array.from({ length: 14 }, (_, i) => [night(i, 0, false), night(i, 1, true)]).flat()])['account 1'];
+  assert.match(told(p).split('\n').slice(0, 3).join('\n'), /Won \d+ of \d+ games right after a loss/);
+});
+
+test('picking the same civ is only special when their taste does not explain it', () => {
+  const together = civs => Array.from({ length: 24 }, (_, i) => { const [a, b] = strangers(i); return game([1, 2], [a, b], i % 2, { civs: [civs(i), [null, null]] }); });
+  assert.doesNotMatch(told(make(together(() => ['english', 'english']))['account 1']), /same civ as/);
+  assert.match(told(make(together(i => [`civ ${i % 6}`, `civ ${i % 6}`]))['account 1']), /Picked the same civ as account 2 in 24 games/);
 });
 
 test('civ and length are kept with each game', () => {
@@ -69,7 +91,7 @@ test('profiles start at 10 team games, 1v1s do not count, and two accounts of on
 
 test('someone who loses every game gets a full profile that does not say so', () => {
   const { 'account 1': p } = make(alone(Array(12).fill(0)));
-  assert.equal(p.facts.length, 6);
+  assert.equal(p.facts.length, 8);
   assert.ok(p.title);
   assert.doesNotMatch(told(p), /\bwon\b|\blost\b|loss/i);
 });
@@ -124,7 +146,7 @@ test('someone who plays everything gets a favourite civ and no signature civ', (
 });
 
 test('the profile names the civ of its banner', () => {
-  for (const p of Object.values(make(randomGames(40, 600)))) assert.match(told(p), new RegExp(`${p.civ} in \\d+ of `));
+  for (const p of Object.values(make(randomGames(40, 600)))) assert.ok(p.numbers.often === p.civ || new RegExp(`${p.civ} in \\d+ of `).test(told(p)), told(p));
 });
 
 test('whoever is in every game is not named as everyone\'s regular teammate or opponent', () => {
@@ -147,7 +169,7 @@ test('late and early games are measured against the group, wherever it lives', (
 test('a game without civs still counts', () => {
   const { 'account 1': p } = make(alone(Array(10).fill(1), () => ({ civs: [[null, null], [null, null]] })));
   assert.equal(p.civ, undefined);
-  assert.equal(p.facts.length, 6);
+  assert.equal(p.facts.length, 8);
 });
 
 function randomGames(players, games) {
@@ -163,13 +185,13 @@ function randomGames(players, games) {
   });
 }
 
-test('100 players: nobody shares a title, everyone has six different facts, and only their civ is on every profile', () => {
+test('100 players: nobody shares a title, everyone has eight different facts, and only their civ is on every profile', () => {
   const people = Object.values(make(randomGames(100, 1000)));
   assert.equal(people.length, 100);
   assert.equal(new Set(people.map(p => p.title)).size, 100);
   const seen = {};
   for (const p of people) {
-    assert.equal(new Set(p.facts.map(f => f.kind)).size, 6);
+    assert.equal(new Set(p.facts.map(f => f.kind)).size, 8);
     for (const f of p.facts) seen[f.kind] = (seen[f.kind] ?? 0) + 1;
   }
   const { signature, favourite, ...others } = seen;

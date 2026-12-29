@@ -1,6 +1,7 @@
 // The bad stat that comes with someone's own profile. Only they see it, unless they press "Confess to everyone".
 // It never blames a teammate, and the jokes are about the game and the person's own record, never about a people or a country.
-import { luck, rowsPerPerson, tally } from './profiles.js';
+import { big, KNIGHT } from './battles.js';
+import { luck, rowsPerPerson, tally, usually } from './profiles.js';
 
 // For a civ someone keeps losing with.
 export const LOST_WITH = {
@@ -62,34 +63,38 @@ export const LOST_TO = {
 
 // These mostly say that someone plays a lot, so nobody gets more than one of them.
 const COUNTS = ['host', 'geography', 'album'];
+// Everyone who plays has these sooner or later, so they only come up when there is little else.
+const COMMON = [...COUNTS, 'streak', 'hours', 'slow', 'fast', 'slowcook', 'polite'];
 
 // All the bad records worth confessing, the most unlikely first. Each has a nickname, the facts and a few jokes.
-function sinsOf(rows, { evening }, { who, civ, civTitle }) {
+function sinsOf(person, rows, { evening, inside }, { who, civ, civTitle, alias }) {
   const sins = [];
   const leader = key => civTitle(key).replace(/^The /, 'the '); // "the Khan", so a nickname is about a character and never about a people
   const whose = person => `${who(person)}'${/s$/i.test(who(person)) ? '' : 's'}`;
   const add = (kind, score, title, fact, ...jokes) => sins.push({ kind, score, title, fact, jokes });
   const losses = some => some.filter(r => !r.won).length;
   const lostOf = (lost, games) => (lost === games ? `Lost all ${games} games` : `Lost ${lost} of ${games} games`);
+  // Next to how often they lose anyway, so it's about what is special and not about losing a lot.
+  const form = Math.max(0.5, usually(rows, losses(rows)));
   const badly = (some, games, rate, use) => {
     const lost = losses(some);
-    if (some.length >= games && lost / some.length >= rate) use(luck(some.length, lost), lost, some.length);
+    if (some.length >= games && lost / some.length >= rate) use(luck(some.length, lost, form), lost, some.length);
   };
   // The one that stands out most of many, such as maps. The more there are to pick from, the less it says.
   const worst = (keysOf, games, rate, use) => {
-    const [found] = tally(rows, keysOf).map(t => ({ ...t, lost: t.games - t.wins }))
-      .filter(t => t.games >= games && t.lost / t.games >= rate).sort((a, b) => luck(b.games, b.lost) - luck(a.games, a.lost));
-    if (found) use(luck(found.games, found.lost), found.lost, found.games, found.key);
+    const enough = tally(rows, keysOf).filter(t => t.games >= games).map(t => ({ ...t, lost: t.games - t.wins, odds: luck(t.games, t.games - t.wins, form) }));
+    const [found] = enough.filter(t => t.lost / t.games >= rate).sort((a, b) => b.odds - a.odds);
+    if (found) use(Math.max(found.odds - Math.log10(enough.length), 0), found.lost, found.games, found.key);
   };
   const sameNight = (i, r) => rows[i]?.night === r.night;
 
-  worst(r => [r.map], 3, 0.8, (score, l, n, map) => add('map', score + 0.6, `The Ghost of ${map}`, `${lostOf(l, n)} on ${map}.`,
+  worst(r => [r.map], 3, 0.8, (score, l, n, map) => add('map', score + 1, `The Ghost of ${map}`, `${lostOf(l, n)} on ${map}.`,
     'The sheep there have started waving goodbye at the loading screen.', 'There is a small memorial next to the berries.', 'The map has asked for some space.', 'Travel advice: go around.'));
-  worst(r => (r.civ ? [r.civ] : []), 3, 0.7, (score, l, n, key) => add('civ', score + 0.6, `Fired by ${leader(key)}`, `${lostOf(l, n)} as ${civ(key)}.`,
+  worst(r => (r.civ ? [r.civ] : []), 3, 0.7, (score, l, n, key) => add('civ', score + 1, `Fired by ${leader(key)}`, `${lostOf(l, n)} as ${civ(key)}.`,
     LOST_WITH[key] ?? 'They have started asking who is in charge.'));
-  worst(r => r.foeCivs, 5, 0.7, (score, l, n, key) => add('haunted', score, `Haunted by ${leader(key)}`, `${lostOf(l, n)} against ${civ(key)}.`,
+  worst(r => r.foeCivs, 5, 0.7, (score, l, n, key) => add('haunted', score + 0.6, `Haunted by ${leader(key)}`, `${lostOf(l, n)} against ${civ(key)}.`,
     LOST_TO[key] ?? 'Symptoms include walls, panic and a second Town Center.'));
-  worst(r => r.foes, 6, 0.65, (score, l, n, key) => add('customer', score + 0.3, `${whose(key)} Favourite Customer`, `${lostOf(l, n)} against ${who(key)}.`,
+  worst(r => r.foes, 6, 0.65, (score, l, n, key) => add('customer', score + 1, `${whose(key)} Favourite Customer`, `${lostOf(l, n)} against ${who(key)}.`,
     `The loyalty card has ${l} stamps. The next loss is free.`, 'At this point it counts as sponsorship.', 'Scout has stopped calling it a rivalry.'));
   worst(r => (r.size ? [r.size] : []), 6, 0.65, (score, l, n, size) => (size === '4v4'
     ? add('size', score, 'Lost in the Crowd', `${lostOf(l, n)} in 4v4.`, 'Eight players on the map, and the arrows always find the same one.')
@@ -122,7 +127,7 @@ function sinsOf(rows, { evening }, { who, civ, civTitle }) {
 
   worst(r => (r.civ ? [`${r.civ}\n${r.map}`] : []), 3, 1, (score, l, n, key) => {
     const [mine, map] = key.split('\n');
-    add('cocktail', score + 0.5, 'The Forbidden Recipe', `Lost all ${n} games as ${civ(mine)} on ${map}.`, 'Some things go well together. Scout will keep looking.', 'Chefs hate this one combination.');
+    add('cocktail', score + 0.9, 'The Forbidden Recipe', `Lost all ${n} games as ${civ(mine)} on ${map}.`, 'Some things go well together. Scout will keep looking.', 'Chefs hate this one combination.');
   });
   const beaten = new Set(rows.filter(r => !r.won).flatMap(r => r.foes)).size;
   if (beaten >= 12) add('host', beaten / 25, 'The Generous Host', `Lost to ${beaten} different players.`, 'Almost everyone in the group has a story, and it starts the same way.', 'No guest leaves empty-handed.');
@@ -138,6 +143,24 @@ function sinsOf(rows, { evening }, { who, civ, civTitle }) {
       ? `Enough to watch The Lord of the Rings ${trilogies === 1 ? 'from start to finish' : `${trilogies} times`}. Frodo got there in the end, too.` : `That is ${Math.floor(hours * 60 / 7)} boiled eggs, one after another.`);
   }
 
+  // What happened inside the games, for as many as Scout has looked into.
+  const fought = rows.filter(r => r.fight), looked = inside[person] ?? [], most = (list, f) => list.reduce((best, x) => (!best || f(x) > f(best) ? x : best), undefined);
+  const gift = most(fought.filter(r => r.fight.lost >= 100 && r.fight.lost >= 2.5 * r.fight.kills), r => r.fight.lost / Math.max(r.fight.kills, 1));
+  if (gift) add('gift', 0.8 + Math.min(gift.fight.lost / Math.max(gift.fight.kills, 1) / 8, 1.2), 'Free Experience', `Lost ${big(gift.fight.lost)} units and killed ${big(gift.fight.kills)} in one game on ${gift.map}.`,
+    'Somewhere, an enemy archer got promoted.', 'The other team sends its regards, and a fruit basket.');
+  const calm = most(fought.filter(r => r.minutes >= 15 && r.fight.kills <= 5), r => r.minutes - r.fight.kills);
+  if (calm) add('calm', 1.6, 'Emotional Support', `Made ${calm.fight.kills || 'no'} ${calm.fight.kills === 1 ? 'kill' : 'kills'} in ${Math.floor(calm.minutes)} minutes on ${calm.map}${calm.won ? ', and won anyway' : ''}.`,
+    'Someone had to look after the sheep.', 'The vibes, however, were excellent.');
+  const bravest = fought.filter(r => !r.won && [...r.fight.mates, ...r.fight.foes].every(o => o.kills < r.fight.kills)).length;
+  if (bravest >= 2) add('bravest', 0.7 + bravest / 5, 'Won the Fight, Lost the War', `Made the most kills of everyone and still lost, ${bravest} times.`, 'The history books only print the winner.', 'The Town Center would have liked some of that attention.');
+  const dragon = most(looked, g => g.bank), boss = most(looked, g => g.villagersLost);
+  if (dragon?.bank >= 6000) add('dragon', 0.6 + dragon.bank / 15000, 'The Dragon on the Gold', `Sat on ${big(dragon.bank)} unspent resources in one game as ${civ(dragon.civ)}.`,
+    `Enough for ${big(dragon.bank / KNIGHT)} knights. They would have loved to meet you.`, "You can't take it with you. The other team can.");
+  if (boss?.villagersLost >= 40) add('boss', 0.6 + boss.villagersLost / 70, 'Worst Boss of the Middle Ages', `Lost ${boss.villagersLost} villagers in one game as ${civ(boss.civ)}.`, 'The survivors have started a union.', 'The sheep are running the economy now.');
+  const promise = (alias?.(person) ?? []).map(name => ({ name, apm: Number(name.match(/(\d{2,3})\s*\+?\s*apm/i)?.[1]) })).find(p => p.apm);
+  const fastest = Math.max(0, ...fought.map(r => Math.floor(r.fight.orders / r.minutes)));
+  if (promise && fought.length >= 5 && fastest < promise.apm) add('promise', 2.5, 'False Advertising', `Plays as "${promise.name}". The fastest game reached ${fastest}.`, `Only ${promise.apm - fastest} to go.`, 'Scout has rounded up as far as it dares.');
+
   // Everyone who ever lost has a longest loss, so nobody goes without.
   const lost = rows.filter(r => !r.won).sort((a, b) => a.minutes - b.minutes), [fast] = lost, slow = lost.at(-1);
   if (!fast) return [{ title: 'Suspiciously Perfect', fact: `Not one loss in ${rows.length} games.`, jokes: ['Scout has counted twice. Somebody, please do something.'] }];
@@ -150,11 +173,11 @@ function sinsOf(rows, { evening }, { who, civ, civTitle }) {
   return sins.filter(s => !COUNTS.includes(s.kind) || s === count);
 }
 
-// One of someone's three worst, and the next one after every game, so it doesn't get old. names has who, civ and civTitle, as in makeProfiles.
-export function confessionOf(person, history, accounts, names) {
-  const group = rowsPerPerson(history, accounts), rows = group.people[person];
-  const all = sinsOf(rows, group, names);
-  const some = all.filter(s => s.score >= all[0].score / 2 || s === all[0]).slice(0, 3);
+// One of someone's five worst, and the next one after every game, so it doesn't get old. names has who, civ and civTitle, as in makeProfiles, and alias for in-game names.
+export function confessionOf(person, history, accounts, names, inside) {
+  const group = rowsPerPerson(history, accounts, inside), rows = group.people[person];
+  const every = sinsOf(person, rows, group, names), special = every.filter(s => !COMMON.includes(s.kind)), all = special.length >= 3 ? special : [...special, ...every.filter(s => !special.includes(s))];
+  const some = all.filter(s => s.score >= all[0].score / 2 || s === all[0]).slice(0, 5);
   const { title, fact, jokes } = some[rows.length % some.length];
   return { title, fact, joke: jokes[Math.floor(rows.length / some.length) % jokes.length] };
 }

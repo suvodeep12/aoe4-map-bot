@@ -15,7 +15,7 @@ Players need two things: be in the next game, know their team. The owner's compl
 
 THESIS: Three real maps side by side on black, like prints on a wall, and one press to pick one. When the teams exist, their colours arrive: blue from the left, red from the right, the chosen map between them. It refuses the usual bot message: stacked embeds with small thumbnails above a wall of grey buttons.
 
-OWN-WORLD: The original map drawings from the game, untouched, framed in near-black #0B0B0E. Map names in white Marcellus capitals. White icons with a black outline: helmet, crown, flag, crossed swords. Blue #1A4BE8 and red #D0131F belong to Team 1 and Team 2 only. The avatar is a white helmet between the same two lights. Discord's own text and controls stay standard.
+OWN-WORLD: The original map drawings from the game, untouched, framed in near-black #0B0B0E. Map names in white Marcellus capitals. White icons with a black outline: helmet, crown, flag, crossed swords. Blue #1A4BE8 and red #D0131F belong to Team 1 and Team 2 only. The avatar is a steel helmet in moonlight, without blue or red. Discord's own text and controls stay standard.
 
 STORY: See who is in and how many seats are left, compare three equal maps, press Vote once, which also joins. Then one picture says where you play and two shields say with whom.
 

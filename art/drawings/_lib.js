@@ -1,4 +1,4 @@
-const W = 2400, H = 960, N = W * H;
+const [W, H] = window.size ?? [2400, 960], N = W * H;
 const canvas = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
 const layer = draw => { const c = canvas(), g = c.getContext('2d', { willReadFrequently: true }); draw(g); return c; };
 const px = c => c.getContext('2d').getImageData(0, 0, W, H).data;

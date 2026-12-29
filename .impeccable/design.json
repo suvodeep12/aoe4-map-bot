@@ -40,21 +40,21 @@
         "role": "primary",
         "displayName": "Team 2 red, small shield"
       },
-      "avatar-blue": {
-        "role": "secondary",
-        "displayName": "Avatar blue"
+      "icon-shade": {
+        "role": "neutral",
+        "displayName": "Taken seat, shaded half"
       },
-      "avatar-red": {
+      "avatar-night": {
         "role": "secondary",
-        "displayName": "Avatar red"
+        "displayName": "Avatar, night"
       },
-      "avatar-helmet-blue": {
+      "avatar-steel": {
         "role": "secondary",
-        "displayName": "Avatar helmet, blue edge"
+        "displayName": "Avatar, steel"
       },
-      "avatar-helmet-red": {
+      "avatar-moon": {
         "role": "secondary",
-        "displayName": "Avatar helmet, red edge"
+        "displayName": "Avatar, moonlight"
       }
     },
     "typographyMeta": {
@@ -101,7 +101,7 @@
       "kind": "custom",
       "refersTo": "icon",
       "description": "A taken seat and a free seat.",
-      "html": "<span class=\"ds-icons\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" width=\"128\" height=\"128\"><g transform=\"translate(-20 -20.500) scale(.164)\" stroke-linejoin=\"round\"><g fill=\"#0B0B0E\" stroke=\"#0B0B0E\" stroke-width=\"56\"><path d=\"M500 150V486Q352 482 238 452C246 316 350 210 500 150ZM524 150V486Q672 482 786 452C778 316 674 210 524 150Z\"/><path d=\"M226 474Q512 560 798 474L806 556Q690 590 566 598L590 772Q512 826 434 772L458 598Q334 590 218 556Z\"/><path d=\"M228 584Q300 606 372 616Q372 760 452 880Q300 832 248 716Q226 656 228 584ZM796 584Q724 606 652 616Q652 760 572 880Q724 832 776 716Q798 656 796 584Z\"/></g><g fill=\"#F5F6FA\"><path d=\"M500 150V486Q352 482 238 452C246 316 350 210 500 150ZM524 150V486Q672 482 786 452C778 316 674 210 524 150Z\"/><path d=\"M226 474Q512 560 798 474L806 556Q690 590 566 598L590 772Q512 826 434 772L458 598Q334 590 218 556Z\"/><path d=\"M228 584Q300 606 372 616Q372 760 452 880Q300 832 248 716Q226 656 228 584ZM796 584Q724 606 652 616Q652 760 572 880Q724 832 776 716Q798 656 796 584Z\"/></g></g></svg><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" width=\"128\" height=\"128\"><path transform=\"translate(-20 -20.500) scale(.164)\" d=\"M512 150C674 210 778 316 786 452L798 474 806 556 796 584Q798 656 776 716C724 832 572 880 572 880L590 772Q512 826 434 772L452 880C452 880 300 832 248 716Q226 656 228 584L218 556 226 474 238 452C246 316 350 210 512 150Z\" fill=\"#8A93A8\" fill-opacity=\".14\" stroke=\"#7E8494\" stroke-width=\"42\" stroke-linejoin=\"round\"/></svg></span>",
+      "html": "<span class=\"ds-icons\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" width=\"128\" height=\"128\"><g transform=\"translate(64 63.500) scale(.129)\" stroke-linejoin=\"round\"><path d=\"M0-440C-64-424-262-330-286-96C-298 40-282 160-256 250C-246 310-262 360-312 418C-226 452-130 456-40 440H40C130 456 226 452 312 418C262 360 246 310 256 250C282 160 298 40 286-96C262-330 64-424 0-440Z\" fill=\"#0B0B0E\" stroke=\"#0B0B0E\" stroke-width=\"58\"/><path d=\"M0-440C-64-424-262-330-286-96C-298 40-282 160-256 250C-246 310-262 360-312 418C-226 452-130 456-40 440H40C130 456 226 452 312 418C262 360 246 310 256 250C282 160 298 40 286-96C262-330 64-424 0-440Z\" fill=\"#F5F6FA\"/><path d=\"M0-440C64-424 262-330 286-96C298 40 282 160 256 250C246 310 262 360 312 418C226 452 130 456 40 440H0Z\" fill=\"#B9BFCE\"/><path d=\"M-296-150Q0-222 296-150\" fill=\"none\" stroke=\"#0B0B0E\" stroke-width=\"26\"/><path d=\"M-240-56C-164-56-84-30-30 14L-14 100H14L30 14C84-30 164-56 240-56C220 30 146 72 72 74L56 116L64 470H-64L-56 116L-72 74C-146 72-220 30-240-56Z\" fill=\"#0B0B0E\"/></g></svg><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" width=\"128\" height=\"128\"><g transform=\"translate(64 63.500) scale(.129)\" stroke-linejoin=\"round\"><path d=\"M0-440C-64-424-262-330-286-96C-298 40-282 160-256 250C-246 310-262 360-312 418C-226 452-130 456-40 440H40C130 456 226 452 312 418C262 360 246 310 256 250C282 160 298 40 286-96C262-330 64-424 0-440Z\" fill=\"#8A93A8\" fill-opacity=\".14\" stroke=\"#7E8494\" stroke-width=\"44\"/><path d=\"M-240-56C-164-56-84-30-30 14L-14 100H14L30 14C84-30 164-56 240-56C220 30 146 72 72 74L56 116L62 418H-62L-56 116L-72 74C-146 72-220 30-240-56Z\" fill=\"#7E8494\" fill-opacity=\".55\"/></g></svg></span>",
       "css": ".ds-icons { display: inline-flex; gap: 2px; } .ds-icons svg { width: 24px; height: 24px; }"
     },
     {
@@ -126,7 +126,7 @@
     "rules": [
       {
         "name": "The Team Colour Rule",
-        "body": "Blue means Team 1 and red means Team 2. Apart from the avatar, Scout's own art uses them for nothing else.",
+        "body": "Blue means Team 1 and red means Team 2. Apart from the profile banners, Scout's own art uses them for nothing else.",
         "section": "colors"
       },
       {
@@ -151,7 +151,7 @@
     "donts": [
       "Don't use gold outside the original map pictures.",
       "Don't recolour, cover or redraw a map.",
-      "Don't use team blue or team red for anything else in Scout's art, except the avatar.",
+      "Don't use team blue or team red for anything else in Scout's art, except the profile banners.",
       "Don't add Discord's coloured side bar.",
       "Don't add a button when fewer will do.",
       "Don't show or hint at ratings in the channel. Say \"Balanced teams\"."

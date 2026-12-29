@@ -1,6 +1,6 @@
 # Player profiles: design
 
-2026-12-29. Status: profiles, banners and `/share` are built. The avatar comes later. Checked by a separate reviewer, whose findings are worked in.
+2026-12-29. Status: profiles, banners, `/share` and the avatar are built. Checked by a separate reviewer, whose findings are worked in.
 
 "Decided" marks what you chose. "Proposed" marks a call I made that you can change. All names and numbers in the examples are made up.
 
@@ -46,17 +46,17 @@ Next up: the next game against @Ben breaks the tie
 | Topic | Decision | |
 |---|---|---|
 | Who sees it | Everyone in the channel. Anyone can look up anyone | Decided |
-| What's in it | A title with its reason, a row of totals, six facts and a "Next up" line | Changed on 2026-12-29: the group wanted more stats |
-| How facts are picked | The most surprising ones for that person | Decided |
+| What's in it | A title with its reason, totals, eight facts and a "Next up" line | Changed on 2026-12-29: the group wanted more stats, then deeper ones |
+| How facts are picked | The rarest and most surprising ones. Expected ones and probable luck go last | Decided, made stricter on 2026-12-29 |
 | Titles | No two people have the same one, and titles can change hands | Decided |
 | Rivals | Only when the score is within one game, also for the player who is one behind | Decided |
 | Never shown | Losing records (except a rival one game ahead), overall win rates, rankings, "worst" anything, levels and ratings | Decided |
 | The look | One banner per civ: a scene that screams that civ | Decided |
-| How banners are made | A scene per civ, in that people's own art form | Done, all 25 made |
+| How banners are made | A scene per civ, in that people's own art form | Done, all 25 made. The Japanese have two, and each profile shows either one |
 | Scout's avatar | The steel helmet in moonlight, no blue or red | Decided |
 | Launch | Profiles went live on 2026-12-29 with 16 banners. The other 9 were drawn the same day | Done |
 | Friends' games | Friends can add theirs with a private link | Proposed |
-| Same size for everyone | Always exactly six facts. A shorter profile would give away who loses a lot | Decided |
+| Same size for everyone | Always exactly eight facts. A shorter profile would give away who loses a lot | Decided |
 | Who gets one | People with 10 or more team games | Decided |
 | "Don't rate" players | No profile under their Discord name, because Scout doesn't keep which account is theirs. Someone who knows their name in AoE4 can still look that up | Changed: nobody is on "Don't rate" today |
 
@@ -92,53 +92,53 @@ For the banner itself you picked **the helmet**, over only a pattern, or the hel
 
 Wins count only in team games, as in ratings: custom games with two teams, 5 minutes or longer, a clear winner and more than 2 players. A "night" is a run of games with no break longer than 4 hours, so no time zone is needed.
 
-"Luck" is how unlikely the record would be with coin flips: minus log10 of the chance of winning at least that often. The highest score wins.
+Which of these someone gets is under "How facts are ranked" below.
 
-| Fact | Example | Needs | Score | Title |
-|---|---|---|---|---|
-| Bounces back | Won 20 of 28 games right after a loss, same night | 5 games, 60% | luck + 0.3 | The Comeback |
-| Last laugh | Ended 11 of 13 nights on a win | 4 nights of 2 or more games, 60% | luck + 0.4 | The Closer |
-| Fast start | Won the first game of the night 12 of 17 times | 5 nights, 65% | luck + 0.3 | The Fast Starter |
-| On a roll | 7 wins in a row | 4 wins | wins / 4 | The Unstoppable |
-| Perfect night | Won all 5 games in one night | 3 games | games / 2.6 | The Flawless |
-| Quick work | Won 7 of 7 games under 20 minutes | 4 games, 65% | luck + 0.2 | The Lightning |
-| Long haul | Won 5 of 6 games over 40 minutes | 5 games, 60% | luck + 0.2 | The Last One Standing |
-| Secret weapon | French: 5 wins in 5 games | 3 games, all won | luck + 0.6 | The Perfectionist |
-| Home turf | Won all 3 games on Altai | 3 games, all won | luck + 0.5 | The Landlord |
-| Perfect match | Rus on Lipany: 3 wins in 3 games | 3 games, all won | luck + 0.7 | The Specialist |
-| Best duo | With @Ben: won 14 of 17 | 5 games, 60% | luck | The Wingman |
-| Dream team | With @Ben and @Cam: won 5 of 5 | 4 games, 75% | luck + 0.2 | The Musketeer |
-| Neck and neck | 30 games against @Ben, and it's 15-15 | 8 games, within one | 0.4 + games / 12 | none |
-| Great minds | Same civ as @Ben in 12 games | 3 games | games / 5 | none |
-| Signature civ | Rus in 16 of the last 50 games, 21 times the group average | see below, always shown | 1 + how much it stands out, up to 2.3 | the civ's title |
-| Favourite civ | Japanese in 8 of the last 50 games | no signature civ, always shown | 0.35 | the civ's title |
-| One of a kind | The only one Scout has seen play Jin Dynasty | nobody else has | 1.6 | The Explorer |
-| Shapeshifter | 22 civs in 52 games | 10 civs | civs / 10 + civs / games | The Shapeshifter |
-| Night shift | 10 games in one night | 6 games | games / 7 | The Night Shift |
-| Epic games only | Their games last 40 minutes, the average is 33 | 3 minutes over | minutes over / 4 | The Epic |
-| In and out | Their games last 27 minutes, the average is 33 | 3 minutes under | minutes under / 4 | The Sprinter |
-| Regular teammate | Most often on a team with @Ben | always there | 0.3 | The Team Player |
-| Longest game | 55 minutes on Gorge | always there | 0.2, or 0.5 from 60 minutes | The Marathoner |
-| Favourite map | Plays most on Lipany | always there | 0.1 | The Local |
-| Knows their weakness | Won 6 of 6 games against Holy Roman Empire | 6 games, 65% | luck - 0.2 | The Hunter |
-| Lucky charm | Won 8 of 9 games with English on the team | 6 games, 65% | luck - 0.2 | The Strategist |
-| Power couple | French next to @Ben's Rus: 4 wins in 4 games | 3 games, all won | luck + 0.5 | The Better Half |
-| Mirror match | Won 14 of 20 games with the same civ on the other side | 4 games, 60% | luck + 0.4 | The Original |
-| Perfect size | Won 6 of 8 games in 3v3 | 6 games, 60%, equal teams only | luck + 0.1 | The Squad Leader |
-| Love at first sight | Won the first game on 9 of 11 maps | 6 maps, 60% | luck + 0.5 | The Natural |
-| Beginner's luck | Won the first game with 6 of 8 civs | 5 civs, 60% | luck + 0.5 | The Quick Learner |
-| Wins with anything | Won with 21 different civs | 5 civs | civs / 7 | The Polymath |
-| Wins anywhere | Won on 30 different maps | 8 maps | maps / 16 | The Conqueror |
-| Fresh every game | Played 5 different civs in one night | 4 civs | civs / 4 | The Chameleon |
-| Fastest win | 11 minutes on Cliffside as French | a win | 9 / minutes | The Rusher |
-| Night owl | Started 29 of 63 games after 23:28 | 5 games, 35% later than three quarters of the group's | 3 x share | The Night Owl |
-| Early bird | Started 15 of 32 games before 17:26 | the same, earlier | 3 x share | The Early Bird |
-| Never misses a day | Played 11 days in a row | 3 days | days / 4 | The Regular |
-| Trendsetter | The first person Scout saw play Vikings | not in the group's first 20 games | 0.5 + civs / 5 | The Pioneer |
-| Knows everyone | Teamed up with 26 different players | always there | 0.15 + players / 40 | The Diplomat |
-| Familiar foe | Up against @Ben in 7 games | always there | 0.25 | The Challenger |
-| Old friend | First game on 1 October 2025 | always there | 0.2 | The Founder |
-| Game nights | Showed up on 17 different nights | always there | 0.12 | The Pillar |
+| Fact | Example | Needs | Title |
+|---|---|---|---|
+| Bounces back | Won 20 of 28 games right after a loss, same night | 5 games, 60% | The Comeback |
+| Last laugh | Ended 11 of 13 nights on a win | 4 nights of 2 or more games, 60% | The Closer |
+| Fast start | Won the first game of the night 12 of 17 times | 5 nights, 65% | The Fast Starter |
+| On a roll | 7 wins in a row | 4 wins | The Unstoppable |
+| Perfect night | Won all 5 games in one night | 3 games | The Flawless |
+| Quick work | Won 7 of 7 games under 20 minutes | 4 games, 65% | The Lightning |
+| Long haul | Won 5 of 6 games over 40 minutes | 5 games, 60% | The Last One Standing |
+| Secret weapon | French: 5 wins in 5 games | 3 games, all won | The Perfectionist |
+| Home turf | Won all 3 games on Altai | 3 games, all won | The Landlord |
+| Perfect match | Rus on Lipany: 3 wins in 3 games | 3 games, all won | The Specialist |
+| Best duo | With @Ben: won 14 of 17 | 5 games, 60% | The Wingman |
+| Dream team | With @Ben and @Cam: won 5 of 5 | 4 games, 75% | The Musketeer |
+| Neck and neck | 30 games against @Ben, and it's 15-15 | 8 games, within one | none |
+| Great minds | Same civ as @Ben in 12 games | 5 games, and more than their taste explains | none |
+| Signature civ | Rus in 16 of the last 50 games, 21 times the group average | see below | the civ's title |
+| Favourite civ | Japanese in 8 of the last 50 games | no signature civ | the civ's title |
+| One of a kind | The only one Scout has seen play Jin Dynasty | nobody else has | The Explorer |
+| Shapeshifter | 22 civs in 52 games | 10 civs | The Shapeshifter |
+| Night shift | 10 games in one night | 6 games | The Night Shift |
+| Epic games only | Their games last 40 minutes, the average is 33 | 5 minutes over | The Epic |
+| In and out | Their games last 27 minutes, the average is 33 | 5 minutes under | The Sprinter |
+| Regular teammate | Most often on a team with @Ben | always there | The Team Player |
+| Longest game | 55 minutes on Gorge | always there | The Marathoner |
+| Favourite map | Plays most on Lipany | always there | The Local |
+| Knows their weakness | Won 6 of 6 games against Holy Roman Empire | 6 games, 65% | The Hunter |
+| Lucky charm | Won 8 of 9 games with English on the team | 6 games, 65% | The Strategist |
+| Power couple | French next to @Ben's Rus: 4 wins in 4 games | 3 games, all won | The Better Half |
+| Mirror match | Won 14 of 20 games with the same civ on the other side | 4 games, 60% | The Original |
+| Perfect size | Won 6 of 8 games in 3v3 | 6 games, 60%, equal teams only | The Squad Leader |
+| Love at first sight | Won the first game on 9 of 11 maps | 6 maps, 60% | The Natural |
+| Beginner's luck | Won the first game with 6 of 8 civs | 5 civs, 60% | The Quick Learner |
+| Wins with anything | Won with 21 different civs | 5 civs | The Polymath |
+| Wins anywhere | Won on 30 different maps | 8 maps | The Conqueror |
+| Fresh every game | Played 5 different civs in one night | 4 civs | The Chameleon |
+| Fastest win | 11 minutes on Cliffside as French | a win | The Rusher |
+| Night owl | Started 29 of 63 games after 23:28 | 5 games, 35% later than three quarters of the group's | The Night Owl |
+| Early bird | Started 15 of 32 games before 17:26 | the same, earlier | The Early Bird |
+| Never misses a day | Played 11 days in a row | 3 days | The Regular |
+| Trendsetter | The first person Scout saw play Vikings | not in the group's first 20 games | The Pioneer |
+| Knows everyone | Teamed up with 26 different players | always there | The Diplomat |
+| Familiar foe | Up against @Ben in 7 games | always there | The Challenger |
+| Old friend | First game on 1 October 2025 | always there | The Founder |
+| Game nights | Showed up on 17 different nights | always there | The Pillar |
 
 The ones that are always there need no wins, so everybody has enough facts. Above the facts is a row with games, hours, civs and maps.
 
@@ -150,10 +150,57 @@ The ones that are always there need no wins, so everybody has enough facts. Abov
 
 **Left out: wins with fewer players ("The Giant Slayer").** Scout only makes uneven teams when one side is stronger, and the smaller side is usually the stronger one. So the title would point at your strongest players, which breaks your rule about ratings.
 
-**Picking six facts.** Titles go first, then the fact about their civ, because it explains the banner. Then the facts of everyone with a profile are handed out, highest score first, until each person has six:
+## Inside the games
+
+Added on 2026-12-29, after you called "First game on 1 October 2025" bland. The code is in `battles.js`.
+
+**Three sources**
+
+| Source | Gives | Limits |
+|---|---|---|
+| The game's own server, `aoe-api.worldsedgelink.com` | Kills, losses, units, buildings, orders, upgrades and sacred sites per player, for every custom game | No key needed. Only everyone's last 10 custom games, so Scout reads it every hour. Not officially documented, so it can stop working |
+| AoE4 World's match summary of a ranked game | Everything: soldiers, age-ups, landmarks, villagers, relics, walls, resources | Public |
+| The same for a custom game | Everything | Needs the `sig` code in the game's address. Only people who were in the game get it, after signing in. Scout can't make one, so people paste links with `/details` |
+
+AoE4 World asks not to bulk read summaries, because each one is heavy work. It also answered "too many requests" after about 15 of them in a test. So Scout reads at most 5 an hour, 30 seconds apart, never the same one twice, and stops for the hour when the site gives an error.
+
+**Checked against real games.** Orders per minute equal AoE4 World's APM. One side's kills match the other side's losses (64,264 and 65,761 in 62 games). Buildings destroyed, buildings lost and villager kills did not match, so Scout doesn't use them.
+
+**The facts.** A number nobody has beaten yet ends with "Scout has never seen more".
+
+| Facts | From |
+|---|---|
+| One-person army, Main character, Body count, Bloodbath, Clean hands, Was there, Wars are not won by killing | Kills and losses |
+| Fast hands, Busy mouse, Work smarter | Orders |
+| City planner, War machine, Bookworm, Holy ground | Buildings, units, upgrades, sacred sites |
+| Fights harder together, Deadliest civ | Kills a minute with and without a teammate or civ, 5 games each |
+| Separated at birth, Never sits still, Born architect, Always recruiting, Straight-A student | How someone plays, compared with the group, from 5 games |
+| Favourite soldier, Horse person, Keeps a safe distance, Boots on the ground, Knocks with a ram | Soldiers in match summaries |
+| Ahead of their time (Castle Age within 12 minutes), Treasury, It takes a village, Relic hunter, Good fences | The rest of the match summaries |
+| Written in the stars, Joined at the hip, The big return, The long march | Old data: who never shared a team, games missed, hours |
+
+**Last resort.** Old friend, Favourite map, Game nights, Regular teammate and Familiar foe only fill a profile that would otherwise be too short.
+
+**Bad numbers go into confessions:** Free Experience, Emotional Support, Won the Fight, Lost the War, The Dragon on the Gold, Worst Boss of the Middle Ages, and False Advertising for a name that promises an APM nobody has seen yet.
+
+**How facts are ranked.** Changed on 2026-12-29, after you asked for the rare and surprising ones first. Every fact of everyone with a profile gets points, and the most points win:
+
+1. **What kind it is.** 1 for the ones nobody can know by heart, such as Work smarter, Clean hands or Joined at the hip. 0.6 for most. 0.2 for the expected ones, such as On a roll or Best duo. The lists are in `profiles.js`.
+2. **How rare it is.** Almost 1 more for the best one here, and less for everyone who matches it. For records it's how unlikely they are, up to 1 in 1,000. Facts from match summaries are only compared among people who have some.
+3. **Far ahead of everyone.** 0.8 more when the number is 1.5 times the next best, or a record is a 1 in 1,000 event. So 25 days in a row gets in, and 6 days doesn't. Things that only grow with playing a lot never get this. A number that Scout has never seen beaten gets 0.4.
+4. **Dull or lucky goes last.** Ordinary numbers, such as a fastest win of 29 minutes, and win records that are probably luck only fill a profile that would be too short.
+
+**Probably luck.** With 6 civs, 20 maps and 25 teammates, everyone has a "3 wins in 3 games" somewhere. So Scout works out how unlikely a record is for someone who wins as often as they do, and takes off for how many records there were to pick from. It has to be a 1 in 30 event. Tested by giving 240 real games coin-flip winners, 20 times: profiles had 1.25 win facts each before and 0.10 now, and 16% of titles were about winning before and none now.
+
+- Great minds has to happen more often than their taste explains. Two people who always play the English don't count.
+- Fights harder together and Deadliest civ compare kills with the other players in the same game, and need a difference of 3 standard errors.
+- Separated at birth needs two people who are closer to each other than to the average player.
+
+**Picking eight facts.** Titles go first. Then the facts are handed out, most points first, until each person has eight:
 
 - Only one of facts that say nearly the same, counting the one behind the title, such as Best duo, Dream team, Power couple and Regular teammate. The groups are in `ALIKE` in `profiles.js`.
-- One kind of fact goes to at most a third of the people. Whoever still has fewer than six then gets their best ones without that limit. Without this rule, "Neck and neck" ended up on 9 of 10 profiles in the reviewer's test.
+- One kind of fact goes to a fifth of the people, then to two fifths for whoever has fewer than eight, and only then to more, together with the dull ones. Two people at most get the very same sentence, unless nothing else is left.
+- The signature civ has to earn its place like any other fact. When it isn't one of the eight, the numbers say "15 civs, often French", so nobody wonders about the banner.
 
 **Handing out titles.** Everyone with a profile takes part, and the highest scores choose first. Each person gets one title and each title goes out once. Whoever is left takes the title of theirs with the lowest number so far (highest score if equal), and gets the next number. Titles are worked out fresh each time, so nothing is saved.
 
@@ -228,7 +275,8 @@ How they are made:
 | House of Lancaster | A red rose made of armour plates opens over a foggy field, with swords for thorns | Illuminated manuscript |
 | Holy Roman Empire | A mercenary with an absurdly large feathered hat, the feathers sweeping over the Rhine and its castles | Woodcut |
 | Order of the Dragon | A helmet that is a dragon's head, glowing inside, its tail wrapped around its own neck | Etched plate armour |
-| Japanese | A giant nine-tailed fox curls around a pagoda in the snow, with a ninja on the roof | Black lacquer with shell |
+| Japanese | Mount Fuji is the straw hat of a giant, who tips it and winks at travellers in the same hat | Black lacquer with shell |
+| Japanese, second banner | A swordswoman puts her sword away, and only now the whole picture slides apart along her cut | Cut paper |
 | Jeanne d'Arc | The same Jeanne again and again on the bridge at Orléans, from shepherd girl to knight, under a banner as wide as the sky | Woven tapestry |
 | Jin Dynasty | The Iron Pagoda taken literally: riders as tall as temples, with roofs for armour, in a snowstorm full of bombs | Black and white stoneware |
 | Knights Templar | Two knights on one horse, as on their real seal, in a world split into black and white like their banner | Crypt carving by torchlight |
@@ -239,7 +287,7 @@ How they are made:
 | Scots | A piper on hills of tartan blows the fog in, spears bristle like a thistle, and something looks up from the loch | Woven tartan |
 | Zhu Xi's Legacy | A calm scholar plays a board game against a mountain, and the mountain is losing. The stones are his army | Cracked-glaze porcelain |
 
-**Scout's avatar** becomes the steel helmet in moonlight ([picture](player-profiles/avatar.webp)), without blue and red. The seat pictures in the lobby use the old helmet shape, so they are redrawn with it. The bot uploads those by name, so the new ones need new names.
+**Scout's avatar** is the steel helmet in moonlight ([picture](avatar.png)), without blue and red. The seat pictures in the lobby have the same helmet shape. The bot uploads those by name, so they got new names: `taken_seat` and `free_seat`.
 
 ## Confessions
 
@@ -253,8 +301,8 @@ The samurai bowed first, which somehow made it worse.
 [ Confess to everyone ]
 ```
 
-- **What it looks for:** 25 kinds of bad records, in `confessions.js`. For example the civ that keeps winning against them, "just one more" games that end the night on a loss, or hours of losing counted in Lord of the Rings trilogies.
-- **Which one:** one of their three worst, scored by luck like the facts. It moves on after every game, so it doesn't get old.
+- **What it looks for:** 31 kinds of bad records, in `confessions.js`. For example the civ that keeps winning against them, "just one more" games that end the night on a loss, or hours of losing counted in Lord of the Rings trilogies.
+- **Which one:** one of their five worst, by how unlikely it is for someone who loses as often as they do. The ones everyone has sooner or later, such as hours of losing, only come up when there are fewer than three others. It moves on after every game, so it doesn't get old.
 - **Jokes** are about the game and the person's own record. Never about a teammate, a people or a country. That's why it says "Haunted by the Samurai" and not "by the Japanese".
 - **Every civ has two jokes:** one for losing with it and one for losing to it. A new civ gets a general one until it has its own.
 - **Never lost?** "Suspiciously Perfect".
@@ -307,13 +355,12 @@ Only the person who asked sees these.
 - In-game names can contain Discord formatting, so escape them.
 - Register `/profile` for everyone, unlike `/skill`.
 - Update `README.md`, `PRODUCT.md` and `DESIGN.md`. The rule that Scout never shows or hints at ratings stays.
-- Checks to add: each fact at and just below its limit; no profile shows a losing record, except a rival one game ahead; always six facts; no title twice, also with 100 players; old games without civ and length; the message limits in `messages.test.js`; every civ in `civs.json` has a title, and either its own banner or the plain one.
+- Checks to add: each fact at and just below its limit; no profile shows a losing record, except a rival one game ahead; always eight facts; no title twice, also with 100 players; old games without civ and length; the message limits in `messages.test.js`; every civ in `civs.json` has a title, and either its own banner or the plain one.
 - Left to you: function names, exact wording of facts within the examples above, and how each banner is composed.
 
 ## Not in this version
 
-- Ranked and Quick Match stats. They are public, so they can be added later.
-- Kills, resources or build orders. I found no way for Scout to read them.
+- Results of ranked and Quick Match games. Scout only looks at what happened inside them.
 - A private page with your own wins and losses.
 - Friends' games for balancing teams.
 - Facts that Scout posts by itself.

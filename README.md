@@ -17,7 +17,7 @@ Type `/aoe4` to open a lobby for up to 8 players. Players join and vote on 3 lan
 - Teams are random until the bot knows how strong people are (see below). After that they're close in strength, and people get new teammates each game.
 - Teams have equal numbers when they can. If one player is so strong that equal teams would leave a clear favourite, the bot can make 1v3, 2v4 or 3v5 instead.
 
-Type `/profile` to see someone's title, their numbers, six fun facts about their games and a banner for their signature civ. Without a name you get your own.
+Type `/profile` to see someone's title, their numbers, eight fun facts about their games and a banner for their signature civ. Without a name you get your own.
 
 - Everyone with 10 or more team games has one. No two people have the same title, and titles can change hands after a game.
 - **player** is for someone in your Discord server. This works once their AoE4 account is linked (see `/skill` below). **name** works for everyone else: start typing and pick their name in AoE4.
@@ -25,6 +25,14 @@ Type `/profile` to see someone's title, their numbers, six fun facts about their
 - Facts are the most surprising things about that person. A profile never shows losing records, win rates or ratings. The one exception is a rival who is a single game ahead.
 - Your own profile also gets you a **confession**: a bad stat with a joke, which only you see. **Confess to everyone** posts it in the channel. Nobody gets one by looking you up. It changes after every game.
 - It needs your AoE4 World link (see "Make the teams fair"). The first start reads all your old custom games, which takes a few seconds.
+
+Facts also come from inside the games: APM, kills, soldiers, landmarks, resources. Where Scout gets them:
+
+| Games | What it sees | How |
+|---|---|---|
+| Custom games | Kills, losses, units, buildings, APM, upgrades, sacred sites | By itself, every hour. The game's server only keeps everyone's last 10 custom games, so older ones are missing |
+| Ranked and Quick Match team games of the bot's owner with someone from the group | All of that, plus soldiers, landmarks, age-ups, villagers, relics, walls and resources | By itself, at most 5 games an hour. The first time it also reads up to 60 older ones |
+| Custom games you link | The same full details | Type `/details` and paste links from [aoe4world.com](https://aoe4world.com). Sign in there with Steam first, or the address misses the code that opens the game |
 
 Type `/share` to add the custom games you played with the group while the bot's owner wasn't there. A private box opens with the steps, and nobody else sees what you paste.
 
@@ -92,7 +100,7 @@ Then tell it who is who with `/skill`. Only the person who created the Discord b
 Good to know:
 
 - It only sees games you played in. Games under 5 minutes count as restarts and are ignored. 1v1s don't change anyone's rating.
-- It saves your custom games, with everyone's in-game names, next to the map history. For profiles it also keeps the civs and game lengths.
+- It saves your custom games, with everyone's in-game names, next to the map history. For profiles it also keeps the civs and game lengths, and what happened inside the games in `data/battles.json`.
 - If someone changes their Steam name, they keep their rating and past games. The new name shows up in `/skill` within about an hour of AoE4 World having it.
 - Without the link, teams are balanced using only the levels you set.
 
@@ -102,7 +110,9 @@ Edit `maps.json`, then restart the bot. Delete a line to remove a map. To add on
 
 To add a picture, save it in `maps/`, add its file name as `image`, and run `node art/bake.js`. That needs Chrome and [ffmpeg](https://ffmpeg.org) on your PC, takes about 10 seconds, and draws the pictures the bot posts into `art/`. The computer that runs the bot needs neither.
 
-The banners on profiles are drawn by `node art/banners.js`, from one file per civ in `art/drawings/`. Add the civ's name as well to draw just that one. Civ names, titles and banner descriptions are in `civs.json`. A civ without a drawing gets a plain banner.
+The banners on profiles are drawn by `node art/banners.js`, from one file per civ in `art/drawings/`. A second banner for a civ ends in `_2`, and each profile shows either one. Add the civ's name as well to draw just that one. Civ names, titles and banner descriptions are in `civs.json`. A civ without a drawing gets a plain banner.
+
+Soldier names are in `units.json`. When the game gets new units, run `node update-units.js`. Until then profiles don't count those.
 
 The small icons in the messages are in `art/icons/`. The bot uploads them to its own Discord app the first time it starts.
 
@@ -110,4 +120,4 @@ The small icons in the messages are in `art/icons/`. The bot uploads them to its
 
 `npm test`
 
-Map types and game lengths come from [AoE4 World](https://aoe4world.com). The map pictures are the ones from Age of Empires IV itself. The font in the pictures is Marcellus (`art/font/OFL.txt`). Not affiliated with Microsoft.
+Map types, game lengths, soldier names and match summaries come from [AoE4 World](https://aoe4world.com). The map pictures are the ones from Age of Empires IV itself. The font in the pictures is Marcellus (`art/font/OFL.txt`). Not affiliated with Microsoft.

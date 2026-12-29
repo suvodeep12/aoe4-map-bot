@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ComponentType, MessageFlags } from 'discord.js';
 import {
-  callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, hostControls, howPicked, icons, lobby, profileCard, ratingList, readConfession, readResult, result, shareForm, shareStatus,
+  callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, detailsForm, hostControls, howPicked, icons, lobby, profileCard, ratingList, readConfession, readResult, result, shareForm, shareStatus,
   swapDone, swapNote, swapRequest, whoGoes, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft,
 } from './messages.js';
 import { EXTRA } from './game.js';
@@ -41,20 +41,22 @@ function checkLimits(message) {
 
 test('every civ with a described banner has the picture, and other civs get the plain one', () => {
   const civs = JSON.parse(readFileSync(new URL('./civs.json', import.meta.url), 'utf8'));
-  for (const [id, { name, title, banner }] of Object.entries(civs)) {
+  for (const [id, { name, title, banner, banner_2 }] of Object.entries(civs)) {
     assert.ok(name && title, id);
     assert.ok(bannerPicture(id).endsWith(banner ? `${id}.webp` : 'blank.webp'), id);
+    assert.equal(bannerPicture(`${id}_2`).endsWith(`${id}_2.webp`), !!banner_2, id);
   }
   assert.ok(existsSync(bannerPicture('a_new_civ')) && existsSync(bannerPicture(undefined)));
 });
 
 test('a profile fits in a message, with and without a Discord picture', () => {
-  const shown = Array.from({ length: 6 }, () => ({ label: 'x'.repeat(30), say: 'x'.repeat(200) }));
-  const full = { name: `<@${id(0)}>`, avatar: 'https://example.com/a.png', banner: 'x'.repeat(200), title: 'x'.repeat(60), reason: 'x'.repeat(200), numbers: { games: 1, hours: 1234, civs: 25, maps: 99 }, shown, next: 'x'.repeat(200) };
+  const shown = Array.from({ length: 8 }, () => ({ label: 'x'.repeat(30), say: 'x'.repeat(200) }));
+  const full = { name: `<@${id(0)}>`, avatar: 'https://example.com/a.png', banner: 'x'.repeat(200), title: 'x'.repeat(60), reason: 'x'.repeat(200), numbers: { games: 1, hours: 1234, civs: 25, maps: 99, often: 'x'.repeat(24) }, battles: { games: 1, units: 1234567, buildings: 99999, orders: 9999999 }, shown, next: 'x'.repeat(200) };
   checkLimits(profileCard(full));
   checkLimits(profileCard({ ...full, avatar: undefined }));
   assert.deepEqual(profileCard(full).allowedMentions, { parse: [] });
-  assert.match(JSON.stringify(profileCard(full)), /\*\*1\*\* game · \*\*1234\*\* hours · \*\*25\*\* civs · \*\*99\*\* maps/);
+  assert.match(JSON.stringify(profileCard(full)), /\*\*1\*\* game · \*\*1,234\*\* hours · \*\*25\*\* civs, often x+ · \*\*99\*\* maps\\nIn 1 of them: \*\*1,234,567\*\* units · /);
+  assert.doesNotMatch(JSON.stringify(profileCard({ ...full, battles: undefined })), /of them|undefined/);
 });
 
 test('a confession is private until its owner shows it, and then says exactly the same', () => {
@@ -66,9 +68,10 @@ test('a confession is private until its owner shows it, and then says exactly th
   assert.ok(JSON.stringify(own).includes('"confess"') && !JSON.stringify([after, open]).includes('"confess"'));
 });
 
-test('the form of /share fits in Discord\'s private box, and its status never shows a link', () => {
-  const { title, components: [explanation, field] } = shareForm();
-  assert.ok(title.length <= 45 && explanation.content.length <= 4000 && field.label.length <= 45 && field.component.placeholder.length <= 100);
+test('the forms of /share and /details fit in Discord\'s private box, and the status of /share never shows a link', () => {
+  for (const { title, components: [explanation, field] } of [shareForm(), detailsForm()]) {
+    assert.ok(title.length <= 45 && explanation.content.length <= 4000 && field.label.length <= 45 && field.component.placeholder.length <= 100);
+  }
   for (const refused of [true, false]) assert.match(shareStatus('*Ana*', refused).content, /\\\*Ana\\\*/);
 });
 

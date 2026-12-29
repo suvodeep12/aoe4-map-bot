@@ -4,7 +4,7 @@ import { confirmsNeeded, countVotes, EXTRA, isFull, SEATS, sizeFor, votesNeeded,
 import { resultPicture, voteCards } from './pictures.js';
 
 // Discord's id for each icon in art/icons, filled in by bot.js. Until then every message works without icons.
-export const icons = { host: '', next_game: '', seat_open: '', seat_taken: '', team_1: '', team_2: '', vote: '' };
+export const icons = { host: '', next_game: '', free_seat: '', taken_seat: '', team_1: '', team_2: '', vote: '' };
 const icon = name => (icons[name] ? `<:${name}:${icons[name]}>` : '');
 
 const text = content => ({ type: ComponentType.TextDisplay, content });
@@ -43,7 +43,7 @@ export const lobbyFiles = post => [{ attachment: voteCards(post.maps), name: 'ma
 export function lobby(post, played) {
   const votes = countVotes(post);
   const taken = post.players.length, full = isFull(post);
-  const helmets = icon('seat_taken').repeat(taken) + icon('seat_open').repeat(SEATS - taken);
+  const helmets = icon('taken_seat').repeat(taken) + icon('free_seat').repeat(SEATS - taken);
   const waiting = post.players.filter(p => !(p in post.votes));
   const toVote = !waiting.length ? 'all votes are in' : waiting.length < taken ? `still to vote: ${mention(waiting)}` : 'nobody has voted yet';
   const won = !full && taken > 1 && wonMap(post);
@@ -64,7 +64,7 @@ export function lobby(post, played) {
     )),
     line,
     !full && small('Voting for a map also adds you to the game.'),
-    row([!full && button('join', 'Join', ButtonStyle.Success, 'seat_taken'), button('leave', 'Leave')]),
+    row([!full && button('join', 'Join', ButtonStyle.Success, 'taken_seat'), button('leave', 'Leave')]),
   ]);
 }
 
@@ -77,7 +77,7 @@ export function callMessage(id, post) {
   return card([
     text(`## Room for ${plural(SEATS - post.players.length, 'more player')}`),
     text(`<@&${post.call.role}>`),
-    row([button(`join:${id}`, 'Join', ButtonStyle.Success, 'seat_taken')]),
+    row([button(`join:${id}`, 'Join', ButtonStyle.Success, 'taken_seat')]),
   ]);
 }
 export const callDone = () => done("This game doesn't need more players.");
@@ -233,13 +233,18 @@ export function readResult({ customId, message }, maps) {
 }
 
 // Someone's profile. name is a mention or an in-game name, avatar is missing when Scout doesn't know who it is in Discord.
-export function profileCard({ name, avatar, banner, title, reason, numbers, shown, next }) {
+// battles is missing for someone whose games Scout has never looked into.
+export function profileCard({ name, avatar, banner, title, reason, numbers, battles, shown, next }) {
   const head = `${name}\n## ${title}\n${reason}`;
+  const bold = (n, word) => `**${n.toLocaleString('en-US')}** ${word}${n === 1 ? '' : 's'}`;
   return card([
     picture('banner.webp', banner),
     avatar ? beside(head, { type: ComponentType.Thumbnail, media: { url: avatar } }) : text(head),
     line,
-    text([['games', 'game'], ['hours', 'hour'], ['civs', 'civ'], ['maps', 'map']].map(([key, word]) => plural(numbers[key], word).replace(/^\d+/, '**$&**')).join(' · ')),
+    text([
+      [['games', 'game'], ['hours', 'hour'], ['civs', 'civ'], ['maps', 'map']].map(([key, word]) => bold(numbers[key], word) + (key === 'civs' && numbers.often ? `, often ${numbers.often}` : '')).join(' · '),
+      battles && `In ${battles.games} of them: ${[['units', 'unit'], ['buildings', 'building'], ['orders', 'order']].map(([key, word]) => bold(battles[key], word)).join(' · ')}`,
+    ].filter(Boolean).join('\n')),
     ...shown.map(({ label, say }) => text(`**${label}**\n${say}`)),
     small(`Next up: ${next}`),
   ]);
@@ -269,6 +274,20 @@ export const shareForm = () => ({
 3. Leave **Include custom games** on and copy the link
 -# The link holds a private key. Only Scout sees it, and only uses it to read your games. You can stop at any time.`),
     { type: ComponentType.Label, label: 'Your link', component: { type: ComponentType.TextInput, customId: 'link', style: TextInputStyle.Short, placeholder: 'https://overlay.aoe4world.com/profile/…', maxLength: 500, required: true } },
+  ],
+});
+
+// The private box that /details opens.
+export const detailsForm = () => ({
+  customId: 'details',
+  title: 'Show Scout your custom games',
+  components: [
+    text(`Scout already counts kills, units and orders in every game. With a game's link it also sees everyone's soldiers, landmarks, villagers and resources.
+1. Sign in with Steam on [aoe4world.com](https://aoe4world.com)
+2. Open one of your custom games there and copy the address of the page
+3. Paste it here. You can paste many at once
+-# The code after "sig=" only opens that one game.`),
+    { type: ComponentType.Label, label: 'Links to your games', component: { type: ComponentType.TextInput, customId: 'links', style: TextInputStyle.Paragraph, placeholder: 'https://aoe4world.com/players/…/games/…?sig=…', maxLength: 4000, required: true } },
   ],
 });
 

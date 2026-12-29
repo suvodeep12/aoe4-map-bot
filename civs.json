@@ -9,7 +9,7 @@
   "golden_horde": { "name": "Golden Horde", "title": "The Khan", "banner": "A warrior's face stares out of a wall of red and white tiles" },
   "holy_roman_empire": { "name": "Holy Roman Empire", "title": "The Prelate", "banner": "A proud mercenary in a huge feathered hat, whose feathers sweep across the sky and turn into the Rhine" },
   "house_of_lancaster": { "name": "House of Lancaster", "title": "The Earl", "banner": "A red rose made of armour plates, with a knight looking out of its heart and swords for thorns" },
-  "japanese": { "name": "Japanese", "title": "The Samurai", "banner": "A white fox with nine tails curls around a snowy pagoda as a ninja runs along the roof" },
+  "japanese": { "name": "Japanese", "title": "The Samurai", "banner": "Mount Fuji is the straw hat of a giant, who tips it and winks at travellers on a bridge", "banner_2": "A swordswoman puts her sword away as the whole picture slides apart along her cut, in front of two startled ninjas" },
   "jeanne_darc": { "name": "Jeanne d'Arc", "title": "The Champion", "banner": "Jeanne walks a bridge from shepherd girl to knight, under a white banner as wide as the sky" },
   "jin_dynasty": { "name": "Jin Dynasty", "title": "The Iron Pagoda", "banner": "Iron riders as tall as pagodas, with roofs for armour, march out of a snowstorm full of bombs" },
   "knights_templar": { "name": "Knights Templar", "title": "The Grand Master", "banner": "Two knights share one horse in a world split into black and white, as pilgrims walk by with torches" },
