@@ -33,6 +33,8 @@ Scout learns how strong everyone is from the group's own past custom games, so t
 
 `/guess` posts who Scout thinks someone is in real life: age, one bold claim about their life, looks and job. It really tries to be right, and every guess rests on numbers from that person's games. There is no AI in the bot: the guesses are written in rounds, and the owner reads them before they go online (owner, 2026-12-30). They never mention losing, ratings, money, health, faith, love life, being out of work, weight or attractiveness.
 
+`/lobbystats` posts the whole group in numbers, with buttons for five chapters: civs, treasury, battles, habits, and maps and nights. The owner asked for "every interesting stat possible" and for lists of who does something most, but not for players' wins, losses or win rates (owner, 2026-12-30). So it names people only for what they do most, never for coming last. Resources and soldiers come from match files on the owner's PC, which the owner uploads by hand.
+
 `/share` adds the custom games someone played with the group while the owner wasn't there. They paste their AoE4 World link in a private box, which also links their account. Only profiles use those games, never team balancing.
 
 Scout gets kills, units and APM of every custom game by itself. `/details` is hidden for now: it takes links to custom games on AoE4 World, so Scout can see the soldiers, villagers and resources in them, but the site doesn't let bots read those pages until its developers allow it.
@@ -66,7 +68,7 @@ Scout gets kills, units and APM of every custom game by itself. `/details` is hi
 3. The three maps get equal space, so the picture doesn't decide the vote.
 4. Never show or hint at ratings in the channel. Say "balanced teams", nothing more.
 5. If a picture or icon can't load, the words still say everything.
-6. A profile must never give anyone an excuse to be rude. No losing records (except a rival one game ahead), win rates or rankings. A bad stat is only ever shown to the person it is about, and only they can make it public (owner, 2026-12-29).
+6. A profile must never give anyone an excuse to be rude. No losing records (except a rival one game ahead), win rates or rankings. A bad stat is only ever shown to the person it is about, and only they can make it public (owner, 2026-12-29). Lobby stats may list the three people who do something most, because the owner asked for that. They never show anyone's win rate or who does something least (owner, 2026-12-30).
 7. Stats and jokes are as creative as possible. A line that would fit any player or any game is not good enough (owner, 2026-12-29).
 
 ## Accessibility & Inclusion

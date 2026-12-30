@@ -160,6 +160,9 @@ A banner on top, then the player's name, their title as the heading and the reas
 ### Guess
 One card in the channel: the player's name, the guess itself as the heading and their Discord picture beside it. Below a line come two short paragraphs with the proof, then **Looks** and **Job** or **Studies**, each on its own line with a bold label. A small last line says what Scout is surest and least sure about, and up to which day the games were counted. No banner, no buttons and no ping.
 
+### Lobby stats
+One card in the channel for the whole group. On top is the banner of the civ with the highest win rate, then "Lobby stats" and the chapter's name as the heading, and a line. Each stat has a bold, playful name, in plain words what is counted, and the answer on the line below. In a top three only the first number is bold. A small last line says how many games the numbers come from. The buttons open the other chapters in the same message, for everyone, and the banner stays. The chapter you're reading has no button. No ping.
+
 ### Confession
 A private card below your own profile: a small line that it's just between you and Scout, a nickname as the heading, the bad stat, a joke, and one button, Confess to everyone. The public card says who confessed and repeats the same words. Afterwards the private card says that everyone can see it, and loses its button.
 

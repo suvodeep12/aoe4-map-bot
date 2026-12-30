@@ -1,12 +1,12 @@
 // Who someone could be in real life. The guesses are written and checked outside the bot, see README.md, and the bot only reads them.
 import { readFileSync } from 'node:fs';
 
-// { title, body, sure } by AoE4 account. Nobody has a guess while the file is missing or broken.
-export function readGuesses(path, log = console.error) {
+// A file that someone uploads by hand: guesses, as { title, body, sure } by AoE4 account, or match summaries. Missing or broken means there are none.
+export function readUpload(path, log = console.error) {
   try {
     return JSON.parse(readFileSync(path, 'utf8')) ?? {};
   } catch (error) {
-    if (error.code !== 'ENOENT') log(`Couldn't read the guesses: ${error.message}`);
+    if (error.code !== 'ENOENT') log(`Couldn't read ${path}: ${error.message}`);
     return {};
   }
 }

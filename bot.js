@@ -10,10 +10,11 @@ import {
 } from './game.js';
 import { readCounts, readGameLinks, readSummary } from './battles.js';
 import { confessionOf } from './confessions.js';
-import { guessOf, readGuesses } from './guesses.js';
+import { guessOf, readUpload } from './guesses.js';
+import { lobbyStats } from './lobbystats.js';
 import {
   callDone, callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, detailsForm, facts, guessCard, hostControls, icons, listReply, lobby,
-  lobbyCancelled, lobbyClosed, lobbyFiles, MOD_HELP, plural, profileCard, quiet, ratingList, readConfession, readResult, result, resultFiles, shareForm, shareStatus, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone,
+  lobbyCancelled, lobbyClosed, lobbyFiles, lobbyStatsCard, MOD_HELP, plural, profileCard, quiet, ratingList, readConfession, readResult, result, resultFiles, shareForm, shareStatus, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone,
   swapNote, swapRequest, whoGoes, whoGoesOut, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft, why,
 } from './messages.js';
 import { bannerPicture, iconFile } from './pictures.js';
@@ -81,6 +82,10 @@ const guessCommand = new SlashCommandBuilder()
   .setDescription('Scout guesses who someone is in real life, from how they play')
   .addUserOption(o => o.setName('player').setDescription('Who to guess. Leave it out for yourself'))
   .addStringOption(o => o.setName('name').setDescription('Or pick their name in AoE4').setAutocomplete(true));
+
+const statsCommand = new SlashCommandBuilder()
+  .setName('lobbystats')
+  .setDescription('Your whole group in numbers: best civs, who digs the most stone, deadliest soldiers and more');
 
 const shareCommand = new SlashCommandBuilder()
   .setName('share')
@@ -584,7 +589,7 @@ async function avatarOf(person) {
 async function showGuess(interaction) {
   const { accounts, person, who, problem } = whoIsMeant(interaction);
   if (problem) return interaction.reply(quiet(problem));
-  const guess = guessOf(person, accounts, readGuesses(file('data/guesses.json')), profileNames.who);
+  const guess = guessOf(person, accounts, readUpload(file('data/guesses.json')), profileNames.who);
   if (!guess) return interaction.reply(quiet(`Scout is still watching ${who}. A guess comes with the next round.`));
   await interaction.deferReply();
   return interaction.editReply(guessCard({ name: who, avatar: await avatarOf(person), ...guess }));
@@ -613,6 +618,20 @@ async function showProfile(interaction) {
     const alias = me => Object.keys(accounts).filter(a => accounts[a] === me && state.names[a]).map(a => escapeMarkdown(state.names[a]));
     await interaction.followUp(confessionCard(confessionWords(confessionOf(person, historyNow(), accounts, { ...profileNames, alias }, battles.inside)))).catch(console.error);
   }
+}
+
+// id is the chapter to show. Without one, or if it has nothing to tell anymore, it's the first.
+function lobbyStatsNow(id) {
+  const { star, chapters } = lobbyStats(historyNow(), accountsForProfiles(), readUpload(file('data/summaries.json')), { ...profileNames, maps: maps.map(m => m.name) });
+  const chapter = chapters.find(c => c.id === id) ?? chapters[0];
+  return { star, card: lobbyStatsCard(chapter, chapters.filter(c => c !== chapter), civs[star]?.banner ?? "Scout's helmet") };
+}
+
+async function showLobbyStats(interaction) {
+  if (!state.history?.some(g => g.teams.flat().length > 2)) return interaction.reply(quiet("I haven't read any team games yet, so there are no stats. If Scout just started, try again in a minute."));
+  await interaction.deferReply();
+  const { star, card } = lobbyStatsNow();
+  return interaction.editReply({ ...card, files: [{ attachment: bannerPicture(star), name: 'banner.webp' }] });
 }
 
 async function confess(interaction) {
@@ -802,6 +821,7 @@ async function press(interaction) {
   if (customId.startsWith('ask:')) return askForChange(interaction);
   if (customId === 'share:stop') return stopSharing(interaction);
   if (customId === 'confess') return confess(interaction);
+  if (customId.startsWith('stats:')) return interaction.update(lobbyStatsNow(customId.slice('stats:'.length)).card);
   // Messages from before this layout can't be updated anymore.
   if (!message.flags.has(MessageFlags.IsComponentsV2)) return interaction.reply(quiet(GONE));
   if (customId.startsWith('again:')) return playAgain(interaction);
@@ -967,12 +987,12 @@ async function sayItFailed(interaction) {
 
 const sayBlocked = interaction => interaction.reply(quiet("A Scout mod blocked you from using Scout. Ask them if you think that's a mistake."));
 
-const register = guild => guild.commands.set([command, profileCommand, guessCommand, shareCommand, ...(SUMMARIES ? [detailsCommand] : []), skillCommand, modsCommand, blockCommand]).catch(console.error);
+const register = guild => guild.commands.set([command, profileCommand, guessCommand, statsCommand, shareCommand, ...(SUMMARIES ? [detailsCommand] : []), skillCommand, modsCommand, blockCommand]).catch(console.error);
 
 client.on(Events.GuildCreate, register);
 client.on(Events.Error, console.error);
 client.on(Events.InteractionCreate, interaction => {
-  const commands = { aoe4: startPost, profile: showProfile, guess: showGuess, share: shareGames, details: showDetails, skill: setSkill, mods: setMods, block: setBlocked };
+  const commands = { aoe4: startPost, profile: showProfile, guess: showGuess, lobbystats: showLobbyStats, share: shareGames, details: showDetails, skill: setSkill, mods: setMods, block: setBlocked };
   const handler = interaction.isAutocomplete() ? (interaction.commandName === 'skill' ? suggestAccounts : suggestPlayers)
     : state.blocked.includes(interaction.user.id) ? sayBlocked
     : interaction.isChatInputCommand() ? commands[interaction.commandName]

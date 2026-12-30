@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { guessOf, readGuesses } from './guesses.js';
+import { guessOf, readUpload } from './guesses.js';
 
 const who = person => (person.startsWith('account ') ? `name of ${person.slice(8)}` : `<@${person}>`);
 const guess = body => ({ title: 'About 24', body, sure: 'Surest about the age' });
@@ -29,13 +29,13 @@ test('a missing, broken or empty file means nobody has a guess', () => {
   const path = join(folder, 'guesses.json');
   const said = [];
   const log = message => said.push(message);
-  assert.deepEqual(readGuesses(path, log), {});
+  assert.deepEqual(readUpload(path, log), {});
   assert.equal(said.length, 0); // normal until the first round is uploaded
   for (const broken of ['', '{"1": {"title"', 'null']) {
     writeFileSync(path, broken);
-    assert.deepEqual(readGuesses(path, log), {});
+    assert.deepEqual(readUpload(path, log), {});
   }
   assert.equal(said.length, 2);
   writeFileSync(path, JSON.stringify({ 1: guess('one') }));
-  assert.equal(readGuesses(path, log)[1].body, 'one'); // a new round works without a restart
+  assert.equal(readUpload(path, log)[1].body, 'one'); // a new round works without a restart
 });

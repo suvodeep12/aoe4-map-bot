@@ -5,7 +5,7 @@ import { readGames, whoPlayed } from './ratings.js';
 
 export const PROFILE_GAMES = 10;
 const HOUR = 3_600_000;
-const NIGHT = 4 * HOUR; // a longer break than this ends the night
+export const NIGHT = 4 * HOUR; // a longer break than this ends the night
 const FACTS = 8;
 const RECENT = 50; // the signature civ comes from someone's last 50 games, so it follows what they play now
 

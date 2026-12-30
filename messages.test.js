@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ComponentType, MessageFlags } from 'discord.js';
 import {
-  callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, detailsForm, guessCard, hostControls, howPicked, icons, lobby, profileCard, ratingList, readConfession, readResult, result, shareForm, shareStatus,
+  callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, detailsForm, guessCard, hostControls, howPicked, icons, lobby, lobbyStatsCard, profileCard, ratingList, readConfession, readResult, result, shareForm, shareStatus,
   swapDone, swapNote, swapRequest, whoGoes, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft,
 } from './messages.js';
 import { EXTRA } from './game.js';
@@ -54,6 +54,12 @@ test('a profile fits in a message, with and without a Discord picture', () => {
   const full = { name: `<@${id(0)}>`, avatar: 'https://example.com/a.png', banner: 'x'.repeat(200), title: 'x'.repeat(60), reason: 'x'.repeat(200), numbers: { games: 1, hours: 1234, civs: 25, maps: 99, often: 'x'.repeat(24) }, battles: { games: 1, units: 1234567, buildings: 99999, orders: 9999999 }, shown, next: 'x'.repeat(200) };
   checkLimits(profileCard(full));
   checkLimits(profileCard({ ...full, avatar: undefined }));
+
+  const stat = { label: 'l'.repeat(28), what: 'w'.repeat(50), say: 's'.repeat(140) }; // the longest chapter has 14 of these
+  const stats = lobbyStatsCard({ title: 'Maps and nights', from: 'f'.repeat(130), stats: Array(14).fill(stat) }, ['civs', 'treasury', 'battles', 'habits'].map(c => ({ id: c, title: c })), 'Banner');
+  checkLimits(stats);
+  assert.deepEqual(stats.allowedMentions, { parse: [] });
+  checkLimits(lobbyStatsCard({ title: 'Civs', from: 'f', stats: [{ label: 'l', say: 's' }] }, [], 'Banner')); // the only chapter: no buttons
   assert.deepEqual(profileCard(full).allowedMentions, { parse: [] });
   assert.match(JSON.stringify(profileCard(full)), /\*\*1\*\* game · \*\*1,234\*\* hours · \*\*25\*\* civs, often x+ · \*\*99\*\* maps\\nIn 1 of them: \*\*1,234,567\*\* units · /);
   assert.doesNotMatch(JSON.stringify(profileCard({ ...full, battles: undefined })), /of them|undefined/);

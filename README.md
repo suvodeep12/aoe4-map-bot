@@ -33,6 +33,16 @@ Type `/guess` to see who Scout thinks someone is in real life: age, looks and jo
 - To put a round online, run `railway volume files upload data/guesses.json /guesses.json --overwrite`. It works right away, without a restart.
 - To take someone's guess out, delete all of their accounts from the file and upload it again. Scout then says it's still watching them.
 
+Type `/lobbystats` to see the whole group in numbers. The card has up to five chapters, and the buttons switch between them: **Civs** (highest win rate, best pairs, civs that beat others), **Treasury** (stone, gold, wood, food, relics, age-ups), **Battles**, **Habits**, and **Maps and nights**.
+
+- It names people only for what they do most. It never says who wins or who comes last.
+- Civ win rates also depend on who plays the civ, so they don't prove that a civ is strong.
+- Treasury, and anything about soldiers and villagers, needs match files from your PC. Without them those stats are left out:
+  1. In Age of Empires IV, open your match history and open each custom game you want to add. The game then saves a file about it.
+  2. In this folder, run `node read-summaries.js`. It reads those files into `data/summaries.json` and keeps the games it already had. For a friend's files, add the folder: `node read-summaries.js "C:\path\to\files"`.
+  3. To put them online, run `railway volume files upload data/summaries.json /summaries.json --overwrite`. It works right away, without a restart.
+- A game patch can change these files. The script then says which ones it couldn't read, and the stats keep the older games.
+
 Facts on profiles also come from inside the games. Where Scout gets them:
 
 | Games | What it sees | How |
@@ -90,7 +100,14 @@ These steps use [Railway](https://railway.com). Its Free plan needs no card.
 4. Right-click the project canvas, create a volume for the service and set its mount path to `/app/data`. This keeps the map history when the bot is redeployed.
 5. Press **Deploy** at the top of the canvas. The log should say the bot is online.
 
-New accounts start on a 30-day trial. When it ends, choose the Free plan and redeploy, or the bot stays off.
+New accounts start on a 30-day trial. When it ends, choose the Free plan and redeploy, or the bot stays off. Railway deletes a trial account's volume 30 days after the trial ends, so don't wait.
+
+### Back up what the bot knows
+
+Levels, linked accounts and most kill counts are only on the volume, and nothing can bring them back. You need [Railway's command-line tool](https://docs.railway.com/cli), signed in and linked to the project (`railway link`).
+
+- **Copy:** make a new folder for each copy, such as `data/backup-2027-01-25`, so a bad copy never replaces a good one. Git ignores everything in `data`. Run `railway volume files download /state.json data/backup-2027-01-25/state.json`, and the same for `battles.json`. Leave out `shares.json`, because it holds your friends' private keys. If it's lost, they use `/share` again.
+- **Put back:** run `railway volume files upload data/backup-2027-01-25/state.json /state.json --overwrite`, and the same for `battles.json`. Then restart the bot right away, because it only reads these files when it starts and saves over them while it runs.
 
 ## Make the teams fair
 

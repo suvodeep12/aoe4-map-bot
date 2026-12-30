@@ -252,6 +252,16 @@ export function profileCard({ name, avatar, banner, title, reason, numbers, batt
   ]);
 }
 
+// One chapter about the whole group. others are the chapters the buttons open. Pressing one keeps the picture that is already there.
+export const lobbyStatsCard = ({ title, from, stats }, others, banner) => card([
+  picture('banner.webp', banner),
+  text(`## Lobby stats · ${title}`),
+  line,
+  ...stats.map(({ label, what, say }) => text(`**${label}**${what ? ` · ${what}` : ''}\n${say}`)),
+  small(from),
+  others.length > 0 && row(others.map(c => button(`stats:${c.id}`, c.title))),
+]);
+
 // A guess at who someone is in real life. sure says which part comes from their games and which part is a joke.
 export const guessCard = ({ name, avatar, title, body, sure }) => card([about(`${name}\n## ${title}`, avatar), line, text(body), small(sure)]);
 
