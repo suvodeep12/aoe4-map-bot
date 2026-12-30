@@ -232,14 +232,16 @@ export function readResult({ customId, message }, maps) {
   };
 }
 
-// Someone's profile. name is a mention or an in-game name, avatar is missing when Scout doesn't know who it is in Discord.
+// The top of a card about one person. avatar is missing when Scout doesn't know who it is in Discord.
+const about = (words, avatar) => (avatar ? beside(words, { type: ComponentType.Thumbnail, media: { url: avatar }, description: 'Their Discord picture' }) : text(words));
+
+// Someone's profile. name is a mention or an in-game name.
 // battles is missing for someone whose games Scout has never looked into.
 export function profileCard({ name, avatar, banner, title, reason, numbers, battles, shown, next }) {
-  const head = `${name}\n## ${title}\n${reason}`;
   const bold = (n, word) => `**${n.toLocaleString('en-US')}** ${word}${n === 1 ? '' : 's'}`;
   return card([
     picture('banner.webp', banner),
-    avatar ? beside(head, { type: ComponentType.Thumbnail, media: { url: avatar } }) : text(head),
+    about(`${name}\n## ${title}\n${reason}`, avatar),
     line,
     text([
       [['games', 'game'], ['hours', 'hour'], ['civs', 'civ'], ['maps', 'map']].map(([key, word]) => bold(numbers[key], word) + (key === 'civs' && numbers.often ? `, often ${numbers.often}` : '')).join(' · '),
@@ -249,6 +251,9 @@ export function profileCard({ name, avatar, banner, title, reason, numbers, batt
     small(`Next up: ${next}`),
   ]);
 }
+
+// A guess at who someone is in real life. sure says which part comes from their games and which part is a joke.
+export const guessCard = ({ name, avatar, title, body, sure }) => card([about(`${name}\n## ${title}`, avatar), line, text(body), small(sure)]);
 
 // A confession starts out private. The public one copies its words, so everyone sees exactly what that person agreed to.
 export const confessionWords = ({ title, fact, joke }) => `## ${title}\n${fact}\n${joke}`;

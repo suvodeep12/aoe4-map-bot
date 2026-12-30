@@ -157,6 +157,9 @@ The picture shows white crossed swords and no name. The message still says the n
 ### Profile
 A banner on top, then the player's name, their title as the heading and the reason for it, with their Discord picture beside it. Below a line come their games, hours, civs and maps in one row, and under it the units, buildings and orders from the games Scout has seen up close. That second row is missing for someone without such games. Then come eight facts with bold labels and a small gap between them, and "Next up" in small text. The most surprising fact comes first. When none of them is about the civ on the banner, the row with numbers names it: "15 civs, often French". No buttons and no ratings.
 
+### Guess
+One card in the channel: the player's name, the guess itself as the heading and their Discord picture beside it. Below a line come two short paragraphs with the proof, then **Looks** and **Job** or **Studies**, each on its own line with a bold label. A small last line says what Scout is surest and least sure about, and up to which day the games were counted. No banner, no buttons and no ping.
+
 ### Confession
 A private card below your own profile: a small line that it's just between you and Scout, a nickname as the heading, the bad stat, a joke, and one button, Confess to everyone. The public card says who confessed and repeats the same words. Afterwards the private card says that everyone can see it, and loses its button.
 

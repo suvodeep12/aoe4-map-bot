@@ -10,8 +10,9 @@ import {
 } from './game.js';
 import { readCounts, readGameLinks, readSummary } from './battles.js';
 import { confessionOf } from './confessions.js';
+import { guessOf, readGuesses } from './guesses.js';
 import {
-  callDone, callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, detailsForm, facts, hostControls, icons, listReply, lobby,
+  callDone, callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, detailsForm, facts, guessCard, hostControls, icons, listReply, lobby,
   lobbyCancelled, lobbyClosed, lobbyFiles, MOD_HELP, plural, profileCard, quiet, ratingList, readConfession, readResult, result, resultFiles, shareForm, shareStatus, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone,
   swapNote, swapRequest, whoGoes, whoGoesOut, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft, why,
 } from './messages.js';
@@ -73,6 +74,12 @@ const profileCommand = new SlashCommandBuilder()
   .setName('profile')
   .setDescription('The title, stats and civ banner of someone in your group')
   .addUserOption(o => o.setName('player').setDescription('Whose profile. Leave it out for your own'))
+  .addStringOption(o => o.setName('name').setDescription('Or pick their name in AoE4').setAutocomplete(true));
+
+const guessCommand = new SlashCommandBuilder()
+  .setName('guess')
+  .setDescription('Scout guesses who someone is in real life, from how they play')
+  .addUserOption(o => o.setName('player').setDescription('Who to guess. Leave it out for yourself'))
   .addStringOption(o => o.setName('name').setDescription('Or pick their name in AoE4').setAutocomplete(true));
 
 const shareCommand = new SlashCommandBuilder()
@@ -556,28 +563,47 @@ const profileNames = {
 const historyNow = () => state.history.map(g => ({ ...g, counts: battles.counts?.[g.id] }));
 const profilesNow = accounts => makeProfiles(historyNow(), accounts, profileNames, battles.inside);
 
-async function showProfile(interaction) {
-  const { options } = interaction;
-  if (!state.history?.length) return interaction.reply(quiet("I haven't read any custom games yet, so there are no profiles. If Scout just started, try again in a minute."));
+// Who /profile and /guess are about, or the problem to tell the user.
+function whoIsMeant({ options, user, commandName }) {
   const accounts = accountsForProfiles();
   const account = options.getString('name');
-  if (account && !Object.hasOwn(state.names, account)) return interaction.reply(quiet('Pick the in-game name from the list that appears while you type.'));
-  const person = account ? accounts[account] ?? `account ${account}` : (options.getUser('player') ?? interaction.user).id;
-  const found = profilesNow(accounts)[person];
+  if (account && !Object.hasOwn(state.names, account)) return { problem: 'Pick the in-game name from the list that appears while you type.' };
+  const person = account ? accounts[account] ?? `account ${account}` : (options.getUser('player') ?? user).id;
   const who = profileNames.who(person);
+  if (!account && !Object.values(accounts).includes(person)) {
+    return { problem: `I don't know which AoE4 account is ${who}'s yet. ${who} can link it with /share, or a Scout mod can do it with /skill. Until then, use /${commandName} with the name option and pick their name in AoE4.` };
+  }
+  return { accounts, person, who };
+}
+
+async function avatarOf(person) {
+  const user = person.startsWith('account ') ? null : await client.users.fetch(person).catch(() => null);
+  return user?.displayAvatarURL({ size: 256 });
+}
+
+async function showGuess(interaction) {
+  const { accounts, person, who, problem } = whoIsMeant(interaction);
+  if (problem) return interaction.reply(quiet(problem));
+  const guess = guessOf(person, accounts, readGuesses(file('data/guesses.json')), profileNames.who);
+  if (!guess) return interaction.reply(quiet(`Scout is still watching ${who}. A guess comes with the next round.`));
+  await interaction.deferReply();
+  return interaction.editReply(guessCard({ name: who, avatar: await avatarOf(person), ...guess }));
+}
+
+async function showProfile(interaction) {
+  if (!state.history?.length) return interaction.reply(quiet("I haven't read any custom games yet, so there are no profiles. If Scout just started, try again in a minute."));
+  const { accounts, person, who, problem } = whoIsMeant(interaction);
+  if (problem) return interaction.reply(quiet(problem));
+  const found = profilesNow(accounts)[person];
   if (!found) {
-    if (!account && !Object.values(accounts).includes(person)) {
-      return interaction.reply(quiet(`I don't know which AoE4 account is ${who}'s yet. ${who} can link it with /share, or a Scout mod can do it with /skill. Until then, use /profile with the name option and pick their name in AoE4.`));
-    }
     const games = countGames(state.history, accounts)[person] ?? 0;
     return interaction.reply(quiet(`Profiles start at ${PROFILE_GAMES} team games. ${who} has ${games}, so ${PROFILE_GAMES - games} more to go.`));
   }
   await interaction.deferReply();
   const second = civs[found.civ]?.banner_2 && Math.random() < 0.5 ? '_2' : ''; // a civ with two banners shows either one
-  const user = person.startsWith('account ') ? null : await client.users.fetch(person).catch(() => null);
   await interaction.editReply({
     ...profileCard({
-      name: who, avatar: user?.displayAvatarURL({ size: 256 }), banner: civs[found.civ]?.[`banner${second}`] ?? "Scout's helmet",
+      name: who, avatar: await avatarOf(person), banner: civs[found.civ]?.[`banner${second}`] ?? "Scout's helmet",
       title: found.title, reason: found.reason, numbers: found.numbers, battles: found.battles, shown: found.facts, next: found.next,
     }),
     files: [{ attachment: bannerPicture(found.civ + second), name: 'banner.webp' }],
@@ -941,13 +967,13 @@ async function sayItFailed(interaction) {
 
 const sayBlocked = interaction => interaction.reply(quiet("A Scout mod blocked you from using Scout. Ask them if you think that's a mistake."));
 
-const register = guild => guild.commands.set([command, profileCommand, shareCommand, ...(SUMMARIES ? [detailsCommand] : []), skillCommand, modsCommand, blockCommand]).catch(console.error);
+const register = guild => guild.commands.set([command, profileCommand, guessCommand, shareCommand, ...(SUMMARIES ? [detailsCommand] : []), skillCommand, modsCommand, blockCommand]).catch(console.error);
 
 client.on(Events.GuildCreate, register);
 client.on(Events.Error, console.error);
 client.on(Events.InteractionCreate, interaction => {
-  const commands = { aoe4: startPost, profile: showProfile, share: shareGames, details: showDetails, skill: setSkill, mods: setMods, block: setBlocked };
-  const handler = interaction.isAutocomplete() ? (interaction.commandName === 'profile' ? suggestPlayers : suggestAccounts)
+  const commands = { aoe4: startPost, profile: showProfile, guess: showGuess, share: shareGames, details: showDetails, skill: setSkill, mods: setMods, block: setBlocked };
+  const handler = interaction.isAutocomplete() ? (interaction.commandName === 'skill' ? suggestAccounts : suggestPlayers)
     : state.blocked.includes(interaction.user.id) ? sayBlocked
     : interaction.isChatInputCommand() ? commands[interaction.commandName]
     : interaction.isModalSubmit() ? (interaction.customId === 'details' ? saveDetails : saveShare)

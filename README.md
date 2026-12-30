@@ -26,7 +26,14 @@ Type `/profile` to see someone's title, their numbers, eight fun facts about the
 - Your own profile also gets you a **confession**: a bad stat with a joke, which only you see. **Confess to everyone** posts it in the channel. Nobody gets one by looking you up. It changes after every game.
 - It needs your AoE4 World link (see "Make the teams fair"). The first start reads all your old custom games, which takes a few seconds.
 
-Facts also come from inside the games. Where Scout gets them:
+Type `/guess` to see who Scout thinks someone is in real life: age, looks and job, worked out from when and how they play. It takes the same **player** and **name** as `/profile`, and everyone can see the answer.
+
+- Scout doesn't make guesses up by itself. Someone writes them in rounds and checks them, and they live in `data/guesses.json`: `{ "their AoE4 account": { "title", "body", "sure" } }`. In `body`, `{123}` becomes the name of the player with account 123. Someone with two accounts is in there twice.
+- Never commit that file, because this repository is public.
+- To put a round online, run `railway volume files upload data/guesses.json /guesses.json --overwrite`. It works right away, without a restart.
+- To take someone's guess out, delete all of their accounts from the file and upload it again. Scout then says it's still watching them.
+
+Facts on profiles also come from inside the games. Where Scout gets them:
 
 | Games | What it sees | How |
 |---|---|---|

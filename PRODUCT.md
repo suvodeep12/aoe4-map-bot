@@ -31,6 +31,8 @@ Scout learns how strong everyone is from the group's own past custom games, so t
 
 `/profile` posts someone's profile in the channel: a title nobody else has, the reason for it, how much they have played, eight surprising facts, something to play for next, and a banner of their signature civ. Everyone always gets exactly eight facts, so a profile never gives away who loses a lot. The rarest and most surprising facts go first: something few people here can match, or that nobody can know by heart. Win records that are probably luck, ordinary numbers and obvious facts such as a favourite map only fill gaps (owner, 2026-12-29).
 
+`/guess` posts who Scout thinks someone is in real life: age, one bold claim about their life, looks and job. It really tries to be right, and every guess rests on numbers from that person's games. There is no AI in the bot: the guesses are written in rounds, and the owner reads them before they go online (owner, 2026-12-30). They never mention losing, ratings, money, health, faith, love life, being out of work, weight or attractiveness.
+
 `/share` adds the custom games someone played with the group while the owner wasn't there. They paste their AoE4 World link in a private box, which also links their account. Only profiles use those games, never team balancing.
 
 Scout gets kills, units and APM of every custom game by itself. `/details` is hidden for now: it takes links to custom games on AoE4 World, so Scout can see the soldiers, villagers and resources in them, but the site doesn't let bots read those pages until its developers allow it.

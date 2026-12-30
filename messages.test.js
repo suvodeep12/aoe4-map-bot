@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ComponentType, MessageFlags } from 'discord.js';
 import {
-  callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, detailsForm, hostControls, howPicked, icons, lobby, profileCard, ratingList, readConfession, readResult, result, shareForm, shareStatus,
+  callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, detailsForm, guessCard, hostControls, howPicked, icons, lobby, profileCard, ratingList, readConfession, readResult, result, shareForm, shareStatus,
   swapDone, swapNote, swapRequest, whoGoes, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft,
 } from './messages.js';
 import { EXTRA } from './game.js';
@@ -57,6 +57,17 @@ test('a profile fits in a message, with and without a Discord picture', () => {
   assert.deepEqual(profileCard(full).allowedMentions, { parse: [] });
   assert.match(JSON.stringify(profileCard(full)), /\*\*1\*\* game · \*\*1,234\*\* hours · \*\*25\*\* civs, often x+ · \*\*99\*\* maps\\nIn 1 of them: \*\*1,234,567\*\* units · /);
   assert.doesNotMatch(JSON.stringify(profileCard({ ...full, battles: undefined })), /of them|undefined/);
+});
+
+test('the longest guess fits, pings nobody and works without a picture', () => {
+  const full = { name: `<@${id(0)}>`, avatar: 'https://example.com/a.png', title: 'x'.repeat(100), body: `<@${id(1)}> ${'x'.repeat(2000)}`, sure: 'x'.repeat(200) };
+  for (const m of [guessCard(full), guessCard({ ...full, avatar: undefined })]) {
+    checkLimits(m);
+    assert.deepEqual(m.allowedMentions, { parse: [] });
+    assert.ok(!(m.flags & MessageFlags.Ephemeral));
+    for (const part of [full.name, `## ${full.title}`, full.body, `-# ${full.sure}`]) assert.ok(JSON.stringify(m).includes(part));
+  }
+  assert.doesNotMatch(JSON.stringify(guessCard({ ...full, avatar: undefined })), /undefined|accessory/);
 });
 
 test('a confession is private until its owner shows it, and then says exactly the same', () => {
