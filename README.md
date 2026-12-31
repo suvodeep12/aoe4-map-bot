@@ -9,6 +9,7 @@ Type `/aoe4` to open a lobby for up to 8 players. Players join and vote on 3 lan
 - **Change or discard** works for 20 minutes after the teams are posted. Any player can ask, and more than half the players have to agree.
   - **Swap two players** trades one player from each team, as often as the group wants.
   - **New teams from Scout** works once per game. It isn't there with 4 players or fewer, because the other possible teams are clearly less fair.
+  - **Add players** is only for Scout mods, while there are fewer than 8 players. They pick one or more people, and Scout adds them without a vote. It posts new teams on the same map, balanced again, and moves as few of the others as it can. Mods can't add themselves.
   - **Remove a player** is for someone who joined but won't play. Scout posts new teams without them, on the same map, and moves as few of the others as it can. You can always remove yourself, and Scout mods can remove anyone without a vote.
   - **Discard game** is for when you don't use the teams. Scout forgets them, and the map can be offered again. The host and Scout mods can do this alone. If you play that map anyway, the game counts as normal, with the teams you really played.
 - **Take someone's place** is for when a player drops out after the teams are posted. The new player presses it and picks who they replace. The swap happens once that player or a Scout mod confirms, or 2 others in the game do. The map stays, the teams are balanced again, and as few people as possible change sides. It works for 20 minutes after the teams are posted.
@@ -84,7 +85,7 @@ After that, run `npm start` whenever you want the bot online. It goes offline wh
 Scout has its own mods. Discord's admin and mod roles don't count.
 
 - **`/mods`** adds or removes a mod. Only the person who created the Discord bot can use it.
-- **Mods** can use Host controls on every lobby, remove a player from it, and confirm a swap alone, except their own. After the teams are posted, they can still remove a player or discard the game alone. Scout names whoever cancels a lobby, discards a game, removes a player or confirms a swap.
+- **Mods** can use Host controls on every lobby, remove a player from it, and confirm a swap alone, except their own. After the teams are posted, they can add players, remove a player or discard the game alone. Scout names whoever cancels a lobby, discards a game, adds or removes a player, or confirms a swap.
 - **`/block`** stops someone from using Scout and takes them out of open lobbies. Use it again to let them back in. Only the bot's creator and mods can use it, and they can't be blocked.
 - Use `/mods` or `/block` without a player to see the list.
 

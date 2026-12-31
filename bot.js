@@ -5,7 +5,7 @@ import {
   ActivityType, Client, escapeMarkdown, Events, GatewayIntentBits, MessageFlags, OAuth2Scopes, PermissionFlagsBits, SlashCommandBuilder,
 } from 'discord.js';
 import {
-  act, agree, changesOver, checkCall, confirmSwap, drawMaps, EXTRA, forget, isFull, joinAll, newPost, onlyHost, pickWinner, removePlayer, restMap, splitTeams,
+  act, agree, changesOver, checkAdd, checkCall, confirmSwap, drawMaps, EXTRA, forget, isFull, joinAll, newPost, onlyHost, pickWinner, removePlayer, restMap, SEATS, splitTeams,
   stillHere, swapTeams, trade,
 } from './game.js';
 import { readCounts, readGameLinks, readSummary } from './battles.js';
@@ -13,9 +13,9 @@ import { confessionOf } from './confessions.js';
 import { guessOf, readUpload } from './guesses.js';
 import { lobbyStats } from './lobbystats.js';
 import {
-  callDone, callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, detailsForm, facts, guessCard, hostControls, icons, listReply, lobby,
+  addDone, addNote, callDone, callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, detailsForm, facts, guessCard, hostControls, icons, listReply, lobby,
   lobbyCancelled, lobbyClosed, lobbyFiles, lobbyStatsCard, MOD_HELP, plural, profileCard, quiet, ratingList, readConfession, readResult, result, resultFiles, shareForm, shareStatus, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone,
-  swapNote, swapRequest, whoGoes, whoGoesOut, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft, why,
+  swapNote, swapRequest, whoGoes, whoGoesOut, whoIsIn, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft, why,
 } from './messages.js';
 import { bannerPicture, iconFile } from './pictures.js';
 import { countGames, groupGames, makeProfiles, PROFILE_GAMES, readHistory, readLink } from './profiles.js';
@@ -394,6 +394,7 @@ async function changeGame(interaction) {
     newTeams: playing && players.length > 4 && open.newTeams, // with 4 players there are only 3 splits, and the other two are clearly less fair
     remove: players.length > 2,
     alone: await decidesAlone(user.id, message.id, 'discard'),
+    add: mod && players.length < SEATS,
     mod,
   }));
 }
@@ -404,11 +405,12 @@ const named = (guild, ids) => Promise.all(ids.map(async id =>
 
 async function pickPlayer(interaction) {
   const { customId, user, guild } = interaction;
-  const [, id, first] = customId.split(':'); // first: the player from Team 1, or 'out' to remove someone from either team
+  const [, id, first] = customId.split(':'); // first: the player from Team 1, 'out' to remove someone from either team, or 'in' to add people
   const open = stillOpen(id);
   if (!open) return interaction.update({ content: SWAP_CLOSED, components: [] });
   await interaction.deferUpdate(); // looking up names can take longer than Discord's 3-second limit
   const { teams } = open.game;
+  if (first === 'in') return interaction.update(whoIsIn(id, SEATS - open.game.teams.flat().length));
   if (first === 'out') return interaction.editReply(whoIsOut(id, await Promise.all(teams.map(team => named(guild, team))), await isMod(user.id)));
   const names = await named(guild, teams[first ? 1 : 0]);
   return interaction.editReply(first ? whoLeavesTwo(id, first, names) : whoLeavesOne(id, names));
@@ -559,6 +561,28 @@ async function confirmPlace(interaction) {
 
 // Someone on "Don't rate" isn't linked to their account, so Scout only knows them by their in-game name.
 const accountsForProfiles = () => Object.fromEntries(Object.entries(accountsNow()).filter(([, p]) => state.ratings[p] !== null));
+// A mod picked who else is playing.
+async function addPlayers(interaction) {
+  const { customId, user, users, values } = interaction;
+  const id = customId.slice('add:'.length);
+  const mod = await isMod(user.id);
+  const open = stillOpen(id);
+  if (!open) return interaction.update({ content: SWAP_CLOSED, components: [] });
+  if (!mod) return interaction.update({ content: "Only Scout's owner and mods can add players.", components: [] });
+  const { game, newTeams } = open;
+  const players = game.teams.flat();
+  const bot = users.find(u => u.bot);
+  const say = bot ? `<@${bot.id}> is a bot. Pick someone else.` : checkAdd(players, values, user.id, state.blocked).say;
+  if (say) return interaction.update(whoIsIn(id, SEATS - players.length, say));
+
+  const ratings = ratingsNow();
+  const teams = swapTeams(game.teams, ratings, EXTRA, ...values);
+  return postChange(interaction, id, undefined, {
+    teams, newTeams, note: addNote(values, user.id, isRated(teams.flat(), ratings)), old: addDone(game, values, user.id),
+    asked: { content: `Added ${values.map(p => `<@${p}>`).join(' ')}. The new teams are in the channel.`, components: [] },
+  });
+}
+
 const civName = id => civs[id]?.name ?? id.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 const profileNames = {
   who: person => (person.startsWith('account ') ? escapeMarkdown(state.names[person.slice('account '.length)] ?? 'someone') : `<@${person}>`),
@@ -997,7 +1021,8 @@ client.on(Events.InteractionCreate, interaction => {
     : state.blocked.includes(interaction.user.id) ? sayBlocked
     : interaction.isChatInputCommand() ? commands[interaction.commandName]
     : interaction.isModalSubmit() ? (interaction.customId === 'details' ? saveDetails : saveShare)
-    : interaction.isButton() ? press : null;
+    : interaction.isButton() ? press
+    : interaction.isUserSelectMenu() ? addPlayers : null;
   handler?.(interaction).catch(error => {
     console.error(error);
     return sayItFailed(interaction);

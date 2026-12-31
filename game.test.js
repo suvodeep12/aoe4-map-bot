@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import {
-  act, agree, changesOver, checkCall, confirmSwap, countVotes, drawMaps, EXTRA, forget, isFull, joinAll, newPost, pickWinner, removePlayer, restMap, sizeFor,
+  act, agree, changesOver, checkAdd, checkCall, confirmSwap, countVotes, drawMaps, EXTRA, forget, isFull, joinAll, newPost, pickWinner, removePlayer, restMap, sizeFor,
   splitTeams, stillHere, swapTeams, trade, RESTING_MAPS,
 } from './game.js';
 import { isRated, total } from './ratings.js';
@@ -342,6 +342,26 @@ test('an extra player joins the teams, and one other player is enough to confirm
   assert.ok(confirmSwap({ ...ask(), sub: 'mod' }, [...'abcd'], 'mod', true).say);
   assert.deepEqual(confirmSwap(ask(), [...'abcd'], 'a'), { swap: true });
   assert.deepEqual(confirmSwap(ask(), [...'abcd'], 'mod', true), { swap: true });
+});
+
+test('a mod adds several players at once, and the teams stay close', () => {
+  const old = [['a', 'b', 'c'], ['d', 'e']];
+  assert.deepEqual(swapTeams(old, {}, EXTRA, 'z').map(team => [...team].sort()), [['a', 'b', 'c'], ['d', 'e', 'z']], '3v2 becomes 3v3 without moving anyone');
+  const ratings = { a: 7, z: 10, y: 3 };
+  for (let game = 0; game < 50; game++) {
+    const teams = swapTeams(old, ratings, EXTRA, 'x', 'y', 'z');
+    assert.deepEqual(teams.flat().sort(), [...'abcdexyz']);
+    assert.ok(Math.abs(total(teams[0], ratings) - total(teams[1], ratings)) <= 2);
+  }
+});
+
+test('a mod cannot add themselves, a blocked person or someone who already plays', () => {
+  const check = (...picked) => checkAdd([...'abc'], picked, 'mod', ['x']).say;
+  assert.equal(check('y', 'z'), undefined);
+  assert.match(check('y', 'a'), /<@a> is already in this game/);
+  assert.match(check('y', 'mod'), /can't add yourself/);
+  assert.match(check('y', 'x'), /<@x> is blocked/);
+  assert.match(checkAdd([...'abc', 'mod'], ['mod'], 'mod', []).say, /already/);
 });
 
 test('a mod confirms a swap alone, but never their own', () => {

@@ -22,7 +22,9 @@ You want a few people to be able to stop abuse. Almost everyone in the server ha
 | Swaps | A Confirm from the owner or a mod is enough, but not on their own request | Decided; the exception is proposed |
 | Blocking | `/block` stops someone from using Scout at all, and takes them out of open lobbies. Using it again unblocks them | Decided |
 | Who can't be blocked | The owner and mods | Decided |
-| No hidden use | Scout names whoever cancels a lobby, removes a player or confirms a swap | Decided |
+| Adding players | After the teams are posted, the owner and mods can add people without a vote, up to 8 players. Scout balances the teams again (added 2026-12-31) | Decided |
+| Adding themselves | Not possible. They ask for a place, and someone else confirms, as with swaps | Proposed |
+| No hidden use | Scout names whoever cancels a lobby, adds or removes a player, or confirms a swap | Decided |
 | `/skill` | Only the owner and mods. Before, anyone with "Manage Server" could change ratings | Decided |
 | Someone is blocked after the teams are posted | They stay in those teams until someone takes their place. "Next game, same players" leaves them out | Proposed |
 | `/mods` or `/block` without a player | Shows the list, and changes nothing | Proposed |

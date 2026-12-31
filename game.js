@@ -89,9 +89,9 @@ export function splitTeams(players, ratings = {}, before = [], rejected = false)
   return fewest(close, ([one, two]) => sharedPairs(one, before) + sharedPairs(two, before));
 }
 
-// Puts sub in the place of out, or adds them if out is EXTRA. Without a sub, out just leaves. It moves as few of the others as close teams allow. They may already be sitting in the game's lobby.
-export function swapTeams(teams, ratings, out, sub) {
-  const close = closeSplits([...teams.flat().filter(p => p !== out), ...(sub ? [sub] : [])], ratings);
+// Puts sub in the place of out, or adds every sub if out is EXTRA. Without a sub, out just leaves. It moves as few of the others as close teams allow. They may already be sitting in the game's lobby.
+export function swapTeams(teams, ratings, out, ...subs) {
+  const close = closeSplits([...teams.flat().filter(p => p !== out), ...subs], ratings);
   return fewest(close, split => split.flatMap((team, i) => team.filter(p => teams[1 - i].includes(p))).length);
 }
 
@@ -164,6 +164,16 @@ export function confirmSwap(request, players, user, isMod = false) {
   if (request.yes.includes(user)) return { say: 'You already confirmed. One more player has to.' };
   request.yes.push(user);
   return { swap: mod || user === request.out || request.yes.length >= confirmsNeeded(players, request.out) };
+}
+
+// Returns { say } to refuse the people a mod wants to add to a game, or {}.
+export function checkAdd(players, picked, mod, blocked) {
+  const playing = picked.find(p => players.includes(p));
+  if (playing) return { say: `<@${playing}> is already in this game. Pick someone else.` };
+  if (picked.includes(mod)) return { say: 'You can\'t add yourself. Press "Join this game" under the teams instead, and someone else confirms.' };
+  const out = picked.find(p => blocked.includes(p));
+  if (out) return { say: `<@${out}> is blocked from Scout. To let them play, use /block on them first.` };
+  return {};
 }
 
 // Returns { say } to refuse a call for players, or {}.

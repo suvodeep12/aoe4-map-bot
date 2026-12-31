@@ -148,16 +148,20 @@ export function result({ map, why, teams, note }, stage = 'change') {
 
 export const why = (post, map) => facts([howPicked(post, map), length(map, post.players)]);
 
-// Only the person who pressed the button sees this. id is the result message, alone is whether they can discard the game without a vote. Mods can remove players without one too.
-export function changeChoice(id, { swap, newTeams, remove, alone, mod }) {
+const EITHER = new Intl.ListFormat('en-GB', { type: 'disjunction' }); // "a, b or c"
+
+// Only the person who pressed the button sees this. id is the result message, alone is whether they can discard the game without a vote. Mods can add and remove players without one too.
+export function changeChoice(id, { swap, newTeams, add, remove, alone, mod }) {
   const vote = 'More than half the players have to agree.';
-  const say = remove ? ['**What do you want to do?**', swap && vote, alone && `You can ${mod ? 'remove a player or ' : ''}discard the game alone.`].filter(Boolean).join(' ')
+  const powers = [add && 'add players', mod && remove && 'remove a player', 'discard the game'].filter(Boolean);
+  const say = add || remove ? ['**What do you want to do?**', swap && vote, alone && `You can ${EITHER.format(powers)} alone.`].filter(Boolean).join(' ')
     : `**Discard this game?** ${alone ? 'Scout forgets these teams.' : vote}`;
   return {
     ...quiet(say),
     components: [row([
       swap && button(`pick:${id}`, 'Swap two players'),
       newTeams && button(`ask:${id}:new`, 'New teams from Scout'),
+      add && button(`pick:${id}:in`, 'Add players'),
       remove && button(`pick:${id}:out`, 'Remove a player'),
       button(`ask:${id}:discard`, 'Discard game', ButtonStyle.Danger),
     ])],
@@ -169,6 +173,12 @@ export const whoLeavesTwo = (id, first, two) => choose(`**Who from Team 2 trades
 
 export const whoIsOut = (id, teams, mod) =>
   choose(`**Who isn't playing?** Scout makes new teams without them.${mod ? '' : ' You can remove yourself without a vote.'}`, `ask:${id}:out`, teams);
+
+// Only a mod sees this. room is how many people still fit.
+export const whoIsIn = (id, room, say = `**Who else is playing?** There is room for ${room} more. Scout adds them right away and makes new teams.`) => ({
+  content: say,
+  components: [row([{ type: ComponentType.UserSelect, custom_id: `add:${id}`, placeholder: 'Pick players', max_values: room }])],
+});
 
 // what: 'new' for new teams, 'discard', 'out:id' for a player who has to go, or the two players who trade places, as 'id:id'.
 export const whoGoesOut = what => what.match(/^out:(.+)/)?.[1];
@@ -216,6 +226,9 @@ const swapped = (sub, out) => (out === EXTRA ? `<@${sub}> joined` : `<@${sub}> p
 export const swapNote = (sub, out, balanced) => facts([balanced && 'Balanced teams', swapped(sub, out)]);
 export const swapDone = (game, sub, out) => done(`${sizesAndMap(game)} · ${swapped(sub, out)}, new teams below`);
 export const swapConfirmed = ({ sub, out, yes }) => done(`${swapped(sub, out)} · confirmed by ${mention(yes)}`);
+const added = (people, by) => `${mention(people)} added by <@${by}>`;
+export const addNote = (people, by, balanced) => facts([balanced && 'Balanced teams', added(people, by)]);
+export const addDone = (game, people, by) => done(`${sizesAndMap(game)} · ${added(people, by)}, new teams below`);
 export const SWAP_CLOSED = 'This request has closed. To ask again, use the buttons under the newest teams.';
 export const swapClosed = () => done(SWAP_CLOSED);
 

@@ -179,13 +179,13 @@ A closed or cancelled lobby shrinks to one small line, without its picture. So d
 A card of its own, because it has to ping the players. It says who wants whose place, or who wants to join as an extra player, and who can confirm, with one Confirm button.
 
 ### Change or discard
-One button under the teams, so there are never more than three. It opens a private reply that only offers what that person can ask for. The request is a card that pings the players, says what changes, who can decide it alone and who still has to answer, and has one Agree button. After a swap the note says who traded places and no longer says "Balanced teams". After removing someone it still does, because Scout made those teams. Scout never warns that a swap is unfair, because that would hint at ratings.
+One button under the teams, so there are never more than three. It opens a private reply that only offers what that person can ask for. Mods also get Add players there while there is room. It opens Discord's own people picker, because the new players aren't in the game yet and can't be buttons. With all five choices the row is full. The request is a card that pings the players, says what changes, who can decide it alone and who still has to answer, and has one Agree button. After a swap the note says who traded places and no longer says "Balanced teams". After adding or removing someone it still does, because Scout made those teams. Scout never warns that a swap is unfair, because that would hint at ratings.
 
 ### Call for players
 A card of its own, because it has to ping people. The heading says how much room is left and counts down as people join. Then come the role it pings and Join.
 
 ### Mod actions
-Scout names the mod in small text: in the lobby when they remove a player, and on the finished line when they cancel or discard a game or confirm a swap.
+Scout names the mod in small text: in the lobby when they remove a player, under the new teams when they add or remove one, and on the finished line when they cancel or discard a game or confirm a swap.
 
 ### Host's buttons
 A private reply that opens by itself below a new lobby, so starting the game takes one press. Start now is not in the lobby, because everyone would see a button that works for one person. Host controls opens the reply again.

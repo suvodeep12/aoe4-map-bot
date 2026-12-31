@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { ComponentType, MessageFlags } from 'discord.js';
+import { ComponentType, MessageFlags, UserSelectMenuBuilder } from 'discord.js';
 import {
-  callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, detailsForm, guessCard, hostControls, howPicked, icons, lobby, lobbyStatsCard, profileCard, ratingList, readConfession, readResult, result, shareForm, shareStatus,
-  swapDone, swapNote, swapRequest, whoGoes, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft,
+  addDone, addNote, callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, detailsForm, guessCard, hostControls, howPicked, icons, lobby, lobbyStatsCard, profileCard, ratingList, readConfession, readResult, result, shareForm, shareStatus,
+  swapDone, swapNote, swapRequest, whoGoes, whoIsIn, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft,
 } from './messages.js';
 import { EXTRA } from './game.js';
 import { bannerPicture, iconFile, resultPicture, voteCards } from './pictures.js';
@@ -108,7 +108,7 @@ test('the longest messages stay within the limits of Discord', () => {
   checkLimits(whoLeft(id(9), [eight.slice(0, 3), eight.slice(3, 7)].map(team => team.map(p => ({ id: p, name: 'x'.repeat(32) })))));
   checkLimits(swapRequest(id(9), { sub: id(8), out: EXTRA, yes: [] }, eight.slice(0, 7)));
   const five = eight.slice(0, 5).map(p => ({ id: p, name: 'x'.repeat(32) }));
-  checkLimits(changeChoice(id(9), { swap: true, newTeams: true, remove: true, alone: true, mod: true }));
+  checkLimits(changeChoice(id(9), { swap: true, newTeams: true, add: true, remove: true, alone: true, mod: true }));
   checkLimits(whoIsOut(id(9), [eight.slice(0, 5), eight.slice(5)].map(team => team.map(p => ({ id: p, name: 'x'.repeat(32) })))));
   checkLimits(changeRequest(id(9), { by: id(0), what: `out:${id(5)}`, yes: [id(0)] }, eight));
   checkLimits(whoLeavesOne(id(9), five));
@@ -215,6 +215,8 @@ test('people only see the changes they can ask for', () => {
   assert.match(choice({ ...player, alone: true, mod: true }), /agree. You can remove a player or discard the game alone. \| Swap/);
   assert.equal(choice({ remove: true, alone: true, mod: true }), '**What do you want to do?** You can remove a player or discard the game alone. | Remove a player | Discard game');
   assert.equal(choice({ alone: true, mod: true }), '**Discard this game?** Scout forgets these teams. | Discard game');
+  assert.match(choice({ ...player, add: true, alone: true, mod: true }), /agree. You can add players, remove a player or discard the game alone. \| .* \| Add players \| Remove a player \| Discard game$/);
+  assert.equal(choice({ add: true, alone: true, mod: true }), '**What do you want to do?** You can add players or discard the game alone. | Add players | Discard game', 'a 1v1 can still grow');
 });
 
 test('a request says what changes, and what it leaves behind', () => {
@@ -249,6 +251,18 @@ test('removing a player says who is out and who decided it', () => {
   assert.equal(changeNote(what, false, a), `<@${a}> left`);
   assert.match(JSON.stringify(changeDone(game, what, b)), new RegExp(`2v1 on ${maps[0].name} · <@${a}> removed by <@${b}>, see below`));
   assert.match(JSON.stringify(changeDone(game, 'discard', b)), new RegExp(`discarded by <@${b}>"`));
+});
+
+test('adding players says who is in and who decided it', () => {
+  const [a, b, c, d] = eight, game = { map: maps[0], why: 'Why', teams: [[a], [b]] };
+  const { content, components: [{ components: [menu] }] } = whoIsIn(id(9), 3);
+  assert.match(content, /^\*\*Who else is playing\?\*\* There is room for 3 more\./);
+  assert.deepEqual([menu.custom_id, menu.max_values], [`add:${id(9)}`, 3]);
+  assert.ok(new UserSelectMenuBuilder(menu).toJSON(), 'Discord accepts this menu');
+  assert.equal(whoIsIn(id(9), 3, 'Already in.').content, 'Already in.');
+  assert.equal(addNote([c, d], a, true), `Balanced teams · <@${c}> <@${d}> added by <@${a}>`);
+  assert.equal(addNote([c], a, false), `<@${c}> added by <@${a}>`);
+  assert.match(JSON.stringify(addDone(game, [c], a)), new RegExp(`1v1 on ${maps[0].name} · <@${c}> added by <@${a}>, new teams below`));
 });
 
 test('a lobby says who starts it, how much room is left and who else played last time', () => {
