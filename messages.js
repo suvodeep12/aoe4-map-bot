@@ -327,17 +327,17 @@ export const shareStatus = (name, refused) => ({
 
 const SHOWN = 10;
 
-// noLevel: regulars without a level, as { player, name }. Without a player, Scout only knows their name in the game.
-function missingLevels(noLevel) {
-  if (!noLevel.length) return '';
-  const people = noLevel.slice(0, SHOWN).map(({ player, name }) => (player ? `<@${player}>` : escapeMarkdown(name)));
-  if (noLevel.length > SHOWN) people.push(`and ${noLevel.length - SHOWN} more`);
-  return `**No level yet**\n${people.join(' · ')}\n-# To add one, use /skill with the player and a level. For an in-game name, pick their account too.`;
+// unlinked: the in-game names of accounts that belong to nobody Scout knows.
+function missingLinks(unlinked) {
+  if (!unlinked.length) return '';
+  const names = unlinked.slice(0, SHOWN).map(name => escapeMarkdown(name));
+  if (unlinked.length > SHOWN) names.push(`and ${unlinked.length - SHOWN} more`);
+  return `**Not linked yet**\n${names.join(' · ')}\n-# Scout counts them as average, because it doesn't know who they are in Discord. To link one, use /skill with the player and their account.`;
 }
 
 // shortcut: shows the strongest 50 or so players, add pages if the group gets that big
-export function ratingList(heading, players, noLevel = []) {
-  const missing = missingLevels(noLevel);
+export function ratingList(heading, players, unlinked = []) {
+  const missing = missingLinks(unlinked);
   const rated = players.filter(p => p.rating !== null).map(({ id, rating, level, names }) => {
     const known = [names.length && `plays as ${names.join(', ')}`, level && `you said ${level.toLowerCase()}`].filter(Boolean);
     return [`\`${rating.toFixed(1).padStart(4)}\` <@${id}>`, ...known].join(' · ');

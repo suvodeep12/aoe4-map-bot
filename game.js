@@ -6,7 +6,7 @@ export const EXTRA = 'extra'; // in a request to join, instead of the player who
 const VOTE_MS = 30_000;
 const CHANGE_MS = 20 * 60_000; // the shortest map usually takes 21 minutes, so after this it could be the next game
 const CALL_MS = 2 * 60_000;
-const CLOSE_ENOUGH = 1; // points above the closest split, so the same players don't always get the same teams
+const CLOSE_ENOUGH = 0.5; // points above the closest split, so the same players don't always get the same teams. Costs the favourite's chance 0.1%
 const CLEAR_FAVOURITE = 0.6; // with a better chance than this, equal teams aren't fair enough
 
 function shuffle(list) {

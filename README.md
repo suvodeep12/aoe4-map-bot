@@ -112,7 +112,7 @@ Levels, linked accounts and most kill counts are only on the volume, and nothing
 
 ## Make the teams fair
 
-The bot learns from your past custom games: who wins, with whom and against whom. This needs a Steam account, and only the person who created the Discord bot sets it up.
+The bot learns from your past custom games: who makes more kills than their teammates, and who wins, with whom and against whom. This needs a Steam account, and only the person who created the Discord bot sets it up.
 
 1. Sign in with Steam on [AoE4 World](https://aoe4world.com), then open [its overlay page](https://overlay.aoe4world.com) and copy the link it makes.
 2. Add the link as `AOE4WORLD_LINK`, next to `DISCORD_TOKEN`: in `.env` on your PC, or under **Variables** on Railway. It contains your private key, so don't share it.
@@ -120,8 +120,8 @@ The bot learns from your past custom games: who wins, with whom and against whom
 
 Then tell it who is who with `/skill`. Only the person who created the Discord bot and Scout mods can use it, and only they see the reply. Ratings are shown only to the person who created the Discord bot. Everyone else just gets a confirmation.
 
-- **account**: the player's name in AoE4. The bot can then use all their past games. If someone has two accounts, use the command twice. If you skip this, the bot tries to work it out from who is in each game. That takes at least 3 games, and after 25 it still misses about half the accounts, so linking them yourself is better.
-- **level**: how strong they are today, compared with your group. Set it for everyone who plays often, because this helps the most. The bot starts from your answer and adjusts it with results. Below the ratings, it lists the regulars who have no level yet.
+- **account**: the player's name in AoE4. The bot can then use all their past games. If someone has two accounts, use the command twice. If you skip this, the bot tries to work it out from who is in each game. That takes at least 3 games, and after 25 it still misses about half the accounts, so linking them yourself is better. Until then the person counts as average. Below the ratings, it lists the accounts that aren't linked yet.
+- **level**: how strong they are today, compared with your group. Set it for people who are new to the group, because the bot can't know them yet. Your answer counts as much as the kills in 3 games, so after that the bot mostly goes by how they play. It doesn't need a level for regulars.
 - **Don't rate**: for anyone who doesn't want a rating. They always count as average, and the bot doesn't keep which account is theirs.
 
 Good to know:

@@ -23,7 +23,7 @@ Scout gets a custom game started quickly, on a different map each time, with tea
 
 ## Positioning
 
-Scout learns how strong everyone is from the group's own past custom games, so there is no "who won" button and nothing to fill in after a game.
+Scout learns how strong everyone is from the group's own past custom games, by their kills next to teammates and by who wins, so there is no "who won" button and nothing to fill in after a game.
 
 ## Operating Context
 

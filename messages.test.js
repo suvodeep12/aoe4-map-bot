@@ -116,8 +116,8 @@ test('the longest messages stay within the limits of Discord', () => {
   checkLimits(changeRequest(id(9), { by: id(0), what: `${id(0)}:${id(5)}`, yes: [id(0)] }, eight));
   checkLimits(whoLeft(id(9), [eight.slice(0, 3), eight.slice(3)].map(team => team.map(p => ({ id: p, name: 'x'.repeat(32) })))));
   const player = (_, i) => ({ id: id(i), rating: i % 2 ? 5 : null, level: 'Far stronger, like 3 average players', names: ['A long name in the game', 'Another'] });
-  const noLevel = Array.from({ length: 50 }, () => ({ name: '*'.repeat(32) }));
-  checkLimits(ratingList('S'.repeat(300), Array.from({ length: 200 }, player), noLevel));
+  const unlinked = Array(50).fill('*'.repeat(32));
+  checkLimits(ratingList('S'.repeat(300), Array.from({ length: 200 }, player), unlinked));
 });
 
 const buttons = message => message.components[0].components.flatMap(c => c.components ?? []).map(b => b.label);
@@ -150,11 +150,11 @@ test('every message about a game shows the real team sizes, and it can still be 
   assert.deepEqual(readResult({ customId: `again:4:${maps[0].name}`, message: result(game) }, maps), game);
 });
 
-test('the rating list says who has no level yet, 10 at a time', () => {
-  const list = noLevel => JSON.stringify(ratingList('Saved.', [], noLevel));
-  assert.doesNotMatch(list([]), /No level yet/);
-  assert.match(list([{ player: id(1), name: 'Ivy' }, { name: 'Kestrel' }]), new RegExp(`<@${id(1)}> · Kestrel\\\\n`));
-  const many = list(Array.from({ length: 12 }, (_, i) => ({ name: `Name${i}` })));
+test('the rating list says which accounts are not linked yet, 10 at a time', () => {
+  const list = unlinked => JSON.stringify(ratingList('Saved.', [], unlinked));
+  assert.doesNotMatch(list([]), /Not linked yet/);
+  assert.match(list(['Ivy', 'Kes_trel']), /Not linked yet\*\*\\nIvy · Kes\\\\_trel\\n-# Scout counts them as average/);
+  const many = list(Array.from({ length: 12 }, (_, i) => `Name${i}`));
   assert.match(many, /Name9 · and 2 more/);
   assert.doesNotMatch(many, /Name10/);
 });

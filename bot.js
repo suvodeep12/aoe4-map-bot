@@ -19,7 +19,7 @@ import {
 } from './messages.js';
 import { bannerPicture, iconFile } from './pictures.js';
 import { countGames, groupGames, makeProfiles, PROFILE_GAMES, readHistory, readLink } from './profiles.js';
-import { currentRatings, isRated, readGames, whoIsWho, withoutLevel } from './ratings.js';
+import { currentRatings, isRated, notLinked, readGames, whoIsWho } from './ratings.js';
 
 const file = name => fileURLToPath(new URL(name, import.meta.url));
 const maps = JSON.parse(readFileSync(file('maps.json'), 'utf8'));
@@ -96,7 +96,7 @@ const detailsCommand = new SlashCommandBuilder()
   .setDescription('Show Scout what happened inside your custom games, for better profiles. Only you see the reply');
 
 const LEVELS = {
-  'Far stronger, like 3 average players': 15, 'Much stronger, like 2 average players': 10, Stronger: 7, Average: 5, Weaker: 3, "Don't rate": 0,
+  'Far stronger, like 3 average players': 15, 'Much stronger, like 2 average players': 10, Stronger: 7, Average: 5, Weaker: 3, 'Much weaker, or new to the game': 1, "Don't rate": 0,
 };
 
 const skillCommand = new SlashCommandBuilder()
@@ -282,7 +282,9 @@ const knownAccounts = () => ({ ...(owner && player && { [player]: owner }), ...s
 const accountsNow = () => whoIsWho(state.made, state.played, knownAccounts());
 
 async function offerMaps() {
-  await Promise.race([readNewGames(), wait(5_000)]); // a slow site delays a game by 5 seconds at most
+  const reading = readNewGames();
+  reading.then(readBattles).catch(console.error); // nobody waits for the kills, they only have to be there when the teams are made
+  await Promise.race([reading, wait(5_000)]); // a slow site delays a game by 5 seconds at most
   return drawMaps(maps, state.recent);
 }
 
@@ -331,7 +333,7 @@ async function playAgain(interaction) {
   await showHostControls(interaction, post, next.id);
 }
 
-const ratingsNow = () => currentRatings(state.ratings, accountsNow(), state.played);
+const ratingsNow = () => currentRatings(state.ratings, accountsNow(), state.played, battles.counts);
 const withoutUnrated = teams => teams.map(team => team.filter(p => state.ratings[p] !== null));
 
 // Returns the message's id. stage: which buttons it gets, see result.
@@ -392,9 +394,9 @@ async function changeGame(interaction) {
   return interaction.reply(changeChoice(message.id, {
     swap: playing && players.length > 2,
     newTeams: playing && players.length > 4 && open.newTeams, // with 4 players there are only 3 splits, and the other two are clearly less fair
+    add: mod && players.length < SEATS,
     remove: players.length > 2,
     alone: await decidesAlone(user.id, message.id, 'discard'),
-    add: mod && players.length < SEATS,
     mod,
   }));
 }
@@ -408,9 +410,9 @@ async function pickPlayer(interaction) {
   const [, id, first] = customId.split(':'); // first: the player from Team 1, 'out' to remove someone from either team, or 'in' to add people
   const open = stillOpen(id);
   if (!open) return interaction.update({ content: SWAP_CLOSED, components: [] });
+  if (first === 'in') return interaction.update(whoIsIn(id, SEATS - open.game.teams.flat().length));
   await interaction.deferUpdate(); // looking up names can take longer than Discord's 3-second limit
   const { teams } = open.game;
-  if (first === 'in') return interaction.update(whoIsIn(id, SEATS - open.game.teams.flat().length));
   if (first === 'out') return interaction.editReply(whoIsOut(id, await Promise.all(teams.map(team => named(guild, team))), await isMod(user.id)));
   const names = await named(guild, teams[first ? 1 : 0]);
   return interaction.editReply(first ? whoLeavesTwo(id, first, names) : whoLeavesOne(id, names));
@@ -559,8 +561,6 @@ async function confirmPlace(interaction) {
   });
 }
 
-// Someone on "Don't rate" isn't linked to their account, so Scout only knows them by their in-game name.
-const accountsForProfiles = () => Object.fromEntries(Object.entries(accountsNow()).filter(([, p]) => state.ratings[p] !== null));
 // A mod picked who else is playing.
 async function addPlayers(interaction) {
   const { customId, user, users, values } = interaction;
@@ -583,6 +583,8 @@ async function addPlayers(interaction) {
   });
 }
 
+// Someone on "Don't rate" isn't linked to their account, so Scout only knows them by their in-game name.
+const accountsForProfiles = () => Object.fromEntries(Object.entries(accountsNow()).filter(([, p]) => state.ratings[p] !== null));
 const civName = id => civs[id]?.name ?? id.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 const profileNames = {
   who: person => (person.startsWith('account ') ? escapeMarkdown(state.names[person.slice('account '.length)] ?? 'someone') : `<@${person}>`),
@@ -780,8 +782,7 @@ async function setSkill(interaction) {
       level: Object.keys(LEVELS).find(name => LEVELS[name] === state.ratings[p]),
       names: Object.keys(accounts).filter(a => accounts[a] === p).map(a => state.names[a]),
     }));
-  const noLevel = withoutLevel(state.ratings, accounts, state.played, Date.now()).map(({ player, account }) => ({ player, name: state.names[account] }));
-  return interaction.reply(ratingList(saved, players, noLevel));
+  return interaction.reply(ratingList(saved, players, notLinked(accounts, state.played, Date.now()).map(a => state.names[a])));
 }
 
 async function setMods(interaction) {

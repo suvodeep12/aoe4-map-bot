@@ -194,7 +194,7 @@ A private reply that opens by itself below a new lobby, so starting the game tak
 `/share` opens Discord's own private box with three numbered steps, one field for the link and a small note about the private key. While someone shares, `/share` shows a private status with one button, Stop sharing.
 
 ### Private replies
-Errors and hints are short plain text that only one person sees. `/skill` shows ratings on a card that only the owner sees. Below them, "No level yet" names up to 10 regulars without a level and says how to add one.
+Errors and hints are short plain text that only one person sees. `/skill` shows ratings on a card that only the owner sees. Below them, "Not linked yet" names up to 10 AoE4 accounts that belong to nobody Scout knows, says that they count as average, and how to link one.
 
 ### Where the pictures come from
 - **`maps/*.png`:** the original map drawings from Age of Empires IV (Microsoft), 720 x 720. Scout is not affiliated with Microsoft.

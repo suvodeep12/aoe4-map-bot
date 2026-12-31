@@ -2,9 +2,13 @@
 const HOUR = 3_600_000;
 const SHORTEST_GAME = 5 * 60; // seconds, anything shorter was a restart
 const AVERAGE = 5;
-const REGULAR_GAMES = 10;
+const REGULAR_GAMES = 3; // from here on kills say more than a level
 const REGULAR_DAYS = 90;
-const STEP = 0.3; // tested on 150 real games: bigger steps predicted the winner worse
+// Tested on 155 real games, see docs/kills-in-ratings-design.md. Values near these do equally well.
+const KILLS = 4; // points for making 2.7 times as many kills as an average player would
+const LEVEL_GAMES = 3; // a level from /skill counts as much as the kills in this many games
+const LEVEL_KILLS = 0.6; // how much of what a level promises shows up in kills
+const SPREAD = 1.2; // how many points wins and losses usually move someone away from what their kills say
 
 // A missing rating is a player nobody rated, null is one set to "Don't rate". Both play as average.
 export const strength = (player, ratings) => ratings[player] ?? AVERAGE;
@@ -12,7 +16,8 @@ export const total = (team, ratings) => team.reduce((sum, p) => sum + strength(p
 export const isRated = (players, ratings) => players.some(p => strength(p, ratings) !== AVERAGE);
 
 // A team 5 points ahead is expected to win 75% of the time.
-export const winChance = lead => 1 / (1 + 10 ** (-lead / 10.5));
+const SCALE = Math.LN10 / 10.5;
+export const winChance = lead => 1 / (1 + Math.exp(-SCALE * lead));
 
 const is1v1 = game => game.teams.flat().length === 2;
 
@@ -71,33 +76,67 @@ export function whoPlayed(seats, accounts) {
   return a => (accounts[a] && people.indexOf(accounts[a]) === people.lastIndexOf(accounts[a]) ? accounts[a] : `account ${a}`);
 }
 
-// Replays every game from the levels set with /skill. Winners go up and losers go down, more after a surprise.
-export function currentRatings(levels, accounts, played) {
-  const now = { ...levels };
+// Everyone's number depends on the others', so go round until nothing changes anymore.
+function settle(players, update) {
+  for (let round = 0; round < 30; round++) for (const p of players) update(p);
+}
+
+// How strong everyone is, in points. Kills say the most, because a win doesn't show who earned it.
+// They are compared with teammates only, so being on the winning side gives nothing extra. All results together then correct what kills get wrong.
+// counts: what happened inside the games, by game and account. A game without it still counts as a win or a loss.
+export function currentRatings(levels, accounts, played, counts = {}) {
+  const fights = {}, results = {}; // by player
   for (const game of played) {
     if (is1v1(game)) continue; // being good alone isn't the same as being good in a team
-    const [one, two] = game.teams.map(team => team.map(whoPlayed(game.teams.flat(), accounts)));
-    const step = STEP * (Number(game.won === 0) - winChance(total(one, now) - total(two, now)));
-    for (const [team, by] of [[one, step], [two, -step]]) {
-      for (const p of team) if (levels[p] !== null) now[p] = strength(p, now) + by;
-    }
+    const who = whoPlayed(game.teams.flat(), accounts);
+    const teams = game.teams.map(team => team.map(a => who(a)));
+    teams.forEach((team, i) => {
+      const kills = game.teams[i].map(a => Math.log(counts[game.id]?.[a]?.kills + 5)); // + 5, so one quiet game doesn't weigh too much
+      const usual = kills.reduce((sum, k) => sum + k) / team.length;
+      team.forEach((p, n) => {
+        (results[p] ??= []).push({ mine: team, theirs: teams[1 - i], won: Number(game.won === i) });
+        if (team.length > 1 && Number.isFinite(usual)) (fights[p] ??= []).push({ more: kills[n] - usual, team });
+      });
+    });
   }
+  const people = [...new Set([...Object.keys(levels), ...Object.keys(results)])];
+
+  // Average kills next to strong teammates still mean a strong player.
+  const hint = p => LEVEL_KILLS * Math.log((levels[p] ?? AVERAGE) / AVERAGE);
+  const fighter = Object.fromEntries(people.map(p => [p, hint(p)]));
+  settle(Object.keys(fights), p => {
+    let sum = LEVEL_GAMES * hint(p), weight = LEVEL_GAMES;
+    for (const { more, team } of fights[p]) {
+      sum += more + team.reduce((all, mate) => all + (mate === p ? 0 : fighter[mate]), 0) / team.length;
+      weight += 1 - 1 / team.length;
+    }
+    fighter[p] = sum / weight;
+  });
+
+  const start = p => AVERAGE + KILLS * fighter[p];
+  const now = Object.fromEntries(people.map(p => [p, levels[p] === null ? null : start(p)]));
+  settle(Object.keys(results).filter(p => now[p] !== null), p => {
+    let push = (start(p) - now[p]) / SPREAD ** 2, hold = 1 / SPREAD ** 2;
+    for (const { mine, theirs, won } of results[p]) {
+      const chance = winChance(total(mine, now) - total(theirs, now));
+      push += SCALE * (won - chance);
+      hold += SCALE ** 2 * chance * (1 - chance);
+    }
+    now[p] = Math.max(0, now[p] + push / hold); // an extra player never makes a team weaker
+  });
   return now;
 }
 
-// Everyone who plays team games often but has no level yet, most games first. account is their most used one, player is missing if nobody knows whose it is.
-export function withoutLevel(levels, accounts, played, now) {
-  const people = {};
+// Accounts that play team games here while Scout doesn't know whose they are, most games first. Until someone links them, their owners count as average.
+export function notLinked(accounts, played, now) {
+  const games = {}, last = {};
   for (const game of played.filter(g => !is1v1(g))) {
-    for (const a of game.teams.flat()) {
-      const person = people[accounts[a] ?? `account ${a}`] ??= { player: accounts[a], games: {}, total: 0 };
-      person.games[a] = (person.games[a] ?? 0) + 1;
-      person.total++;
-      person.last = game.at;
+    for (const a of game.teams.flat().filter(a => !accounts[a])) {
+      games[a] = (games[a] ?? 0) + 1;
+      last[a] = game.at;
     }
   }
-  return Object.values(people)
-    .filter(p => levels[p.player] === undefined && p.total >= REGULAR_GAMES && now - p.last < REGULAR_DAYS * 24 * HOUR)
-    .sort((x, y) => y.total - x.total)
-    .map(({ player, games }) => ({ player, account: Object.keys(games).sort((x, y) => games[y] - games[x])[0] }));
+  return Object.keys(games)
+    .filter(a => games[a] >= REGULAR_GAMES && now - last[a] < REGULAR_DAYS * 24 * HOUR)
+    .sort((a, b) => games[b] - games[a]);
 }
