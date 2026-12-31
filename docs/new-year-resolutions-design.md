@@ -75,6 +75,7 @@ About 120 words in total. Drawn at phone width, the longest cards still fit on o
 
 - Every number is counted from that person's games, and a script recounts it before the text goes online.
 - Before calling something a mistake, check that it isn't the civ, one very long game or the way Scout counts. The first draft had five of those, for example an upgrade that this person's civ doesn't have.
+- Count each account on its own first. Friends lend each other accounts, so one that's linked to a person may hold someone else's games. Two accounts in the same game are two people.
 - "You might like", never "you'll love". The civ is a guess.
 - Only suggest a civ from the base game or from an expansion that person has already played something from. Scout can't see who owns what, so this is the best sign there is.
 - Game facts come from the game's own texts, not from memory.
