@@ -13,8 +13,8 @@ import { confessionOf } from './confessions.js';
 import { guessOf, readUpload } from './guesses.js';
 import { lobbyStats } from './lobbystats.js';
 import {
-  addDone, addNote, callDone, callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, detailsForm, facts, guessCard, hostControls, icons, listReply, lobby,
-  lobbyCancelled, lobbyClosed, lobbyFiles, lobbyStatsCard, MOD_HELP, plural, profileCard, quiet, ratingList, readConfession, readResult, result, resultFiles, shareForm, shareStatus, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone,
+  addDone, addNote, callDone, callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessionWords, detailsForm, facts, guessCard, hostControls, icons, listReply, lobby,
+  lobbyCancelled, lobbyClosed, lobbyFiles, lobbyStatsCard, MOD_HELP, plural, profileCard, privateCard, quiet, ratingList, readPrivate, readResult, resolutionWords, result, resultFiles, shareForm, shareStatus, shownCard, SWAP_CLOSED, swapClosed, swapConfirmed, swapDone,
   swapNote, swapRequest, whoGoes, whoGoesOut, whoIsIn, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft, why,
 } from './messages.js';
 import { bannerPicture, iconFile } from './pictures.js';
@@ -82,6 +82,10 @@ const guessCommand = new SlashCommandBuilder()
   .setDescription('Scout guesses who someone is in real life, from how they play')
   .addUserOption(o => o.setName('player').setDescription('Who to guess. Leave it out for yourself'))
   .addStringOption(o => o.setName('name').setDescription('Or pick their name in AoE4').setAutocomplete(true));
+
+const resolutionsCommand = new SlashCommandBuilder()
+  .setName('resolutions')
+  .setDescription('What to try in 2027: a civ, a habit and a goal. Only you see it');
 
 const statsCommand = new SlashCommandBuilder()
   .setName('lobbystats')
@@ -642,7 +646,7 @@ async function showProfile(interaction) {
   // Your own profile also gets you a bad stat. It never comes with someone else's, not even as a hint.
   if (person === interaction.user.id) {
     const alias = me => Object.keys(accounts).filter(a => accounts[a] === me && state.names[a]).map(a => escapeMarkdown(state.names[a]));
-    await interaction.followUp(confessionCard(confessionWords(confessionOf(person, historyNow(), accounts, { ...profileNames, alias }, battles.inside)))).catch(console.error);
+    await interaction.followUp(privateCard('confess', confessionWords(confessionOf(person, historyNow(), accounts, { ...profileNames, alias }, battles.inside)))).catch(console.error);
   }
 }
 
@@ -660,11 +664,19 @@ async function showLobbyStats(interaction) {
   return interaction.editReply({ ...card, files: [{ attachment: bannerPicture(star), name: 'banner.webp' }] });
 }
 
-async function confess(interaction) {
-  const words = readConfession(interaction.message);
-  await interaction.update(confessionCard(words, true)); // first, so two quick presses can't post it twice
-  return interaction.followUp(confessed(interaction.user.id, words)).catch(async error => {
-    await interaction.editReply(confessionCard(words));
+// Only knows accounts that were linked on purpose: one that Scout matched by itself could be someone else's, and this card is private.
+async function showResolutions(interaction) {
+  const { user } = interaction, accounts = knownAccounts();
+  if (!Object.values(accounts).includes(user.id)) return interaction.reply(quiet("I don't know your AoE4 account yet. Link it with /share, or ask a Scout mod to do it with /skill."));
+  const found = guessOf(user.id, accounts, readUpload(file('data/resolutions.json')), profileNames.who);
+  return interaction.reply(found ? privateCard('resolutions', resolutionWords(found)) : quiet("Scout hasn't written your resolutions yet. They come with the next round."));
+}
+
+async function showEveryone(interaction) {
+  const { customId: kind, message, user } = interaction, words = readPrivate(message);
+  await interaction.update(privateCard(kind, words, true)); // first, so two quick presses can't post it twice
+  return interaction.followUp(shownCard(kind, user.id, words)).catch(async error => {
+    await interaction.editReply(privateCard(kind, words));
     throw error;
   });
 }
@@ -845,7 +857,7 @@ async function press(interaction) {
   if (customId.startsWith('pick:')) return pickPlayer(interaction);
   if (customId.startsWith('ask:')) return askForChange(interaction);
   if (customId === 'share:stop') return stopSharing(interaction);
-  if (customId === 'confess') return confess(interaction);
+  if (['confess', 'resolutions'].includes(customId)) return showEveryone(interaction);
   if (customId.startsWith('stats:')) return interaction.update(lobbyStatsNow(customId.slice('stats:'.length)).card);
   // Messages from before this layout can't be updated anymore.
   if (!message.flags.has(MessageFlags.IsComponentsV2)) return interaction.reply(quiet(GONE));
@@ -1012,12 +1024,12 @@ async function sayItFailed(interaction) {
 
 const sayBlocked = interaction => interaction.reply(quiet("A Scout mod blocked you from using Scout. Ask them if you think that's a mistake."));
 
-const register = guild => guild.commands.set([command, profileCommand, guessCommand, statsCommand, shareCommand, ...(SUMMARIES ? [detailsCommand] : []), skillCommand, modsCommand, blockCommand]).catch(console.error);
+const register = guild => guild.commands.set([command, profileCommand, guessCommand, resolutionsCommand, statsCommand, shareCommand, ...(SUMMARIES ? [detailsCommand] : []), skillCommand, modsCommand, blockCommand]).catch(console.error);
 
 client.on(Events.GuildCreate, register);
 client.on(Events.Error, console.error);
 client.on(Events.InteractionCreate, interaction => {
-  const commands = { aoe4: startPost, profile: showProfile, guess: showGuess, lobbystats: showLobbyStats, share: shareGames, details: showDetails, skill: setSkill, mods: setMods, block: setBlocked };
+  const commands = { aoe4: startPost, profile: showProfile, guess: showGuess, resolutions: showResolutions, lobbystats: showLobbyStats, share: shareGames, details: showDetails, skill: setSkill, mods: setMods, block: setBlocked };
   const handler = interaction.isAutocomplete() ? (interaction.commandName === 'skill' ? suggestAccounts : suggestPlayers)
     : state.blocked.includes(interaction.user.id) ? sayBlocked
     : interaction.isChatInputCommand() ? commands[interaction.commandName]

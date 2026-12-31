@@ -166,6 +166,9 @@ One card in the channel for the whole group. On top is the banner of the civ wit
 ### Confession
 A private card below your own profile: a small line that it's just between you and Scout, a nickname as the heading, the bad stat, a joke, and one button, Confess to everyone. The public card says who confessed and repeats the same words. Afterwards the private card says that everyone can see it, and loses its button.
 
+### Resolutions
+The same private card as the confession, with the button Show everyone. The heading is a playful line about that person's habit. Below it come three short paragraphs: a civ to try, one habit to change, and one goal, each starting with its tip or label in bold. About 120 words, so that it fits on one phone screen. A small last line says how many games were counted and that the civ is a guess. The public card says whose New Year's resolutions they are and repeats the same words.
+
 ### Profile banner
 One bold scene per civ (1200 x 480) that could belong to no other civ, with the civ's name on the left. The samurai in the giant waves is the example to match. Flat shapes, ink outlines and few colours, finished with the texture of an art form that civ's people are known for. Start from what the civ is known for in the game and from its flag's colours. The scene runs under the name too. Banners may use blue and red, but no gold, crosses or symbols tied to hate or holy war. A civ can have a second banner, as the Japanese do. Then each profile shows either one. A civ without a banner gets Scout's helmet on near-black.
 

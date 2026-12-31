@@ -34,6 +34,12 @@ Type `/guess` to see who Scout thinks someone is in real life: age, looks and jo
 - To put a round online, run `railway volume files upload data/guesses.json /guesses.json --overwrite`. It works right away, without a restart.
 - To take someone's guess out, delete all of their accounts from the file and upload it again. Scout then says it's still watching them.
 
+Type `/resolutions` to see what Scout thinks you could do differently in 2027: a civ to try, one habit to change and one goal. Only you see it, and only you can post it, with **Show everyone**.
+
+- Like the guesses, they are written and checked in rounds. They live in `data/resolutions.json`, in the same shape as `data/guesses.json`, and that file must never be committed either.
+- To put a round online, run `railway volume files upload data/resolutions.json /resolutions.json --overwrite`. To take someone's out, delete all of their accounts from the file and upload it again.
+- It only works for accounts linked with `/share` or `/skill`. Scout also matches accounts by itself, but a mistake there would show someone another person's card.
+
 Type `/lobbystats` to see the whole group in numbers. The card has up to five chapters, and the buttons switch between them: **Civs** (highest win rate, best pairs, civs that beat others), **Treasury** (stone, gold, wood, food, relics, age-ups), **Battles**, **Habits**, and **Maps and nights**.
 
 - It names people only for what they do most. It never says who wins or who comes last.

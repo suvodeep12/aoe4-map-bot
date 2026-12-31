@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { ComponentType, MessageFlags, UserSelectMenuBuilder } from 'discord.js';
 import {
-  addDone, addNote, callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessed, confessionCard, confessionWords, detailsForm, guessCard, hostControls, howPicked, icons, lobby, lobbyStatsCard, profileCard, ratingList, readConfession, readResult, result, shareForm, shareStatus,
+  addDone, addNote, callMessage, changeAgreed, changeChoice, changeDone, changeNote, changeRequest, confessionWords, detailsForm, guessCard, hostControls, howPicked, icons, lobby, lobbyStatsCard, privateCard, profileCard, ratingList, readPrivate, readResult, resolutionWords, result, shareForm, shareStatus, shownCard,
   swapDone, swapNote, swapRequest, whoGoes, whoIsIn, whoIsOut, whoLeavesOne, whoLeavesTwo, whoLeft,
 } from './messages.js';
 import { EXTRA } from './game.js';
@@ -76,13 +76,25 @@ test('the longest guess fits, pings nobody and works without a picture', () => {
   assert.doesNotMatch(JSON.stringify(guessCard({ ...full, avatar: undefined })), /undefined|accessory/);
 });
 
-test('a confession is private until its owner shows it, and then says exactly the same', () => {
-  const words = confessionWords({ title: 'x'.repeat(100), fact: 'y'.repeat(200), joke: 'z'.repeat(200) });
-  const own = confessionCard(words), after = confessionCard(words, true), open = confessed(id(0), words);
-  for (const m of [own, after, open]) { checkLimits(m); assert.deepEqual(m.allowedMentions, { parse: [] }); }
-  assert.ok(own.flags & MessageFlags.Ephemeral && after.flags & MessageFlags.Ephemeral && !(open.flags & MessageFlags.Ephemeral));
-  assert.equal(readConfession(own), words);
-  assert.ok(JSON.stringify(own).includes('"confess"') && !JSON.stringify([after, open]).includes('"confess"'));
+test('a confession and the resolutions are private until their owner shows them, and then say exactly the same', () => {
+  const all = {
+    confess: confessionWords({ title: 'x'.repeat(100), fact: 'y'.repeat(200), joke: 'z'.repeat(200) }),
+    resolutions: resolutionWords({ title: 'x'.repeat(100), body: `**Try the Mongols.** <@${id(1)}>\n\n${'y'.repeat(2000)}`, sure: 'z'.repeat(200) }),
+  };
+  for (const [kind, words] of Object.entries(all)) {
+    const own = privateCard(kind, words), after = privateCard(kind, words, true), open = shownCard(kind, id(0), words);
+    for (const m of [own, after, open]) {
+      checkLimits(m);
+      assert.deepEqual(m.allowedMentions, { parse: [] });
+      assert.ok(JSON.stringify(m).includes(JSON.stringify(words)));
+    }
+    assert.ok(own.flags & MessageFlags.Ephemeral && after.flags & MessageFlags.Ephemeral && !(open.flags & MessageFlags.Ephemeral));
+    assert.equal(readPrivate(own), words);
+    assert.ok(JSON.stringify(own).includes(`"${kind}"`) && !JSON.stringify([after, open]).includes(`"${kind}"`)); // the button is gone
+  }
+  assert.match(JSON.stringify(shownCard('confess', id(0), all.confess)), /<@\d+> confessed/);
+  assert.match(JSON.stringify(shownCard('resolutions', id(0), all.resolutions)), /<@\d+>'s New Year's resolutions/);
+  assert.match(all.resolutions, /^## x+\n\*\*Try the Mongols\.\*\*[^]*\n-# z+$/);
 });
 
 test('the forms of /share and /details fit in Discord\'s private box, and the status of /share never shows a link', () => {

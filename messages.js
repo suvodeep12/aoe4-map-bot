@@ -278,18 +278,24 @@ export const lobbyStatsCard = ({ title, from, stats }, others, banner) => card([
 // A guess at who someone is in real life. sure says which part comes from their games and which part is a joke.
 export const guessCard = ({ name, avatar, title, body, sure }) => card([about(`${name}\n## ${title}`, avatar), line, text(body), small(sure)]);
 
-// A confession starts out private. The public one copies its words, so everyone sees exactly what that person agreed to.
+// A confession and the New Year's resolutions start out private. The public card copies the words, so everyone sees exactly what that person agreed to.
 export const confessionWords = ({ title, fact, joke }) => `## ${title}\n${fact}\n${joke}`;
-export const readConfession = message => message.components[0].components.find(c => c.content?.startsWith('## ')).content;
-export const confessionCard = (words, shown) => ({
+export const resolutionWords = ({ title, body, sure }) => `## ${title}\n${body}\n-# ${sure}`;
+// By the id of the button that shows the card to everyone.
+const privateKinds = {
+  confess: { label: 'Confess to everyone', whose: who => `${who} confessed` },
+  resolutions: { label: 'Show everyone', whose: who => `${who}'s New Year's resolutions` },
+};
+export const readPrivate = message => message.components[0].components.find(c => c.content?.startsWith('## ')).content;
+export const privateCard = (kind, words, shown) => ({
   ...card([
     small(shown ? 'Everyone can see this now.' : 'Just between you and Scout'),
     text(words),
-    !shown && row([{ type: ComponentType.Button, customId: 'confess', label: 'Confess to everyone', style: ButtonStyle.Secondary }]),
+    !shown && row([button(kind, privateKinds[kind].label)]),
   ]),
   flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,
 });
-export const confessed = (id, words) => card([small(`<@${id}> confessed`), text(words)]);
+export const shownCard = (kind, id, words) => card([small(privateKinds[kind].whose(`<@${id}>`)), text(words)]);
 
 // The private box that /share opens.
 export const shareForm = () => ({
